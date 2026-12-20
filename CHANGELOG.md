@@ -1,3 +1,9 @@
+# EroClient · 11.6.0-alpha.2
+
+Seamless Update validation from alpha.1. Version and documentation only.
+
+Проверка обновления с alpha.1. Изменены только версия и документация.
+
 # EroClient · 11.6.0-alpha.1
 
 - Ero Flow menus, server browser and scoreboard.

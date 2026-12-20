@@ -26,7 +26,7 @@ With a trusted key, one click downloads and verifies the update. The helper wait
 Keep the matching private key on an offline owner-controlled machine outside Git and staging. Do not generate a different key for a build that already has a pin. Use Python 3.11+ and OpenSSL 3 from the exact source revision.
 
 ```sh
-python3 scripts/ero_updater/manifest.py /staging/EroClient-11.6.0-alpha.1-windows-x64.zip --sign /offline/owner.key
+python3 scripts/ero_updater/manifest.py /staging/EroClient-11.6.0-alpha.2-windows-x64.zip --sign /offline/owner.key
 ```
 
 Ship the verified ZIP, update-manifest.txt, ZIP.sig, release-public.pem, SHA256.txt and matching sources. Never upload the private key. Without --sign the script creates only a candidate manifest. The helper reconstructs the same bytes from the release tag, name and hash. Older helpers that only check final releases need a manual upgrade for previews.
