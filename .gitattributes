@@ -1,0 +1,13 @@
+README.md merge=ours
+
+other/*/include/* linguist-vendored
+src/engine/external/* linguist-vendored
+
+# Legacy upstream website and third-party branding are not client sources.
+docs/assets export-ignore
+docs/favicon.ico export-ignore
+docs/changelog export-ignore
+docs/faq export-ignore
+docs/index.html export-ignore
+docs/script.js export-ignore
+docs/style.css export-ignore

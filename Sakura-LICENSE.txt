@@ -1,0 +1,4 @@
+Sakura Lo-Fi (data/audio/ero_sakura.opus), EroClient project.
+Original instrumental synthesis and composition. No third-party samples.
+Dedicated to the public domain under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/

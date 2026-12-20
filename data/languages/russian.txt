@@ -1,0 +1,5971 @@
+%ds left
+== осталось %d сек
+
+%i minute left
+== Осталась %i минута
+
+%i minutes left
+== Осталось %i минут
+
+%i second left
+== Осталась %i секунда
+
+%i seconds left
+== Осталось %i секунд
+
+%s wins!
+== %s победил!
+
+Abort
+== Отмена
+
+Add
+== Добавить
+
+Address
+== Адрес
+
+All
+== Все
+
+Are you sure that you want to quit?
+== Вы действительно желаете выйти?
+
+Automatically record demos
+== Записывать демо
+
+Automatically take game over screenshot
+== Делать снимок результатов игры
+
+Blue team
+== Синие
+
+Blue team wins!
+== Синие победили!
+
+Body
+== Тело
+
+Call vote
+== Голосование
+
+Change settings
+== Изменить настройки
+
+Chat
+== Чат
+
+Clan
+== Клан
+
+Client
+== Клиент
+
+Connecting to
+== Подключение к
+
+Connection Problems…
+== Проблемы со связью…
+
+Console
+== Консоль
+
+Controls
+== Управление
+
+Count players only
+== Считать только игроков
+
+Current
+== Текущий
+
+Custom colors
+== Свои цвета
+
+Delete
+== Удалить
+
+Delete demo
+== Удалить демо
+
+Demofile: %s
+== Демо: %s
+
+Demos
+== Демо
+
+Disconnect
+== Отключиться
+
+Disconnected
+== Отключено
+
+Downloading map
+== Скачивание карты
+
+Draw!
+== Ничья!
+
+Dynamic Camera
+== Динамическая камера
+
+Emoticon
+== Эмоции
+
+Error
+== Ошибка
+
+Error loading demo
+== Ошибка при загрузке демо
+
+Favorite
+== Избранный
+
+Favorites
+== Избранные
+
+Feet
+== Ноги
+
+Fire
+== Стрелять
+
+Folder
+== Папка
+
+Force vote
+== Форсировать
+
+Free-View
+== Свободный обзор
+
+Fullscreen
+== Полноэкранный（настр.)
+
+Game
+== Игра
+
+Game info
+== Информация об игре
+
+Game over
+== Игра окончена
+
+Game type
+== Тип игры
+
+Game types:
+== Типы игры:
+
+General
+== Основное
+
+Graphics
+== Графика
+
+Grenade
+== Гранатомёт
+
+Hammer
+== Молот
+
+Has people playing
+== Не пустой сервер
+
+High Detail
+== Высокая детализация
+
+Hook
+== Крюк
+
+Invalid Demo
+== Нерабочее демо
+
+Join blue
+== За синих
+
+Join red
+== За красных
+
+Jump
+== Прыжок
+
+Kick player
+== Выгнать игрока
+
+Language
+== Язык
+
+MOTD
+== MOTD
+
+Map
+== Карта
+
+Move left
+== Шаг влево
+
+Move player to spectators
+== Сделать наблюдателем
+
+Move right
+== Шаг вправо
+
+Movement
+== Перемещение
+
+Mute when not active
+== Глушить звуки, когда игра неактивна
+
+Name
+== Имя
+
+Next weapon
+== След. оружие
+
+Nickname
+== Имя
+
+No
+== Нет
+
+No password
+== Без пароля
+
+No servers found
+== Сервера не найдены
+
+No servers match your filter criteria
+== Нет серверов, подходящих под ваш фильтр
+
+Ok
+== ОК
+
+Parent Folder
+== Родительский каталог
+
+Password
+== Пароль
+
+Password incorrect
+== Неверный пароль
+
+Ping
+== Пинг
+
+Pistol
+== Пистолет
+
+Play background music
+== Включить фоновую музыку
+
+Player
+== Игрок
+
+Player country:
+== Страна игрока:
+
+Players
+== Игроки
+
+Please balance teams!
+== Сбалансируйте команды!
+
+Prev. weapon
+== Пред. оружие
+
+Quit
+== Выход
+
+Reason:
+== Причина:
+
+Red team
+== Красные
+
+Red team wins!
+== Красные победили!
+
+Remote console
+== Консоль сервера
+
+Remove
+== Удалить
+
+Remove friend
+== Удалить друга
+
+Rename demo
+== Переименовать демо
+
+Reset filter
+== Сбросить фильтры
+
+Score
+== Счёт
+
+Score limit
+== Лимит очков
+
+Scoreboard
+== Табло
+
+Screenshot
+== Снимок
+
+Server address:
+== Адрес сервера:
+
+Server info
+== Информация
+
+Server not full
+== Сервер не заполнен
+
+Shotgun
+== Дробовик
+
+Show chat
+== Показывать чат
+
+Show friends only
+== Только с друзьями
+
+Show ingame HUD
+== Показывать внутриигровой HUD
+
+Show name plates
+== Показывать имена игроков
+
+Sound
+== Звук
+
+Sound error
+== Ошибка звука
+
+Spectate
+== Наблюдать
+
+Spectate next
+== Наблюдать за след.
+
+Spectate previous
+== Наблюдать за пред.
+
+Spectator mode
+== Наблюдатель
+
+Spectators
+== Наблюдатели
+
+Stop record
+== Стоп
+
+Strict gametype filter
+== Строгий фильтр р-мов
+
+Sudden Death
+== Внезапная смерть
+
+Switch weapon on pickup
+== Переключать оружие при подборе
+
+Switch weapon when out of ammo
+== Переключать оружие без патронов
+
+Show only chat messages from friends
+== Показывать только сообщения от друзей
+
+Show clan above name plates
+== Показывать клан
+
+Automatically take statboard screenshot
+== Делать снимок результатов
+
+Team
+== Команда
+
+Team chat
+== Командный чат
+
+The audio device couldn't be initialised.
+== Аудио устройство не может быть инициализировано.
+
+The server is running a non-standard tuning on a pure game type.
+== Сервер запущен с нестандартными настройками на стандартном типе игры.
+
+Time limit: %d min
+== Лимит времени: %d
+
+Try again
+== Попробовать снова
+
+Type
+== Тип
+
+Unable to rename the demo
+== Невозможно переименовать демо
+
+Use sounds
+== Использовать звуки
+
+Use team colors for name plates
+== Использовать командные цвета имён
+
+V-Sync
+== V-Sync
+
+Version
+== Версия
+
+Vote command:
+== Команда голосования:
+
+Vote description:
+== Описание голосования:
+
+Vote no
+== Против
+
+Vote yes
+== За
+
+Voting
+== Голосование
+
+Warmup
+== Разминка
+
+Weapon
+== Оружие
+
+Yes
+== Да
+
+You must restart the game for all settings to take effect.
+== Перезапустите игру для применения изменений.
+
+Map sound volume
+== Громк. музыки с карты
+
+Enable game sounds
+== Звуки игры
+
+Enable gun sound
+== Звуки оружия
+
+Enable server message sound
+== Звуки серверных сообщений
+
+Enable regular chat sound
+== Звуки обычных сообщений
+
+Enable team chat sound
+== Звуки командных сообщений
+
+Enable highlighted chat sound
+== Звуки выделенных сообщений
+
+Show kill messages
+== Показывать сообщения о смерти
+
+Show score
+== Показывать табло счета
+
+Show names in chat in team colors
+== Выделять командный чат
+
+Show votes window after voting
+== Показывать голосование после выбора
+
+Reset
+== Сброс
+
+Search
+== Поиск
+
+Ghost
+== Тень
+
+Countries
+== Страны
+
+Types
+== Типы
+
+New name:
+== Новое имя:
+
+Sat.
+== Контр.
+
+Miscellaneous
+== Дополнительно
+
+Internet
+== Интернет
+
+Max demos
+== Максимальное кол-во демо
+
+Join game
+== Играть
+
+FSAA samples
+== FSAA сэмплов
+
+Sound volume
+== Громкость звука
+
+Max Screenshots
+== Максимальное кол-во снимков
+
+Laser
+== Лазер
+
+Hue
+== Оттен.
+
+Record demo
+== Записать демо
+
+Your skin
+== Ваш скин
+
+Reset to defaults
+== Сбросить настройки
+
+Lht.
+== Ярк.
+
+UI Color
+== Цвет интерфейса
+
+Alpha
+== Прозр.
+
+LAN
+== LAN
+
+Name plates size
+== Размер имён
+
+Show ghost
+== Показывать тень
+
+No updates available
+== Нет доступных обновлений
+
+Show other players' hook collision lines
+== Показывать коллизии крюка других игроков
+
+DDNet Client needs to be restarted to complete update!
+== Перезапустите DDNet Client для завершения обновления!
+
+Please use a different filename
+== Пожалуйста, используйте другое имя файла
+
+Show others
+== Показ. других
+
+Game paused
+== Пауза
+
+Team message
+== Командное
+
+Automatically create statboard csv
+== Записывать результаты в CSV
+
+Are you sure that you want to disconnect?
+== Вы уверены, что хотите отключиться?
+
+Remove chat
+== Удалить чат
+
+System message
+== Системное
+
+Updating…
+== Обновление…
+
+Messages
+== Сообщения
+
+New random timeout code
+== Сгенерировать новый тайм-аут код
+
+Loading DDNet Client
+== Загрузка DDNet Client
+
+Normal message
+== Обычное
+
+Connecting dummy
+== Подключение дамми
+
+Update now
+== Обновить сейчас
+
+Save ghost
+== Сохранять тень
+
+DDNet Client updated!
+== DDNet клиент обновлён!
+
+Highlighted message
+== Выделенное
+
+Demo
+== Демо
+
+Successfully saved the replay!
+== Повтор сохранен!
+
+Replay feature is disabled!
+== Функция повтора отключена!
+
+Server best:
+== Рекорд сервера:
+
+Personal best:
+== Ваш рекорд:
+
+Browser
+== Браузер
+
+Reconnect in %d sec
+== Переподключение через %d сек.
+
+Render demo
+== Рендер
+
+Replace video
+== Переместить
+
+File already exists, do you want to overwrite it?
+== Файл уже существует, хотите ли Вы перезаписать его?
+
+Disconnect Dummy
+== Отключить дамми
+
+Are you sure that you want to disconnect your dummy?
+== Вы уверены, что хотите отключить вашего дамми?
+
+Welcome to DDNet
+== Добро пожаловать в DDNet
+
+DDraceNetwork is a cooperative online game where the goal is for you and your group of tees to reach the finish line of the map. As a newcomer you should start on Novice servers, which host the easiest maps. Consider the ping to choose a server close to you.
+== DDraceNetwork - кооперативная онлайн-игра, где Вашей главной целью и целью вашей команды является достижение конца карты. Как новенький, Вы должны начать свой путь на Novice, на которых есть лёгкие карты. Также учитывайте пинг и выбирайте ближайший к вам сервер.
+
+It's recommended that you check the settings to adjust them to your liking before joining a server.
+== Перед посещением сервера рекомендуем изменить настройки на Ваш вкус.
+
+Please enter your nickname below.
+== Пожалуйста, ниже укажите ваш псевдоним.
+
+Video name:
+== Название:
+
+Show DDNet map finishes in server browser
+== Показывать пройденные карты в браузере
+
+transmits your player name to info.ddnet.org
+== передает ваш псевдоним на info.ddnet.org
+
+Exclude
+== Исключить
+
+Filter connecting players
+== Только подключившиеся
+
+Indicate map finish
+== Показ. пройденные карты
+
+Unfinished map
+== Только непройденные карты
+
+DDNet %s is out!
+== Вышел DDNet %s!
+
+Downloading %s:
+== Скачивание %s:
+
+Update failed! Check log…
+== Не удалось обновиться! Подробности в логах…
+
+Restart
+== Рестарт
+
+%.2f MiB
+== %.2f МиБ
+
+%.2f KiB
+== %.2f КиБ
+
+Length
+== Длина
+
+Date
+== Дата
+
+Fetch Info
+== Показать
+
+Connect Dummy
+== Подключить дамми
+
+Deactivate
+== Выключить
+
+Activate
+== Включить
+
+Save
+== Сохранить
+
+Clan plates size
+== Размер клана
+
+Refresh Rate
+== Частота обн.
+
+Max CSVs
+== Максимум CSV
+
+Vanilla skins only
+== Только станд. скины
+
+Fat skins (DDFat)
+== Толстые скины
+
+Skin prefix
+== Префикс скина
+
+Hook collisions
+== Коллизии крюка
+
+Pause
+== Пауза
+
+Kill
+== Респаун
+
+Zoom in
+== Приблизить
+
+Zoom out
+== Отдалить
+
+Default zoom
+== Ст. масштаб
+
+Show all
+== Показ. всех
+
+Toggle dyncam
+== Смена дин. камеры
+
+Toggle dummy
+== Переключение дамми
+
+Toggle ghost
+== Переключить тень
+
+Dummy copy
+== Повт. движений
+
+Hammerfly dummy
+== Полёт с дамми
+
+Converse
+== Личный чат
+
+Statboard
+== Статистика
+
+Lock team
+== Закрыть команду
+
+Show entities
+== Показ. тайлы
+
+Show HUD
+== Показ. HUD
+
+may cause delay
+== создает задержку
+
+Screen
+== Экран
+
+Enable long pain sound (used when shooting in freeze)
+== Включить звук продолжительной боли (при стрельбе во фризе)
+
+HUD
+== HUD
+
+DDNet
+== DDNet
+
+Friend message
+== Дружеское
+
+Save the best demo of each race
+== Сохранять лучшее демо каждой карты
+
+Default length
+== Станд. длина
+
+Enable replays
+== Включить записи
+
+Gameplay
+== Игровой процесс
+
+Overlay entities
+== Наложение
+
+Size
+== Разм.
+
+Show text entities
+== Показ. текст
+
+Show others (own team only)
+== Показ. только вашу команду
+
+AntiPing
+== Антипинг
+
+AntiPing: predict other players
+== Предсказывать положение игроков
+
+AntiPing: predict weapons
+== Предсказывать оружия
+
+AntiPing: predict grenade paths
+== Предсказывать траекторию гранат
+
+Show tiles layers from BG map
+== Показывать тайловые слои фона
+
+DDNet %s is available:
+== Доступен DDNet %s:
+
+Check now
+== Проверить
+
+Time
+== Время
+
+Follow
+== Следить
+
+Frags
+== Убийства
+
+Deaths
+== Смерти
+
+Suicides
+== Респауны
+
+Ratio
+== Соотношение
+
+Net
+== Сальдо
+
+FPM
+== У/мин
+
+Spree
+== Серия
+
+Best
+== Лучшее
+
+Grabs
+== Захватов
+
+1 new mention
+== 1 упоминание
+
+%d new mentions
+== %d упоминаний
+
+9+ new mentions
+== 9+ упоминаний
+
+Client message
+== Клиентское
+
+Warning
+== Предупреждение
+
+Use k key to kill (restart), q to pause and watch other players. See settings for other key binds.
+== Используйте кнопку k, чтобы возродиться, q для паузы и наблюдения за остальными игроками. Ознакомьтесь с остальными биндами в настройках.
+
+Speed
+== Скорость
+
+Markers
+== Маркеры
+
+Skip the main menu
+== Пропускать главное меню
+
+https://wiki.ddnet.org/
+== https://wiki.ddnet.org/wiki/Main_Page/ru
+
+Website
+== Сайт
+
+Settings
+== Настройки
+
+Stop server
+== Остановить сервер
+
+Run server
+== Запустить сервер
+
+Server executable not found, can't run server
+== Файл сервера не найден, не удалось запустить сервер
+
+Editor
+== Редактор
+
+News
+== Новости
+
+%d of %d servers
+== %d из %d серверов
+
+%d of %d server
+== %d из %d сервера
+
+%d players
+== %d игроков
+
+%d player
+== %d игрок
+
+Download skins
+== Подкачивать скины
+
+Learn
+== Обучение
+
+[Start menu]
+Play
+== Играть
+
+Debug mode enabled. Press Ctrl+Shift+D to disable debug mode.
+== Отладка включена. Нажмите Ctrl+Shift+D, чтобы выйти.
+
+Existing Player
+== Существующий игрок
+
+Your nickname '%s' is already used (%d points). Do you still want to use it?
+== Ваш псевдоним '%s' уже существует (%d поинтов). Вы уверены, что хотите использовать его?
+
+Checking for existing player with your name
+== Проверка на наличие игрока с таким же именем
+
+Theme
+== Тема
+
+Demos directory
+== Папка с демо
+
+Smooth Dynamic Camera
+== Плавная дин. камера
+
+Themes directory
+== Папка с темами
+
+Skin Database
+== База данных скинов
+
+Skins directory
+== Папка со скинами
+
+Game sound volume
+== Громкость игры
+
+Chat sound volume
+== Громкость чата
+
+Background music volume
+== Громкость фоновой музыки
+
+Assets
+== Текстуры
+
+Use old chat style
+== Использовать старый чат
+
+Use current map as background
+== Использовать данную карту как фон
+
+Emoticons
+== Эмоции
+
+Particles
+== Частицы
+
+Assets directory
+== Расп. текстур
+
+Manual
+== Вруч.
+
+Race
+== Забег
+
+Auto
+== Авто
+
+Replay
+== Запись
+
+Entities
+== Наложение
+
+The width of texture %s is not divisible by %d, or the height is not divisible by %d, which might cause visual bugs.
+== Ширина текстуры %s не делится на %d или же его высота не делится на %d, что может повлиять на графику.
+
+Dummy
+== Дамми
+
+Preview
+== Предпросмотр
+
+Background
+== Фон
+
+Chat command
+== Чат-команда
+
+Discord
+== Дискорд
+
+https://ddnet.org/discord
+== https://ddnet.org/discord
+
+AFR
+== AFR
+
+ASI
+== ASI
+
+AUS
+== AUS
+
+EUR
+== EUR
+
+NA
+== NA
+
+SA
+== SA
+
+CHN
+== CHN
+
+Getting server list from master server
+== Получение списка серверов от мастер-сервера
+
+Leak IP
+== Передавать IP
+
+Windowed
+== Оконный
+
+Windowed borderless
+== Оконный без рамки
+
+Desktop fullscreen
+== Полноэкранный
+
+Are you sure that you want to disconnect and switch to a different server?
+== Вы уверены, что хотите отключиться и перейти на другой сервер?
+
+The format of texture %s is not RGBA which will cause visual bugs.
+== Формат текстуры %s не соотвествует RGBA, что может повлечь артефакты.
+
+Join Tutorial Server
+== Начать туториал
+
+Skip Tutorial
+== Пропустить туториал
+
+Settings file
+== Файл настроек
+
+Config directory
+== Путь к настройкам
+
+Windowed fullscreen
+== Оконный на весь экран
+
+Renderer
+== Рендерер
+
+default
+== станд.
+
+custom
+== перс.
+
+auto
+== авто
+
+Run on join
+== Запускать при входе
+
+Chat command (e.g. showall 1)
+== Чат-команда (напр. showall 1)
+
+Tutorial
+== Туториал
+
+Position:
+== Позиция
+
+Speed:
+== Скорость
+
+Angle:
+== Угол
+
+Trying to determine UDP connectivity…
+== Попытка определить UDP соединение…
+
+UDP seems to be filtered.
+== Похоже, что UDP фильтруется.
+
+UDP and TCP IP addresses seem to be different. Try disabling VPN, proxy or network accelerators.
+== Похоже, что UDP и TCP IP отличаются. Попробуйте отключить VPN, прокси и ускорители сети.
+
+No answer from server yet.
+== Сервер еще не ответил.
+
+Download community skins
+== Вкл. скины сообщества
+
+Choose default eyes when joining a server
+== Выберите стандартные глаза при подключении к серверу
+
+Enable controller
+== Включить контроллер
+
+[Ingame controller mode]
+Relative
+== Относительный
+
+[Ingame controller mode]
+Absolute
+== Абсолютный
+
+Ingame controller mode
+== Режим контроллера в игре
+
+Ingame controller sens.
+== Чувств. в игре
+
+UI controller sens.
+== Чувств. в меню
+
+Controller jitter tolerance
+== Устойчивость к движению контроллера
+
+Status
+== Состояние
+
+Aim bind
+== Привязка оси
+
+Mouse
+== Мышь
+
+Ingame mouse sens.
+== Чувств. в игре
+
+UI mouse sens.
+== Чувств. в меню
+
+Controller
+== Контроллер
+
+Allows maps to render with more detail
+== Позволяет более детализированную прорисовку карты
+
+Show dummy actions
+== Показывать действия дамми
+
+Show player position
+== Показывать позицию игрока
+
+Show player speed
+== Показывать скорость игрока
+
+Show player target angle
+== Показывать угол прицела игрока
+
+Show freeze bars
+== Показывать индикатор фриза
+
+Opacity of freeze bars inside freeze
+== Прозрачность индикатора фриза
+
+Normal Color
+== Обычный цвет
+
+Highlight Color
+== Цвет выделения
+
+When you cross the start line, show a ghost tee replicating the movements of your best time
+== Показывать тень, повторяющую лучшее прохождение, при пересечении стартовой линии
+
+Opacity
+== Прозр.
+
+Adjust the opacity of entities belonging to other teams, such as tees and name plates
+== Регулирует прозрачность объектов другой команды, такие как Tee и имена.
+
+Quads are used for background decoration
+== Квады используются для украшения фона
+
+Tries to predict other entities to give a feel of low latency
+== Пытается предсказать другие объекты, чтобы придать ощущение низкой задержки
+
+Extras
+== Доп.
+
+Super
+== Супер
+
+Team %d
+== Команда %d
+
+Preparing demo playback
+== Подготовка воспроизведения демо
+
+Connected
+== Подключено
+
+Loading map file from storage
+== Загрузка файлов карты из памяти
+
+Initializing components
+== Подготовка компонентов
+
+Initializing assets
+== Подготовка ресурсов
+
+Initializing map logic
+== Подготовка алгоритмов карты
+
+Sending initial client info
+== Отправка начальных данных о клиенте
+
+Uploading map data to GPU
+== Загрузка данных о карте в GPU
+
+Getting game info
+== Получение игровых данных
+
+Requesting to join the game
+== Запрашивается подключение к игре
+
+Loading menu images
+== Загрузка изображений меню
+
+Loading demo files
+== Загрузка файлов демо
+
+Loading ghost files
+== Загрузка файлов тени
+
+Loading skin files
+== Загрузка файлов скинов
+
+Appearance
+== Отображение
+
+Name Plate
+== Доп. игровая инф.
+
+Hook Collisions
+== Крюк
+
+Show health, shields and ammo
+== Показывать здоровье, щиты и патроны
+
+DDRace HUD
+== DDRace HUD
+
+Show DDRace HUD
+== Показывать DDRace HUD
+
+Show jumps indicator
+== Показывать индикатор прыжка
+
+Hook collision line
+== Линия коллизии крюка
+
+Hook collision line opacity
+== Прозрачность линии
+
+Your movements are not taken into account when calculating the line colors
+== Ваше перемещение не учитывается при расчете цвета линии коллизии
+
+Loading assets
+== Загрузка ресурсов
+
+Loading race demo files
+== Загрузка демо записей
+
+Loading sound files
+== Загрузка звуковых файлов
+
+Why are you slowmo replaying to read this?
+== Ну и зачем же ты читаешь это в слоу-мо?
+
+Play the current demo
+== Включить демо
+
+Pause the current demo
+== Поставить на паузу
+
+Stop the current demo
+== Остановить демо
+
+Slow down the demo
+== Замедлить демо
+
+Speed up the demo
+== Ускорить демо
+
+Export cut as a separate demo
+== Экспортировать отрезок отдельно
+
+Toggle keyboard shortcuts
+== Включить горячие клавиши
+
+Weapons
+== Оружия
+
+Rifle Laser Outline Color
+== Цвет обводки лазера
+
+Rifle Laser Inner Color
+== Цвет лазера
+
+Shotgun Laser Outline Color
+== Цвет обводки лазера дробовика
+
+Shotgun Laser Inner Color
+== Цвет лазера дробовика
+
+Door Laser Outline Color
+== Цвет обводки двери
+
+Door Laser Inner Color
+== Цвет двери
+
+Freeze Laser Outline Color
+== Цвет обводки фриз лазера
+
+Freeze Laser Inner Color
+== Цвет фриз лазера
+
+Menu opened. Press Esc key again to close menu.
+== Открыто меню. Нажмите Esc, чтобы закрыть его
+
+Set all to Rifle
+== Цвет всех как у лазера
+
+Cancel
+== Отмена
+
+File '%s' already exists, do you want to overwrite it?
+== Файл '%s' уже существует, хотите его перезаписать?
+
+Are you sure that you want to remove the player '%s' from your friends list?
+== Вы уверены, что хотите удалить игрока '%s' из списка ваших друзей?
+
+Are you sure that you want to remove the clan '%s' from your friends list?
+== Вы уверены, что хотите удалить клан '%s' из списка ваших друзей?
+
+Go back one tick
+== Отмотать назад на один тик
+
+Go forward one tick
+== Промотать вперед на один тик
+
+Go back one marker
+== Вернуться назад на один маркер
+
+Go forward one marker
+== Пройти вперед на один маркер
+
+Are you sure that you want to delete the demo '%s'?
+== Вы уверены, что хотите удалить демо '%s'?
+
+Unable to delete the demo '%s'
+== Невозможно удалить демо '%s'
+
+Reset controls
+== Сброс настроек
+
+Are you sure that you want to reset the controls to their defaults?
+== Вы уверены, что хотите сбросить игру до настроек по умолчанию?
+
+[Graphics error]
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in settings_ddnet.cfg in the config directory and try again.
+== Ошибка во время инициализации. Попробуйте изменить gfx_backend на OpenGL или Vulkan в settings_ddnet.cfg в папке конфигурационных файлов и повторите попытку.
+
+[Graphics error]
+An error during command recording occurred. Try to update your GPU drivers.
+== Произошла ошибка во время выполнения команды записи. Попробуйте обновить драйверы видеокарты.
+
+[Graphics error]
+A render command failed. Try to update your GPU drivers.
+== Команда рендеринга не выполнена. Попробуйте обновить драйверы видеокарты.
+
+[Graphics error]
+Submitting the render commands failed. Try to update your GPU drivers.
+== Отправка команд рендеринга не удалась. Попробуйте обновить драйверы видеокарты.
+
+[Graphics error]
+Failed to swap framebuffers. Try to update your GPU drivers.
+== Не удалось выполнить подкачку кадровых буферов. Попробуйте обновить драйверы видеокарты.
+
+[Graphics error]
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in settings_ddnet.cfg in the config directory and try again.
+== Неизвестная ошибка. Попробуйте изменить gfx_backend на OpenGL или Vulkan в settings_ddnet.cfg в папке config и повторите попытку.
+
+[Graphics error]
+Could not initialize the given graphics backend, reverting to the default backend now.
+== Не удалось инициализировать заданный графический модуль, возврат к модулю по умолчанию.
+
+Open the directory that contains the demo files
+== Открыть папку с демо записями
+
+Open the settings file
+== Открытие файла настроек
+
+Open the directory that contains the configuration and user files
+== Открыть папку конфигурационных файлов
+
+Open the directory to add custom themes
+== Открыть папку пользовательских тем
+
+Open the directory to add custom skins
+== Открыть папку пользовательских скинов
+
+No controller found. Plug in a controller.
+== Контроллер не найден. Подключите контроллер.
+
+Unregister protocol and file extensions
+== Отвязать протокол и расширения файлов
+
+Open the directory to add custom assets
+== Открыть папку пользовательского контента
+
+[Graphics error]
+Could not initialize the given graphics backend, this is probably because you didn't install the driver of the integrated graphics card.
+== Не удалось инициализировать данный графический модуль, что, возможно, связано с тем, что вы не установили драйвер встроенной видеокарты.
+
+Could not save downloaded map. Try manually deleting this file: %s
+== Не удалось сохранить загруженную карту. Попробуйте удалить этот файл вручную: %s
+
+Copy info
+== Cкопировать данные
+
+Create a random skin
+== Создать случайный скин
+
+Online clanmates (%d)
+== Участники клана (%d)
+
+[friends (server browser)]
+Offline (%d)
+== Не в сети (%d)
+
+Click to select server. Double click to join your friend.
+== Нажмите, чтобы выбрать сервер. Нажмите дважды, чтобы присоединиться.
+
+Click to remove this player from your friends list.
+== Нажмите, чтобы удалить игрока из списка друзей.
+
+Click to remove this clan from your friends list.
+== Нажмите, чтобы исключить клан из списка.
+
+A demo with this name already exists
+== Демо с таким именем уже существует
+
+No server selected
+== Сервер не выбран
+
+Mark the beginning of a cut (right click to reset)
+== Отметить начало отрезка (нажмите ПКМ, чтобы сбросить)
+
+Mark the end of a cut (right click to reset)
+== Отметить конец отрезка (нажмите ПКМ, чтобы сбросить)
+
+Close the demo player
+== Закрыть проигрыватель демо
+
+Export demo cut
+== Экспортировать отрезок демо
+
+Cut interval
+== Интервал отрезка
+
+Cut length
+== Длина отрезка
+
+Axis
+== Ось
+
+Graphics card
+== Видеокарта
+
+Quitting. Please wait…
+== Выход из игры. Пожалуйста, подождите…
+
+Restarting. Please wait…
+== Перезапуск игры. Пожалуйста, подождите…
+
+Multi-View
+== Мульти-просмотр
+
+Rename folder
+== Переименовать папку
+
+A folder with this name already exists
+== Папка с таким именем уже существует
+
+Unable to rename the folder
+== Не удалось переименовать папку
+
+(paused)
+== (приостановленно)
+
+All combined
+== Все вместе
+
+Folder Link
+== Ссылка на папку
+
+Are you sure that you want to delete the folder '%s'?
+== Вы уверены, что хотите удалить папку '%s'?
+
+Delete folder
+== Удалить папку
+
+Unable to delete the folder '%s'. Make sure it's empty first.
+== Невозможно удалить папку '%s'. Сначала убедитесь, что она пуста.
+
+Moved ingame
+== Перемещены в игре
+
+Go back the specified duration
+== Отмотать назад на заданное время
+
+[Demo player duration]
+%s min.
+== %s мин.
+
+[Demo player duration]
+%s sec.
+== %s сек.
+
+Change the skip duration
+== Изменить продолжительность шага
+
+Go forward the specified duration
+== Промотать вперед на заданное время
+
+Render cut to video
+== Рендеринг отрезка в видео
+
+Error playing demo
+== Ошибка воспроизведения демо
+
+Some map images could not be loaded. Check the local console for details.
+== Некоторые изображения на карте не удалось загрузить. Проверьте детали в локальной консоли.
+
+Some map sounds could not be loaded. Check the local console for details.
+== Некоторые звуки на карте не удалось загрузить. Проверьте детали в локальной консоли.
+
+Loading menu themes
+== Загрузка тем меню
+
+Render complete
+== Рендеринг завершен
+
+Videos directory
+== Папка с видео
+
+Video was saved to '%s'
+== Видео было сохранено в '%s'
+
+No demo selected
+== Демо не выбрано
+
+Created
+== Создано
+
+Netversion
+== Версия сети
+
+[Demo details]
+map not included
+== карта отсутствует
+
+Ghosts directory
+== Папка теней
+
+Activate all
+== Активировать все
+
+Deactivate all
+== Отключить все
+
+Enable ghost
+== Включить тень
+
+Only save improvements
+== Сохранять только лучшее
+
+Regular background color
+== Обычный цвет фона
+
+Entities background color
+== Цвет фона при наложении
+
+Saving settings to '%s' failed
+== Не получилось сохранить настройки в '%s'
+
+Searching
+== Поиск
+
+Enter Username
+== Введите имя
+
+Enter Password
+== Введите пароль
+
+NOT CONNECTED
+== НЕТ ПОДКЛЮЧЕНИЯ
+
+Match %d of %d
+== %d совпадения из %d
+
+No results
+== Не найдено
+
+Lines %d - %d (%s)
+== Строки %d - %d (%s)
+
+Locked
+== Зафиксированные
+
+Press a key…
+== Нажмите любую кнопку…
+
+Are you sure that you want to restart?
+== Вы уверены, что хотите начать заново?
+
+There's an unsaved map in the editor, you might want to save it.
+== В редакторе есть несохраненная карта, возможно, вы хотите её сохранить.
+
+Continue anyway?
+== Все равно продолжить?
+
+Communities
+== Сообщества
+
+Info Messages
+== Инф. Сообщения
+
+Show local time always
+== Всегда показывать местное время
+
+Chat font size
+== Размер шрифта в чате
+
+Chat width
+== Ширина чата
+
+Authed name color in scoreboard
+== Цвет администратора в табло
+
+Same clan color in scoreboard
+== Цвет клана в табло
+
+Show finish messages
+== Показывать сообщения о финишах
+
+Failed saving the replay!
+== Не удалось сохранить запись!
+
+Error saving settings
+== Ошибка при сохранении настроек
+
+Following
+== Текущие
+
+Loading commands…
+== Загрузка команд…
+
+Main menu
+== Главное меню
+
+Server filter
+== Фильтр серверов
+
+Friends
+== Друзья
+
+Loading…
+== Загрузка…
+
+Loading demo file from storage
+== Загрузка демо из файлового хранилища
+
+%d/%d KiB (%.1f KiB/s)
+== %d/%d КиБ (%.1f КиБ/с)
+
+No login required
+== Без логина
+
+Player info change cooldown
+== Кулдаун смены данных об игроке
+
+Tee
+== Тии
+
+Always show chat
+== Всегда показывать чат
+
+Show only chat messages from team members
+== Показывать сообщения только от команды
+
+Show hook strength icon indicator
+== Показывать иконку индикатора силы крюка
+
+Show hook strength number indicator
+== Показывать номер индикатора силы крюка
+
+Show own player's hook collision line
+== Показывать линию крюка
+
+Always show own player's hook collision line
+== Всегда показывать линию крюка
+
+Always show other players' hook collision lines
+== Всегда показывать линию крюка других игроков
+
+[Spectating]
+Following %s
+== Наблюдение за %s
+
+Example of usage
+== Пример использования
+
+Round %d/%d
+== Раунд %d/%d
+
+[Spectators]
+%d others…
+== %d остальных…
+
+[Team and size]
+%d\n(%d/%d)
+== %d\n(%d/%d)
+
+Team %d (%d/%d)
+== Команда %d (%d/%d)
+
+https://wiki.ddnet.org/wiki/Mapping
+== https://wiki.ddnet.org/wiki/Mapping/ru
+
+Could not resolve connect address '%s'. See local console for details.
+== Не удалось определить адрес подключения '%s'. Подробности в локальной консоли.
+
+Connect address error
+== Ошибка адреса подключения
+
+Could not connect dummy
+== Невозможно подключить дамми
+
+Dummy is not allowed on this server
+== Дамми не разрешен на этом сервере
+
+Please wait…
+== Пожалуйста, подождите…
+
+Show client IDs (scoreboard, chat, spectator)
+== Показывать ID клиента (табло, чат, наблюдатель)
+
+Are you sure that you want to delete '%s'?
+== Вы уверены, что хотите удалить '%s'?
+
+Delete skin
+== Удалить скин
+
+Basic
+== Пресеты
+
+Custom
+== Кастомизация
+
+Unable to delete skin
+== Невозможно удалить скин
+
+Some fonts could not be loaded. Check the local console for details.
+== Некоторые шрифты не удалось загрузить. Проверьте детали в локальной консоли.
+
+Save skin
+== Сохранить скин
+
+Are you sure you want to save your skin? If a skin with this name already exists, it will be replaced.
+== Вы уверены, что хотите сохранить ваш скин? Если скин с этим именем уже существует, он будет заменен.
+
+Unable to save the skin
+== Не удалось сохранить скин
+
+Unable to save the skin with a reserved name
+== Не удалось сохранить скин с зарезервированным именем
+
+No local servers found (ports %d-%d)
+== Локальные серверы не найдены (порты %d-%d)
+
+[Hertz]
+Hz
+== Гц
+
+[skins]
+Body
+== Тело
+
+[skins]
+Marking
+== Отметка
+
+[skins]
+Decoration
+== Украшение
+
+[skins]
+Hands
+== Руки
+
+[skins]
+Feet
+== Ноги
+
+[skins]
+Eyes
+== Глаза
+
+Online friends (%d)
+== Друзья в сети (%d)
+
+Add friends by entering their name below or by clicking their name in the player list.
+== Чтобы добавить друзей, впишите их имена ниже или нажмите по их имени в списке игроков.
+
+Add clanmates by entering their clan below and leaving the name blank.
+== Чтобы добавить соклановцев, впишите их клан и оставьте имя пустым.
+
+Edit touch controls
+== Изменить сенсорное управление
+
+Close
+== Закрыть
+
+Save changes
+== Сохранить изменение
+
+Error saving touch controls
+== Ошибка при сохранении сенсорного управления
+
+Could not save touch controls to file. See local console for details.
+== Не удалось сохранить сенсорное управление в файл. Просмотрите локальную консоль для подробностей.
+
+Unsaved changes
+== Несохранённые изменения
+
+Discard changes
+== Отменить изменения
+
+Are you sure that you want to discard the current changes to the touch controls?
+== Вы уверены что хотите отменить изменения сенсорного управления?
+
+Are you sure that you want to reset the touch controls to default?
+== Вы уверены, что хотите сбросить сенсорное управление
+
+Import from clipboard
+== Импортировать из буфера обмена
+
+Are you sure that you want to import the touch controls from the clipboard? This will overwrite your current touch controls.
+== Вы уверены, что хотите импортировать сенсорное управление из буфера обмена? Это перезапишет ваше действующее сенсорное управление.
+
+Export to clipboard
+== Экспортировать в буфер обмена
+
+Direct touch input while ingame
+== Сенсорный ввод напрямую пока вы находитесь в игре
+
+[Direct touch input]
+Disabled
+== Отменено
+
+[Direct touch input]
+Active action
+== Активное действие
+
+[Direct touch input]
+Aim
+== Прицеливаться
+
+[Direct touch input]
+Fire
+== Стрелять
+
+[Direct touch input]
+Hook
+== Крюк
+
+Direct touch input while spectating
+== Сенсорный ввод напрямую пока вы в режиме наблюдателя
+
+Error loading touch controls
+== Ошибка при загрузке сенсорного управления
+
+Could not load touch controls from file. See local console for details.
+== Не удалось загрузить сенсорное управление из файла. Просмотрите локальную консоль для подробностей.
+
+Could not load default touch controls from file. See local console for details.
+== Не удалось загрузить стандартное сенсорное управление из файла. Просмотрите локальную консоль для подробностей.
+
+Could not load touch controls from clipboard. See local console for details.
+== Не удалось загрузить сенсорное управление из буфера обмена. Просмотрите локальную консоль для подробностей.
+
+Width of your own hook collision line
+== Ширина вашей линии коллизий крюка
+
+Width of others' hook collision line
+== Ширина чужих линий коллизий крюка
+
+Preview 'Hook collisions' being pressed
+== Предпросмотр нажатия 'Коллизий крюка'
+
+Aim
+== Прицеливаться
+
+Active: Fire
+== Активно: Стрелять
+
+Active: Hook
+== Активно: Крюк
+
+"%s" is not compatible with pnglite and cannot be loaded by old DDNet versions:
+== "%s" не совместим с pnglite и не может быть загружен старыми версиями DDNet:
+
+Auto-sync player camera
+== Автоматически синхронизировать камеру игрока
+
+[Auto camera]
+Disabled
+== Выключено
+
+[Auto camera]
+Enabled
+== Включено
+
+[Auto camera]
+Unavailable for this player
+== Недостуно для этого игрока
+
+[Auto camera]
+Inactive
+== Неактивно
+
+[Auto camera]
+Active
+== Активно
+
+Loading maps…
+== Загрузка карт…
+
+[Spectating Camera Mode Icon]
+AUTO
+== АВТО
+
+Toggle auto camera
+== Включить авто камеру
+
+https://wiki.ddnet.org/wiki/Touch_controls
+== https://wiki.ddnet.org/wiki/Touch_controls
+
+Community
+== Сообщество
+
+[Team status]
+forbidden
+== запрещены
+
+[Team status]
+solo
+== соло
+
+[Team status]
+allowed
+== разрешены
+
+[Team status]
+required
+== требуются
+
+Teams
+== Команды
+
+[Team size]
+minimum
+== минимум
+
+[Team size]
+maximum
+== максимум
+
+Saves file
+== Файл сохранения
+
+Open the saves file
+== Открыть файл сохранения
+
+Show FPS
+== Показывать FPS
+
+Renders your frame rate in the top right
+== Отображает частоту кадров в правом верхнем углу
+
+[Translation credits: Add your own name here when you update translations]
+English translation by the DDNet Team
+== Русский перевод выполнен: kaddyd, carzil, RaZeR[RT], BotanEgg, Bananbl4, Arion WT, gerdoe, Vy0x2, Anime.pdf, ban+eblan, ByFox, Sedonya, WTF, Риксед, oxyzo и 4ipset
+
+Show spectator cursor
+== Показывать курсор других при наблюдении
+
+Show client IDs in name plates
+== Показывать ID клиента в именах
+
+Hook Strength
+== Сила крюка
+
+Size of hook strength icon and number indicator
+== Размер иконки силы крюка и индикатора числа
+
+Key Presses
+== Действия игроков
+
+Size of key press icons
+== Размер иконок действий игроков
+
+Server could not be started. Make sure to grant the notification permission in the app settings so the server can run in the background.
+== Не удалось запустить сервер. Убедитесь, что вы предоставили разрешение на уведомления в настройках приложения, чтобы сервер мог работать в фоновом режиме.
+
+No demo with this filename exists
+== Демо с таким именем не существует
+
+Map size
+== Размер карты
+
+Show number of spectators
+== Показывать количество наблюдателей
+
+[Show name plates]
+None
+== Нет
+
+[Show name plates]
+Own
+== Свои
+
+[Show name plates]
+Others
+== Других
+
+[Show name plates]
+All
+== Всех
+
+Name plates offset
+== Смещение имён
+
+Show friend icon in name plates
+== Показывать иконку друга в именах
+
+Show client IDs on a separate line
+== Показывать ID клиента на отдельной линии
+
+Client IDs size
+== Размер ID клиента
+
+Show players' key presses
+== Показывать действия игроков
+
+[Show players' key presses]
+None
+== Нет
+
+[Show players' key presses]
+Own
+== Свои
+
+[Show players' key presses]
+Others
+== Других
+
+[Show players' key presses]
+All
+== Всех
+
+Preview dummy's name plate
+== Просмотр дамми
+
+[Graphics error]
+Out of VRAM. Try setting 'cl_skins_loaded_max' to a lower value or remove custom assets (skins, entities, etc.), especially those with high resolution.
+== Не хватает VRAM. Попробуйте установить 'cl_skins_loaded_max' на меньшее значение или удалить пользовательские файлы (скины, наложения и т. д.), особенно те, которые имеют высокое разрешение.
+
+This name cannot be used for files and folders
+== Это имя не может быть использовано для файлов и папок.
+
+This skin name cannot be used.
+== Это имя скина не может быть использовано.
+
+Skin could not be loaded due to an error. Check the local console for details.
+== Скин не мог быть загружен. Проверьте детали в локальной консоли.
+
+Skin could not be found.
+== Скин не найден.
+
+No skins match your filter criteria
+== Нет скинов, подходящих под ваш фильтр
+
+Preview player's name plate
+== Просмотр игрока
+
+Dragger Outline Color
+== Цвет обводки драггера
+
+Dragger Inner Color
+== Цвет драггера
+
+[Spectating]
+Following %d: %s
+== Наблюдение за %d: %s
+
+Loading map
+== Загрузка карты
+
+Error checking player name
+== Ошибка при проверке имени игрока
+
+Could not check for existing player with your name. Check your internet connection.
+== Не удалось проверить, существует ли игрок с вашим именем. Проверьте подключение к Интернету.
+
+Press Ctrl+Shift+G to disable debug graphs.
+== Нажмите Ctrl+Shift+G, чтобы отключить графики отладки.
+
+Server could not be started
+== Не удалось запустить сервер
+
+Could not get server list from master server
+== Не удалось получить список серверов от мастер-сервера
+
+[Demo playback]
+Live
+== В реальном времени
+
+[Demo playback]
+Go to Live
+== Перейти к реальному времени
+
+Save all changes before turning off the editor?
+== Сохранить все изменения перед выходом из редактора?
+
+Layout
+== Макет
+
+Visibility
+== Видимость
+
+Behavior
+== Поведение
+
+Delete button
+== Удалить кнопку
+
+Are you sure that you want to delete this button?
+== Вы уверены, что хотите удалить эту кнопку?
+
+Duplicate
+== Дублировать
+
+Please save your changes before duplicating a button.
+== Пожалуйста, сохраните изменения перед дублированием кнопки.
+
+No space for button
+== Нет места для кнопки
+
+There is not enough space available to place another button.
+== Недостаточно места для размещения другой кнопки.
+
+Deselect
+== Снять выделение
+
+You'll lose unsaved changes after deselecting.
+== Несохранённые изменения будут потеряны после снятия выделения.
+
+Width
+== Ширина
+
+Height
+== Высота
+
+Shape
+== Форма
+
+[Touch button shape]
+Rectangle
+== Прямоугольник
+
+[Touch button shape]
+Circle
+== Круг
+
+[Touch button label type]
+Plain
+== Обычный
+
+[Touch button label type]
+Localized
+== Локализованный
+
+[Touch button label type]
+Icon
+== Иконка
+
+Behavior type
+== Тип поведения
+
+[Touch button behavior]
+Bind
+== Привязка
+
+[Touch button behavior]
+Bind Toggle
+== Переключение привязки
+
+[Touch button behavior]
+Predefined
+== Предустановленное
+
+Command
+== Команда
+
+Label
+== Метка
+
+Label type
+== Тип метки
+
+Add command
+== Добавить команду
+
+Delete command
+== Удалить команду
+
+[Touch button visibility preview]
+Included
+== Включено
+
+[Touch button visibility preview]
+Excluded
+== Исключено
+
+[Touch button visibility preview]
+Ignore
+== Игнорировать
+
+New button
+== Новая кнопка
+
+Select button by touch
+== Выбрать кнопку касанием
+
+No buttons match your filter criteria
+== Нет кнопок, подходящих под ваш фильтр
+
+File
+== Файл
+
+Buttons
+== Кнопки
+
+Active color
+== Активный цвет
+
+Inactive color
+== Неактивный цвет
+
+Preview button visibility while the editor is active.
+== Предпросмотр отображения кнопки во время работы редактора.
+
+Show all buttons
+== Показать все кнопки
+
+Save all changes before switching selected button?
+== Сохранить все изменения перед переключением выбранной кнопки?
+
+Discard
+== Отменить
+
+There is not enough space available for the button. Check its visibilities and size.
+== Недостаточно места для кнопки. Проверьте её видимость и размер.
+
+Selected button not visible
+== Выбранная кнопка не видна
+
+The selected button is not visible. Do you want to deselect it or edit its visibility?
+== Выбранная кнопка не видна. Хотите снять выделение или изменить её видимость?
+
+Edit
+== Редактировать
+
+Width and height are required to be within the range from %d to %d.
+== Ширина и высота должны быть в диапазоне от %d до %d.
+
+Button position is outside of the screen.
+== Положение кнопки вне экрана.
+
+The selected button is overlapping with other buttons.
+== Выбранная кнопка перекрывает другие кнопки.
+
+Wrong button settings
+== Неправильные настройки кнопки
+
+[Touch button visibilities]
+Ingame
+== В игре
+
+[Touch button visibilities]
+Zoom Allowed
+== Разрешён зум
+
+[Touch button visibilities]
+Vote Active
+== Голосование активно
+
+[Touch button visibilities]
+Dummy Allowed
+== Дамми разрешён
+
+[Touch button visibilities]
+Dummy Connected
+== Дамми подключён
+
+[Touch button visibilities]
+Rcon Authed
+== Rcon авторизован
+
+[Touch button visibilities]
+Demo Player
+== Проигрыватель демо
+
+[Touch button visibilities]
+Extra Menu
+== Дополнительное меню
+
+[Predefined touch button behaviors]
+Ingame Menu
+== Меню в игре
+
+[Predefined touch button behaviors]
+Extra Menu
+== Дополнительное меню
+
+[Predefined touch button behaviors]
+Emoticon
+== Эмоция
+
+[Predefined touch button behaviors]
+Spectate
+== Наблюдать
+
+[Predefined touch button behaviors]
+Swap Action
+== Сменить действие
+
+[Predefined touch button behaviors]
+Use Action
+== Использовать действие
+
+[Predefined touch button behaviors]
+Joystick Action
+== Действие джойстика
+
+[Predefined touch button behaviors]
+Joystick Aim
+== Прицеливание джойстиком
+
+[Predefined touch button behaviors]
+Joystick Fire
+== Стрельба джойстиком
+
+[Predefined touch button behaviors]
+Joystick Hook
+== Крюк джойстиком
+
+Chat background color
+== Цвет фона
+
+Censor profanity
+== Фильтровать нецензурную лексику
+
+Download
+== Скачать
+
+Team save in progress. You'll be able to load with '/load %s'
+== Сохранение команды выполняется. Вы сможете загрузить с помощью команды '/load %s'
+
+Team save in progress. You'll be able to load with '/load %s' if save is successful or with '/load %s' if it fails
+== Сохранение команды выполняется. Вы сможете загрузить с помощью '/load %s', если сохранение прошло успешно, или с помощью '/load %s', если оно не удалось
+
+Team successfully saved by %s. The database connection failed, using generated save code instead to avoid collisions. Use '/load %s' to continue
+== Команда успешно сохранена пользователем %s. Соединение с базой данных не удалось, используется сгенерированный код сохранения, чтобы избежать конфликтов. Используйте '/load %s' для продолжения
+
+Team successfully saved by %s. The database connection failed, using generated save code instead to avoid collisions. Use '/load %s' on %s to continue
+== Команда успешно сохранена пользователем %s. Соединение с базой данных не удалось, используется сгенерированный код сохранения, чтобы избежать конфликтов. Используйте '/load %s' на %s для продолжения
+
+Save failed!
+== Сохранение не удалось!
+
+[Important alert message]
+Press Esc or Tab to dismiss…
+== Нажмите Esc или Tab, чтобы закрыть…
+
+Server alert
+== Серверное предупреждение
+
+Moderator alert
+== Предупреждение модератора
+
+You will be disconnected from the server.
+== Вы будете отключены от сервера.
+
+Are you sure that you want to disconnect and play this demo?
+== Вы уверены, что хотите отключиться и запустить демо?
+
+Show background quads
+== Показать фоновые квады
+
+Scoreboard cursor
+== Курсор табло
+
+Add friend
+== Добавить в друзья
+
+Unmute
+== Разглушить
+
+Mute
+== Заглушить
+
+Unmute emoticons
+== Включить эмоции
+
+Mute emoticons
+== Выключить эмоции
+
+There's an unsaved change in the touch controls editor, you might want to save it.
+== В настройках сенсорного управления есть несохраненные изменения, возможно, вы хотите их сохранить.
+
+Info
+== Информация
+
+Preview visibilities
+== Предпросмотр отображения
+
+Joining Tutorial server
+== Подключение к обучающему серверу
+
+There are no Tutorial servers available
+== Обучающие сервера недоступны
+
+Retrying…
+== Повторная попытка…
+
+Error joining Tutorial server
+== Ошибка подключения к обучающему серверу
+
+Could not find a Tutorial server. Check your internet connection.
+== Не удалось найти обучающий сервер. Проверьте подключение к интернету.
+
+You're playing on a local server because no online Tutorial server could be found.\n\nYour record will only be saved locally.
+== Вы играете на локальном сервере, так как онлайн-обучающий сервер не найден.\n\nВаш рекорд будет сохранён только локально.
+
+Could not find online Tutorial server.\nStarting and connecting to local server…
+== Не удалось найти онлайн-обучающий сервер.\nЗапуск и подключение к локальному серверу…
+
+Waiting for local server to stop…
+== Ожидание остановки локального сервера…
+
+Waiting for local server to start…
+== Ожидание запуска локального сервера…
+
+Start and connect to local server
+== Запустить и подключиться к локальному серверу
+
+Error loading communities
+== Ошибка загрузки сообществ
+
+Click to remove this community from your favorites.
+== Нажмите, чтобы удалить это сообщество из избранного.
+
+Click to add this community to your favorites.
+== Нажмите, чтобы добавить это сообщество в избранное.
+
+Add clan
+== Добавить клан
+
+Button browser
+== Браузер кнопок
+
+You can select buttons directly in the list below, or long press on a touch button on the screen to select it. You can also move and resize buttons by touch.
+== Вы можете выбирать кнопки прямо в списке ниже или долго нажимать на кнопку на экране, чтобы выбрать её. Также можно перемещать и изменять размер кнопок с помощью сенсорного управления.
+
+You can manage your touch controls settings on this page. Only changes that are saved will be available after restarting the client. You can share your touch controls with others by exporting them to the clipboard.\n\nYou can find more detailed information about the touch controls on the DDNet Wiki.
+== На этой странице вы можете управлять настройками сенсорного управления. Только сохранённые изменения будут доступны после перезапуска клиента. Вы можете поделиться своими настройками сенсорного управления с другими, экспортировав их в буфер обмена. \n\nБолее подробную информацию о сенсорном управлении вы можете найти на DDNet Wiki.
+
+Open DDNet Wiki
+== Открыть DDNet Wiki
+
+Buttons with this behavior execute console commands like regular key binds.
+== Кнопки с этим поведением выполняют консольные команды так же, как обычные клавиши.
+
+Buttons with this behavior cycle between executing one of two or more specified commands.
+== Кнопки с этим поведением последовательно выполняют одну из двух или более заданных команд.
+
+Buttons with this behavior execute some predefined actions.
+== Кнопки с этим поведением выполняют заранее определённые действия.
+
+Opens the ingame menu immediately when released.
+== Немедленно открывает внутриигровое меню при отпускании.
+
+The extra menu button which toggles visibility of buttons with "Extra Menu" visibilities. Also opens the ingame menu on long press.
+== Дополнительная кнопка меню, которая переключает видимость кнопок с настройкой "Доп. меню". Также открывает внутриигровое меню при долгом нажатии.
+
+Opens the emoticon selector (this does not work with binds).
+== Открывает выбор эмодзи (не работает с биндами).
+
+Opens the spectator menu (this does not work with binds).
+== Открывает меню наблюдателя (не работает с биндами).
+
+Swaps the active action (fire and hook) for direct touch input and virtual joysticks.
+== Меняет активное действие (стрельба и крюк) для прямого сенсорного управления и виртуальных джойстиков.
+
+Uses the active action with the current aiming position.
+== Выполняет активное действие в направлении текущей прицельной позиции.
+
+Virtual joystick which uses the active action.
+== Виртуальный джойстик, использующий активное действие.
+
+Virtual joystick which only aims without using an action.
+== Виртуальный джойстик, который целится без выполнения действия.
+
+Virtual joystick which always uses fire.
+== Виртуальный джойстик, который всегда выполняет выстрел.
+
+Virtual joystick which always uses hook.
+== Виртуальный джойстик, который всегда использует крюк.
+
+Player is ingame, i.e. not spectating.
+== Игрок находится в игре, т.е. не наблюдает.
+
+Zoom is allowed on this server.
+== Масштабирование разрешено на этом сервере.
+
+A vote is currently active.
+== В данный момент идёт голосование.
+
+Dummy is allowed on this server.
+== Использование дамми разрешено на этом сервере.
+
+Dummy is currently connected.
+== Дамми сейчас подключён.
+
+Player is currently authed in rcon.
+== Игрок в данный момент авторизован в rcon.
+
+Demo player is currently active.
+== Воспроизведение демо сейчас активно.
+
+The extra menu with the given number is activated.
+== Дополнительное меню с указанным номером активно.
+
+Update Rate
+== Частота обновления
+
+Save power by lowering update rate (higher input latency)
+== Экономия энергии за счёт снижения частоты обновления (увеличивается задержка ввода)
+
+Colors of the hook collision line:
+== Цвета линии столкновения крюка:
+
+[Hook collision line color]
+When nothing is hookable
+== Когда нет за что зацепиться
+
+[Hook collision line color]
+When something is hookable
+== Когда есть за что зацепиться
+
+[Hook collision line color]
+When a Tee is hookable
+== Когда можно зацепить Тии
+
+[Hook collision line color]
+Hook collision line tip
+== Кончик линии столкновения крюка
+
+Refresh the demo list
+== Обновить список демо
+
+Open the selected folder
+== Открыть выбранную папку
+
+Play the selected demo
+== Воспроизвести выбранную демо
+
+Prediction margin
+== Погрешность предсказания
+
+Predict events (experimental)
+== Предсказывать события (экспериментально)
+
+[Direct touch input]
+Relative aim
+== 
+
+[Predefined touch button behaviors]
+Joystick Relative Aim
+== 
+
+Virtual joystick which only aims and moves the mouse pointer relatively.
+== 
+
+[AntiPing: predict other players]
+Off
+== 
+
+[AntiPing: predict other players]
+All
+== 
+
+[AntiPing: predict other players]
+Interact
+== 
+
+Always predict frozen players
+== 
+
+No country flags match your filter criteria
+== 
+
+Game image stretch
+== Формат игры
+
+Ratio width
+== Ширина формата
+
+Ratio height
+== Высота формата
+
+Native
+== Как у экрана
+
+Minimal
+== Минимум
+
+Tiles
+== Плитки
+
+Interactive
+== Интерактив
+
+Customize eroclient
+== Настроить eroclient
+
+Menu palette
+== Палитра меню
+
+Home detail
+== Детализация главного меню
+
+Accent hue
+== Акцентный оттенок
+
+Preparing game resources
+== Подготовка игровых ресурсов
+
+Display
+== Экран
+
+Menu scenery
+== Фоны
+
+Cloud islands
+== Небесные острова
+
+Jungle
+== Джунгли
+
+Winter valley
+== Зимняя долина
+
+Panel opacity
+== Непрозрачность панели
+
+Corner radius
+== Скругление углов
+
+Panel width
+== Ширина панели
+
+Position
+== Положение
+
+Themes and display
+== Темы и экран
+
+Visuals
+== Внешний вид
+
+Clients
+== Клиенты
+
+Static
+== Статика
+
+Reset menu layout
+== Сбросить компоновку
+
+Horizontal scale
+== Растяжение по горизонтали
+
+Cursors
+== Курсоры
+
+Installed
+== Установлено
+
+Downloads
+== Загрузки
+
+Presets
+== Пресеты
+
+Preset
+== Пресет
+
+Newest
+== По дате
+
+Install
+== Установить
+
+Applied
+== Применено
+
+Saved
+== Сохранено
+
+Deleted
+== Удалено
+
+Copied
+== Скопировано
+
+Cancelled
+== Отменено
+
+Recent server
+== Последний сервер
+
+Invalid or incompatible PNG
+== Повреждённый или несовместимый PNG
+
+Download failed or incompatible PNG
+== Не удалось загрузить файл или PNG несовместим
+
+Cannot save file
+== Не удалось сохранить файл
+
+Catalog unavailable. Retry or use the library.
+== Каталог недоступен. Повторите запрос или откройте установленные ресурсы.
+
+Empty or invalid preset
+== Пресет пуст или повреждён
+
+Cached catalog
+== Каталог из кеша
+
+No downloads yet
+== История загрузок пуста
+
+No installed resources
+== Установленные ресурсы появятся здесь
+
+No favorites yet
+== Нажмите звезду на карточке, чтобы сохранить ресурс
+
+No matching resources
+== По запросу нет совместимых ресурсов
+
+Texture upload failed
+== Не удалось загрузить текстуру в видеопамять
+
+Saved for a Teeworlds 0.6 server
+== Скин сохранён для сервера Teeworlds 0.6
+
+Skins
+== Скины
+
+Map art
+== Арт карты
+
+Restore menu background
+== Вернуть фон из настроек
+
+Verifying PNG
+== Проверка PNG
+
+A local preset resource is missing
+== В пресете есть локальный файл, которого нет на этом компьютере
+
+In use
+== Активно
+
+Empty preset slot
+== Слот свободен
+
+Disable vanilla-only skins to apply
+== Для применения отключите режим стандартных скинов
+
+Scroll
+== Лента
+
+Pages
+== Страницы
+
+Compact
+== Компактно
+
+Medium
+== Средние
+
+Large
+== Крупные
+
+Restore default
+== Вернуть стандартную текстуру
+
+Try in Ero Studio
+== Примерить в Ero Studio
+
+Hook Preview
+== Режим крюка
+
+Test arena
+== Полигон
+
+Loading studio asset
+== Загрузка ассета для примерки
+
+Mouse aim · Wheel weapon · LMB fire · RMB hook
+== Мышь — прицел · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
+
+A / D move · Space jump · Wheel weapon · LMB fire · RMB hook
+== A / D — движение · Пробел — прыжок · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
+
+Choose skin
+== Выбрать скин
+
+Choose weapon pack
+== Выбрать оружие
+
+Compare
+== Сравнить
+
+Player eyes
+== Глаза игрока
+
+Trying on
+== Примерка
+
+Back to studio
+== В студию
+
+Try on
+== Примерить
+
+Switch category to try on
+== Выберите категорию
+
+Personal customization studio
+== Персональная студия оформления
+
+Catalog
+== Каталог
+
+Selected resource
+== Выбранный ресурс
+
+Player colors
+== Цвета персонажа
+
+Night scene
+== Ночная сцена
+
+Neutral scene
+== Нейтральный фон
+
+Environment
+== Окружение
+
+Backgrounds
+== Фоны
+
+Animations
+== Анимации
+
+Run
+== Бег
+
+Idle
+== Покой
+
+Effects
+== Эффекты
+
+Back
+== Назад
+
+Test Lab
+== Полигон
+
+On map
+== На карте
+
+Atlas
+== Атлас
+
+Open floor
+== Платформы
+
+Stone terraces
+== Каменные уступы
+
+Corners
+== Углы
+
+Narrow corridor
+== Коридор
+
+Decorated sector
+== Декор
+
+Reset camera
+== Сброс камеры
+
+Select an atlas from the library
+== Выберите атлас в библиотеке
+
+Unknown tile layout. Use Atlas or Backgrounds.
+== Раскладка неизвестна. Откройте атлас или фон.
+
+Light environment
+== Светлая сцена
+
+Dark environment
+== Тёмная сцена
+
+Brightness
+== Яркость
+
+
+Fall
+== Падение
+
+Saturation
+== Насыщенность
+
+Middle mouse: pan · Wheel: zoom
+== СКМ — сдвиг · Колесо — масштаб
+
+Recent
+== Недавние
+
+No recent servers
+== Нет недавних серверов
+
+Good ping up to
+== Хороший пинг до
+
+Moderate ping up to
+== Средний пинг до
+
+Favorite server alerts
+== Уведомления избранного
+
+Save filter preset
+== Сохранить фильтры
+
+Load filter preset
+== Загрузить фильтры
+
+Show panel
+== Показать панель
+
+Hide panel
+== Скрыть панель
+
+Slots available
+== Появились места
+
+Server status changed
+== Статус изменился
+
+Password required
+== Нужен пароль
+
+Login required
+== Нужен вход
+
+Open server
+== Открытый сервер
+
+Color label
+== Цветная метка
+
+Connect
+== Подключиться
+
+Night Sky
+== Ночное небо
+
+Aurora
+== Северное сияние
+
+Sunset
+== Закат
+
+Dream
+== Сон
+
+Reconnect
+== Переподключиться
+
+Minimize
+== Свернуть
+
+Home effects intensity
+== Интенсивность эффектов главного меню
+
+Chat text size
+== Размер текста чата
+
+Drag the chat or its corner. Page Up / Down scroll while typing.
+== Перетащите чат или его угол. Page Up / Down листают историю при вводе.
+
+Top left
+== Сверху слева
+
+Top right
+== Сверху справа
+
+Bottom left
+== Снизу слева
+
+Bottom right
+== Снизу справа
+
+Classic
+== Классический
+
+Message opacity (shared with Classic)
+== Прозрачность сообщений (общая)
+
+Horizontal offset
+== Отступ по горизонтали
+
+Vertical offset
+== Отступ по вертикали
+
+Client settings
+== Настройки клиента
+
+Interface
+== Интерфейс
+
+Panels
+== Панели
+
+Text
+== Текст
+
+Random theme
+== Случайная тема
+
+My theme
+== Моя тема
+
+Create copy
+== Создать копию
+
+Theme limit reached
+== Лимит тем достигнут
+
+Interface animations
+== Анимации интерфейса
+
+Smooth
+== Плавные
+
+Transitions in settings
+== Переходы в настройках
+
+Scene and cursor response
+== Движение сцены и реакция на курсор
+
+Still
+== Статичные
+
+Animated
+== Анимированные
+
+Mine
+== Мои
+
+Background library
+== Библиотека фонов
+
+Import PNG
+== Импорт PNG
+
+PNG path or use Import PNG
+== Путь к PNG или кнопка импорта
+
+Invalid PNG or size above 12 MiB / 4 MP
+== Ошибка PNG или превышен лимит 12 МиБ / 4 Мп
+
+Petals
+== Лепестки
+
+Snow
+== Снег
+
+Rain
+== Дождь
+
+Fireflies
+== Светлячки
+
+Stars
+== Звёзды
+
+Leaves
+== Листья
+
+Effect opacity
+== Непрозрачность эффекта
+
+Interface animations disabled
+== Анимации интерфейса отключены
+
+Image
+== Изображение
+
+Fill
+== Заполнить
+
+Fit
+== Вписать
+
+Stretch
+== Растянуть
+
+Darkening
+== Затемнение
+
+Zoom
+== Масштаб
+
+Subtle
+== Минимальные
+
+No effect
+== Нет
+
+Play now
+== Играть
+
+Back to gallery  [Esc]
+== К фонам  [Esc]
+
+Rotate favorites
+== Смена избранных фонов
+
+On startup
+== При запуске
+
+Rotation off
+== Выкл.
+
+15 min
+== 15 мин
+
+30 min
+== 30 мин
+
+Metrics
+== Показатели
+
+Monitoring
+== Мониторинг
+
+Frame time
+== Время кадра
+
+Average frame time
+== Среднее время кадра
+
+Spike count
+== Скачки времени кадра
+
+Frame time graph
+== График времени кадра
+
+Interface sounds
+== Звуки интерфейса
+
+Stats: 60 s   /   Graph: 6 s
+== Статистика 60 с   /   График 6 с
+
+HUD preview
+== Предпросмотр HUD
+
+Select a metric
+== Выберите показатель
+
+HUD layout
+== Положение и размер
+
+Scale
+== Масштаб
+
+Spike threshold
+== Порог скачка
+
+Team panel
+== Панель команды
+
+Roster notices
+== Вход и выход игроков
+
+Secondary notices
+== Прочие уведомления
+
+Team sounds
+== Звуки Team+
+
+Visible players
+== Строк в списке
+
+Quick messages
+== Быстрые сообщения
+
+Key already in use
+== Клавиша уже занята
+
+Send by key in numbered teams only
+== По клавише в команде с номером
+
+You joined team %d
+== Вы в команде %d
+
+%s joined the team
+== %s теперь в команде
+
+%s left the team
+== %s покидает команду
+
+You
+== Вы
+
+Ice
+== Лёд
+
+This session
+== Эта сессия
+
+Finishes: %lld
+== Финиши: %lld
+
+Peak: %d ms
+== Пик: %d мс
+
+No samples
+== Нет замеров
+
+Reconnects: %d
+== Повторно: %d
+
+Online time
+== Время в игре
+
+Map visits
+== Посещения карт
+
+Average ping
+== Средний пинг
+
+Connections
+== Подключения
+
+Last 20 sessions
+== 20 последних
+
+Sound on
+== Звук включён
+
+Sound off
+== Звук выключен
+
+Select a session
+== Выберите сессию
+
+Maps by visit time
+== Карты по времени посещения
+
+No previous sessions
+== Прошлых сессий пока нет
+
+Join a server to start
+== Подключитесь к серверу для начала
+
+Visits: %d
+== Карт: %d
+
+Clear past sessions
+== Удалить прошлые сессии
+
+History file error
+== Ошибка файла истории
+
+Unique maps
+== Разных карт
+
+By map
+== По картам
+
+By visit
+== По заходам
+
+Map history
+== История карт
+
+Retry %d/%d in %d s
+== Попытка %d/%d через %d с
+
+Retry %d/%d
+== Повтор %d/%d
+
+Retry: on
+== Автоповтор вкл.
+
+Retry: off
+== Автоповтор выкл.
+
+Last server
+== Последний сервер
+
+Delay: %d s
+== Пауза: %d с
+
+Attempts: %d
+== Попыток: %d
+
+Other teams
+== Другие команды
+
+Player names
+== Имена игроков
+
+Clan names
+== Названия кланов
+
+Player IDs
+== Номера игроков
+
+Emotes
+== Эмоции
+
+Freeze stars
+== Звёзды при заморозке
+
+Map details
+== Детализация карты
+
+Background quads
+== Декорации карты
+
+Master volume
+== Общая громкость
+
+Game effects
+== Игровые эффекты
+
+Ero interface
+== Интерфейс Ero
+
+Button sounds
+== Звуки кнопок
+
+Module alerts
+== Уведомления модулей
+
+Mute interface
+== Отключить звук интерфейса
+
+Performance+ scale
+== Масштаб Performance+
+
+Performance+ opacity
+== Непрозрачность Performance+
+
+Team+ scale
+== Масштаб Team+
+
+Team+ opacity
+== Непрозрачность Team+
+
+Motion level
+== Режим анимаций
+
+Score panel
+== Панель счёта
+
+Team rows
+== Строк в Team+
+
+Performance metrics
+== Маска метрик Performance+
+
+Connect+ sounds
+== Звуки Connect+
+
+Team+ sounds
+== Звуки Team+
+
+Performance+ sounds
+== Звуки Performance+
+
+Saved locally
+== Сохранено на устройстве
+
+Backup saved
+== Копия сохранена
+
+File unavailable or invalid
+== Файл недоступен или повреждён
+
+Preview map details, labels and effects before applying.
+== Проверьте детали карты, подписи и эффекты перед применением.
+
+Compare and save visual, HUD and sound settings.
+== Сравнивайте и сохраняйте оформление, HUD и звук.
+
+Adjust game and interface sounds separately.
+== Настройте звук игры и интерфейса по отдельности.
+
+Drag the panels to arrange your game screen.
+== Перетаскивайте панели, чтобы настроить экран игры.
+
+Check local files and back up supported settings.
+== Проверьте файлы и сохраните копию доступных настроек.
+
+Search for a setting and open its module.
+== Найдите настройку и откройте нужный раздел.
+
+Choose a style or select Custom.
+== Выберите стиль или свой вариант.
+
+Check the sample and compare changed values.
+== Посмотрите пример и сравните значения.
+
+Apply to change the game view.
+== Примените изменения для игры.
+
+Reset previews the standard DDNet values.
+== Сброс показывает стандартные значения DDNet.
+
+Enter a name and save the current settings.
+== Введите имя и сохраните текущие настройки.
+
+Pick a card to see every change below.
+== Выберите карточку и проверьте список изменений.
+
+Apply, then confirm. Controls stay unchanged.
+== Нажмите «Применить» и подтвердите. Управление сохранится.
+
+Edit renames a copy or replaces its settings.
+== При редактировании можно сменить имя или перезаписать настройки.
+
+Adjust master and game volume first.
+== Сначала настройте общую и игровую громкость.
+
+Test the Ero channel with the test button.
+== Нажмите кнопку проверки звука Ero.
+
+Module alerts also require each module’s own sound switch.
+== Для уведомлений включите звук в самом модуле.
+
+Focus mode lasts until you turn it off or exit.
+== Тихий режим действует до отключения или выхода.
+
+Select Performance+ or Team+.
+== Выберите Performance+ или Team+.
+
+Drag the panel. Enable the grid for precise alignment.
+== Перетащите панель. Для точности включите сетку.
+
+Adjust size and opacity. Align snaps to the nearest corner.
+== Настройте размер и прозрачность. Выравнивание прижмёт к углу.
+
+Save your layout. Enable each HUD in its own tab.
+== Сохраните раскладку. Включите HUD в его разделе.
+
+Run the check and review each issue.
+== Запустите проверку и изучите результат.
+
+Create a backup before resetting a module.
+== Перед сбросом модуля создайте копию.
+
+Restore shows differences. Confirm to apply.
+== При восстановлении проверьте изменения и подтвердите.
+
+Only listed settings are included. Files and passwords are excluded.
+== Копируются только указанные настройки. Файлы и пароли исключены.
+
+Enter a word such as volume, team or effects.
+== Введите слово, например «громкость», «команда» или «эффекты».
+
+Select a result to open the corresponding module.
+== Выберите результат для перехода к модулю.
+
+Hover over a question mark for help.
+== Наведите указатель на знак вопроса.
+
+More opens the instructions again.
+== Кнопка «Подробнее» снова откроет инструкцию.
+
+Opacity of other teams. Your team stays visible.
+== Прозрачность других команд. Своя команда остаётся видимой.
+
+Show names above players for easier recognition.
+== Подписи над игроками помогают узнать товарищей.
+
+Add the clan below a name when names are enabled.
+== Добавляет клан к имени, если подписи включены.
+
+Show player numbers next to names for team chat.
+== Показывает номера рядом с именами для общения в команде.
+
+Show emotes sent by players during the run.
+== Показывает эмоции игроков во время прохождения.
+
+Show classic star particles on freeze events.
+== Добавляет классические частицы при заморозке.
+
+Disable optional layers to reduce drawing on detailed maps.
+== Отключение уменьшает объём отрисовки на сложных картах.
+
+Toggle decorative background shapes, leaving collision intact.
+== Управляет декорациями фона, не меняет столкновения.
+
+Controls every sound, including the interface.
+== Меняет громкость всех звуков, включая интерфейс.
+
+Adjust gameplay sounds without changing voice or chat.
+== Меняет громкость игровых эффектов отдельно от чата.
+
+Controls Ero buttons and alerts independently of chat.
+== Регулирует кнопки и уведомления Ero отдельно от чата.
+
+Enable short feedback in the new modules.
+== Включает короткие отклики кнопок в новых разделах.
+
+Allow sounds enabled in individual Ero modules.
+== Разрешает сигналы, включённые в отдельных модулях.
+
+Silence Ero sounds while keeping the game audible.
+== Отключает звук Ero, сохраняя игровые звуки.
+
+Already applied
+== Уже применено
+
+How to use
+== Как пользоваться?
+
+Learn more
+== Подробнее
+
+Welcome to EroClient 11.2
+== Добро пожаловать в EroClient 11.2
+
+Explore five tools for your KoG setup. Help is always available in Ero Guide.
+== Пять инструментов для KoG. Инструкции всегда доступны в Ero Guide.
+
+Open guide
+== Открыть гид
+
+Skip
+== Пропустить
+
+Welcome to Ero HUD Studio!
+== Добро пожаловать в Ero HUD Studio!
+
+Got it
+== Понятно
+
+What changes?
+== Что изменится?
+
+DDNet defaults
+== Стандарт DDNet
+
+Apply
+== Применить
+
+Profiles file damaged. Saving is disabled.
+== Файл профилей повреждён. Запись отключена.
+
+Less detail · compact HUD
+== Меньше деталей · компактный HUD
+
+Names and IDs · softer UI
+== Имена и номера · мягкие переходы
+
+Map detail · emotes
+== Детали карты · эмоции
+
+Original values
+== Исходные значения
+
+Cannot save more profiles
+== Нельзя добавить ещё один профиль
+
+Enter a profile name
+== Введите имя профиля
+
+Check settings in Stability+
+== Проверьте параметры в Stability+
+
+Name already in use
+== Это имя уже занято
+
+Profile name
+== Имя профиля
+
+Save current
+== Сохранить текущие
+
+Edit the name above or replace the saved settings.
+== Измените имя сверху или замените сохранённые настройки.
+
+Rename
+== Переименовать
+
+Choose a unique name
+== Укажите уникальное имя
+
+Overwrite
+== Заменить
+
+Delete selected profile?
+== Удалить выбранный профиль?
+
+Replace this profile with current settings?
+== Заменить профиль текущими настройками?
+
+Apply the listed changes?
+== Применить перечисленные изменения?
+
+Confirm
+== Подтвердить
+
+Ero sounds muted
+== Звук Ero отключён
+
+Ero sounds enabled
+== Звук Ero включён
+
+Test sound
+== Проверить звук
+
+Check the volume and mute switches
+== Проверьте громкость и переключатели звука
+
+Focus mode
+== Без отвлечений
+
+Temporarily silence Ero sounds until you exit.
+== Временно отключает звуки Ero до выхода из клиента.
+
+Grid
+== Сетка
+
+Snap positions to 5% steps. Turn off for free movement.
+== Шаг привязки — 5%. Отключите для свободного движения.
+
+Align
+== Выровнять
+
+Enable at least one Performance+ metric
+== Включите хотя бы одну метрику Performance+
+
+Resize the selected panel within the screen.
+== Меняет размер выбранной панели в границах экрана.
+
+Adjust panel fill without fading labels.
+== Меняет плотность фона, сохраняя читаемость подписей.
+
+Layout saved
+== Раскладка сохранена
+
+Preview only
+== Только предпросмотр
+
+Run check
+== Проверить
+
+Back up
+== Создать копию
+
+Restore
+== Восстановить
+
+Backup covers Visual+, audio, layout and selected interface settings.
+== Копия содержит Visual+, звук, раскладку и часть настроек интерфейса.
+
+Problem found
+== Обнаружена проблема
+
+Needs attention
+== Требует внимания
+
+All checked items passed
+== Проверенные параметры и файлы в порядке
+
+Invalid values. Review the affected module before saving.
+== Значения вне диапазона. Проверьте модуль перед сохранением.
+
+Missing scenery atlas. Restore data/ero_scenes.png from the release.
+== Фоны недоступны. Верните data/ero_scenes.png из сборки.
+
+Menu maps missing. Restore the data/themes folder.
+== Нет карт меню. Восстановите папку data/themes.
+
+Cannot read profiles. Recover ero_profiles_112.bin from a copy.
+== Профили не читаются. Верните ero_profiles_112.bin из копии.
+
+Invalid backup. Check settings and create a fresh backup.
+== Копия не читается. Проверьте настройки и создайте новую копию.
+
+Market background unavailable. Select another scene.
+== Фон Market недоступен. Выберите другой фон.
+
+PNG %02d unavailable. Import it again in Menu scenery.
+== PNG %02d недоступен. Импортируйте его заново в разделе «Фоны».
+
+No checks have run yet
+== Проверка ещё не запускалась
+
+Reset one module
+== Сбросить один модуль
+
+Restore the listed settings?
+== Восстановить перечисленные настройки?
+
+Create a backup and replace any previous copy?
+== Создать копию с заменой предыдущей?
+
+Reset the selected settings?
+== Сбросить выбранные настройки?
+
+Settings restored
+== Настройки восстановлены
+
+Module reset
+== Модуль сброшен
+
+Search settings
+== Поиск настроек
+
+HUD enabled
+== HUD включён
+
+Custom preset unreadable. Review and apply your visual settings again.
+== Свой пресет не читается. Проверьте и примените его заново.
+
+Competitive Balanced Beautiful Custom
+== Свой профиль видимости
+
+Rename duplicate delete save profile
+== Переименовать дублировать удалить сохранить профиль
+
+Backup diagnostics reset backgrounds
+== Копия диагностика сброс фоны
+
+Cannot save Ero Friends
+== Не удалось сохранить Ero Friends
+
+Added to favorites
+== Добавлено в избранное
+
+Removed from favorites
+== Удалено из избранного
+
+Found on server
+== Найден на сервере
+
+Joined this server
+== Зашёл на сервер
+
+Left this server
+== Покинул сервер
+
+Friend list unchanged
+== Список друзей не изменился
+
+Friend removed
+== Друг удалён
+
+Friend added
+== Друг добавлен
+
+Copy name
+== Скопировать ник
+
+Copy clan
+== Скопировать клан
+
+Remove from favorites
+== Убрать из избранного
+
+Add to favorites
+== Добавить в избранное
+
+Forget meeting
+== Удалить встречу
+
+Find teammates in the server browser
+== Поиск напарников по данным браузера
+
+Invalid local history. DDNet friends are safe.
+== Ошибка истории. Друзья DDNet сохранены.
+
+Click a name to copy it, add a friend or remove one.
+== Нажми на имя, чтобы скопировать ник, добавить или удалить друга.
+
+A match in the browser does not verify identity.
+== Совпадение имени и клана в браузере не подтверждает личность.
+
+Each matching server has its own Join button.
+== Для каждого найденного сервера есть своя кнопка входа.
+
+Scoreboard cursor: toggle_scoreboard_cursor
+== Курсор в таблице счёта — toggle_scoreboard_cursor
+
+Recent players are stored locally. Disable recording in Settings.
+== Встречи хранятся локально. Запись отключается в настройках.
+
+Friend alerts
+== Уведомления
+
+Friend sounds
+== Звуки друзей
+
+Record meetings
+== Запись встреч
+
+Scoreboard markers
+== Метки в таблице
+
+Pin favorites
+== Закрепить избранных
+
+Do not disturb
+== Не беспокоить
+
+Search name or clan
+== Поиск по нику или клану
+
+A to Z
+== По алфавиту
+
+Found first
+== Сначала найденные
+
+Favorites first
+== Сначала избранные
+
+Change default order
+== Изменить порядок сортировки
+
+Clear history
+== Очистить историю
+
+Save the name and clan locally.
+== Сохраняет имя и клан в локальном списке друзей.
+
+Enter a name
+== Введи ник
+
+Already a friend
+== Уже в друзьях
+
+All friends
+== Все друзья
+
+Found
+== Найдены
+
+Recent players
+== Недавние
+
+Saved DDNet players
+== Сохранённые друзья DDNet
+
+Star friends for quick access.
+== Отметь друзей звёздочкой для быстрого доступа.
+
+Players you met on a server.
+== Игроки, с которыми ты был на одном сервере.
+
+Clear history?
+== Очистить историю?
+
+No matching players
+== Игроки не найдены
+
+Server full
+== Сервер полон
+
+Join
+== Подключиться
+
+Connect to this matching server.
+== Подключает к серверу, на котором найден друг.
+
+Updating server list
+== Обновление списка серверов
+
+Not in browser results
+== Нет в результатах браузера
+
+Map details are on by default. Try disabling them on complex maps.
+== Детали включены. На сложных картах попробуйте их отключить.
+
+No saved profiles initially. Compare before applying.
+== Своих профилей изначально нет. Сравните настройки до применения.
+
+UI volume starts at 30%. Button sounds are off.
+== Громкость интерфейса по умолчанию 30%. Звук кнопок выключен.
+
+Both HUD scales start at 100%. Keep panels clear of the center.
+== Масштаб обеих панелей 100%. Оставляйте центр экрана свободным.
+
+Checks run on request. Back up before resetting.
+== Проверка по запросу. Сохраните копию перед сбросом.
+
+Search starts empty. Try a setting name in either language.
+== Поиск изначально пуст. Введите название на русском или английском.
+
+Performance impact depends on setup and has not been measured separately.
+== Влияние на производительность зависит от системы и отдельно не измерялось.
+
+History and markers start on. Alerts are off. Alerts reuse browser results.
+== История и метки включены. Оповещения выключены и используют данные браузера.
+
+Competitive
+== Спортивный
+
+Balanced
+== Баланс
+
+Enhanced
+== Расширенный
+
+Beautiful
+== Красочный
+
+Comfort
+== Комфорт
+
+Visual
+== Визуальный
+
+KoG Competitive
+== KoG · Спортивный
+
+Working locally…
+== Обработка данных…
+
+Team HUD
+== Панель команды
+
+Performance HUD
+== Панель производительности
+
+Performance+ X
+== Performance+ по X
+
+Performance+ Y
+== Performance+ по Y
+
+Team+ X
+== Team+ по X
+
+Team+ Y
+== Team+ по Y
+
+Favorites and recent
+== Избранное и встречи
+
+Friends and clans
+== Друзья и кланы
+
+Loading servers…
+== Загружаем серверы…
+
+Only published server rosters are searched.
+== Поиск только по открытым спискам серверов.
+
+Search all players by nickname
+== Поиск всех игроков по нику
+
+Searching players…
+== Ищем игроков…
+
+Click
+== Нажатие
+
+Enable button sounds for controls. Preview bypasses category switches.
+== Включите звук кнопок. Для пробы доступны и выключенные категории.
+
+Enabled by default. Turn off unwanted cues. Samples are preloaded.
+== Категория включена по умолчанию. Звуки загружаются один раз.
+
+Feedback categories
+== Звуки интерфейса
+
+Notification
+== Уведомление
+
+Show your and other players’ emotes and enable the emote wheel. Default on.
+== Показывать свои и чужие эмоции и открывать колесо. По умолчанию включено.
+
+Tab
+== Вкладка
+
+Toggle
+== Переключатель
+
+History size limit reached. Older sessions may be omitted.
+== Достигнут лимит истории. Старые сессии могут не сохраниться.
+
+Damaged history archived as .bad. Recording resumed.
+== Повреждённая история сохранена в .bad. Запись возобновлена.
+
+Soft interface sounds
+== Тихие звуки интерфейса
+
+Optional clicks at 30% UI volume by default. Change categories in Audio+.
+== По умолчанию громкость 30%. Выбрать звуки можно в Audio+.
+
+Type any nickname in the heart panel. Exact matches come first.
+== Введите ник в панели с сердцем. Сначала идут точные совпадения.
+
+Search ignores filters and uses available lists only. No offline lookup.
+== Фильтры не учитываются. Поиск только по спискам серверов, без офлайн-профилей.
+
+Local search starts after 150 ms. No requests while typing.
+== Поиск через 150 мс после ввода. Без сетевых запросов.
+
+Warm-up
+== Прогрев
+
+Measuring
+== Замер
+
+Esc to cancel
+== Esc — отмена
+
+Benchmark
+== Тест
+
+Profiler
+== Профайлер
+
+Component profiler
+== Профайлер компонентов
+
+Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling.
+== Тест меню вне сервера. Три прохода по 2 с прогрева и 8 с замера.
+
+Keep the window focused. Compare identical settings and resolution.
+== Не сворачивайте окно. Сравнивайте при одинаковых настройках и разрешении.
+
+Run benchmark
+== Запустить тест
+
+Offline, profiler off
+== Вне игры без профайлера
+
+Test interrupted
+== Тест прерван
+
+Spikes
+== Скачки
+
+Frames
+== Кадры
+
+Low FPS uses mean duration of the slowest frames. Short samples are noisy.
+== Low FPS рассчитан по среднему времени медленных кадров. Короткие замеры неточны.
+
+UI workload only. VRAM and GPU time unavailable.
+== Только нагрузка меню. Время GPU и видеопамять недоступны.
+
+Stop capture
+== Остановить
+
+Start capture
+== Начать замер
+
+Component
+== Компонент
+
+Peak µs
+== Пик мкс
+
+U / R = Update / Render. Mean time per call and peak of either callback.
+== U / R — обновление и отрисовка. Среднее за вызов и общий пик.
+
+Share of elapsed time includes waits. GPU time is unavailable.
+== Доля времени включает ожидание. Время GPU недоступно.
+
+Stop to review up to eight 1 s windows. Capture adds overhead.
+== После остановки доступны 8 интервалов по 1 с. Замеры создают нагрузку.
+
+Profiler is off by default. Enable briefly to locate CPU-side costs.
+== Профайлер по умолчанию выключен. Включайте ненадолго для поиска затрат CPU.
+
+Skins7
+== Скины 0.7
+
+CountryFlags
+== Флаги
+
+MapImages
+== Карты
+
+SkinProfiles
+== Профили
+
+Binds
+== Бинды
+
+SpecialBinds
+== Спецбинды
+
+Camera
+== Камера
+
+Sounds
+== Звуки
+
+RaceDemo
+== Демо
+
+Rainbow
+== Радуга
+
+MapSounds
+== Звуки карты
+
+Censor
+== Цензура
+
+MapLayersBackground
+== Задние слои
+
+BgDraw
+== Рисование
+
+RenderTrail
+== След
+
+RenderTrailExtra
+== Доп. след
+
+Items
+== Предметы
+
+Trails
+== Следы
+
+Translate
+== Перевод
+
+MovingTilesBackground
+== Задние тайлы
+
+MapLayersForeground
+== Передние слои
+
+MovingTilesForeground
+== Передние тайлы
+
+Outlines
+== Контуры
+
+Pet
+== Питомец
+
+RenderExplosions
+== Взрывы
+
+NamePlates
+== Ники
+
+RenderExtra
+== Доп. эффекты
+
+RenderGeneral
+== Общие эффекты
+
+FreezeBars
+== Заморозка
+
+DamageInd
+== Урон
+
+PlayerIndicator
+== Индикатор
+
+Mod
+== Мод
+
+CustomCommunities
+== Сообщества
+
+Hud
+== Интерфейс
+
+Spectator
+== Зритель
+
+BindChat
+== Бинды чата
+
+BindWheel
+== Колесо
+
+WarList
+== Списки
+
+StatusBar
+== Статус
+
+InfoMessages
+== Информация
+
+Broadcast
+== Оповещения
+
+ImportantAlert
+== Предупреждения
+
+DebugHud
+== Отладка
+
+TouchControls
+== Сенсор
+
+Motd
+== Приветствие
+
+Menus
+== Меню
+
+Tooltips
+== Подсказки
+
+Scripting
+== Сценарии
+
+KeyBinder
+== Клавиши
+
+GameConsole
+== Консоль
+
+MenuBackground
+== Фон меню
+
+Experience
+== Модули
+
+Session
+== Сессия
+
+Scenery
+== Сцена
+
+Long frame. Local delay likely (medium).
+== Долгий кадр. Вероятна локальная задержка (средняя уверенность).
+
+Ping changed. Network instability possible (medium).
+== Скачок пинга. Возможна нестабильность сети (средняя уверенность).
+
+Mixed signals. Cause unclear (low).
+== Скачки пинга и кадра. Причина неясна (низкая уверенность).
+
+No recent evidence of lag.
+== За последние 30 с признаков лагов не найдено.
+
+Try disabling map details to reduce rendering work.
+== Отключите детали карты для снижения нагрузки на отрисовку.
+
+Pause downloads and compare wired ping to check congestion.
+== Приостановите загрузки и сравните пинг по кабелю.
+
+Test offline to separate frame delays from ping changes.
+== Запустите тест вне сервера, чтобы исключить влияние пинга.
+
+Keep settings unchanged until a spike is recorded.
+== До появления скачков оставьте настройки как есть.
+
+Stable for five seconds.
+== Пять секунд без скачков.
+
+Enable BlackBox in Performance+.
+== Включите BlackBox в Performance+.
+
+Alerts
+== Уведомления
+
+Why did I lag?
+== Почему я лагнул?
+
+Off by default. Local memory only. Example: bind F8 ero_why_lag
+== По умолчанию выкл. Только в памяти. Пример: bind F8 ero_why_lag
+
+Last 60 s: age / peak frame / ping / absolute change / spikes
+== За минуту: давность / пик кадра / пинг / изменение / скачки
+
+Ping change threshold: 40 ms. No attack or packet loss detection.
+== Порог пинга ±40 мс. Атаки и потери пакетов не определяются.
+
+Disconnect first
+== Сначала выйдите с сервера
+
+Stop profiler first
+== Остановите профайлер
+
+U/s and R/s are calls per second. Share includes waits.
+== U/s и R/s — вызовы в секунду. Доля учитывает ожидание.
+
+BlackBox and alerts default off. Enable to review spikes in RAM.
+== BlackBox и уведомления выключены. История хранится в памяти.
+
+Use ero_why_lag for the last 5 s. Causes are estimates.
+== ero_why_lag анализирует 5 с. Причины предположительные.
+
+Optimizer
+== Оптимизатор
+
+CPU threads
+== Потоки CPU
+
+Quality
+== Качество
+
+Low-End
+== Слабый ПК
+
+Undo preview · manual edits are preserved
+== Откат · ручные изменения сохранятся
+
+Current → suggested · preview only
+== Сейчас → предложение · предпросмотр
+
+Render limit (FPS)
+== Лимит FPS
+
+Background rendering
+== Отрисовка в фоне
+
+Menu detail
+== Детализация меню
+
+Menu effects (%)
+== Эффекты меню (%)
+
+Cap GPU work; lower limits can reduce fluidity.
+== Лимит сдерживает нагрузку, но может снизить плавность.
+
+0 removes the cap. GPU load may rise.
+== 0 снимает лимит. Нагрузка на GPU может вырасти.
+
+Keep rendering when minimized; uses more power.
+== В фоне кадры обновляются, расход энергии выше.
+
+Pause hidden frames to save power.
+== Пауза отрисовки свёрнутого окна экономит энергию.
+
+0 minimal · 1 static · 2 interactive, more animation
+== 0 минимум · 1 статика · 2 интерактив, больше анимаций
+
+Lower values draw fewer decorative particles.
+== Чем ниже значение, тем меньше декоративных частиц.
+
+Stop testing and disconnect before applying.
+== Для применения завершите тест и отключитесь от сервера.
+
+Confirm undo
+== Подтвердить откат
+
+Confirm changes
+== Подтвердить
+
+Already matches
+== Уже совпадает
+
+Review undo
+== Проверить откат
+
+One backup. Applying replaces the previous undo point.
+== Одна копия. Применение заменит прошлую точку отката.
+
+Check UI performance in Benchmark. Game FPS may differ.
+== Проверьте меню во вкладке «Тест». В игре FPS может отличаться.
+
+Optimizer: Balanced preview only. Confirm offline to change settings.
+== Оптимизатор: сначала показан баланс. Подтверждение вне игры.
+
+FPS caps: Competitive 240, Balanced 144, Quality unlimited, Low-End 60.
+== Лимиты FPS: соревнование 240, баланс 144, качество без лимита, слабый ПК 60.
+
+Try a sustainable cap. VSync and update limits still apply. Gains unknown.
+== Выбирайте устойчивый FPS. VSync и лимит обновлений остаются. Прирост неизвестен.
+
+Undo restores the last change after normal exit. Manual edits take priority.
+== Откат сохраняется при штатном выходе. Ручные правки имеют приоритет.
+
+Window inactive or restored (Alt+Tab / minimize).
+== Потеря или возврат фокуса (Alt+Tab / сворачивание).
+
+Connection transition, excluded from gameplay.
+== Подключение. Не учитывается как игровой фриз.
+
+Map loading or entry, excluded from gameplay.
+== Загрузка карты или вход. Не считается игровым фризом.
+
+Frame and ping evidence incomplete (low).
+== Недостаточно данных о кадре и сети (низкая уверенность).
+
+Long frame; insufficient ping history (low).
+== Долгий кадр, мало данных о пинге (низкая уверенность).
+
+Ping step; baseline forming (low).
+== Скачок пинга, база ещё формируется (низкая уверенность).
+
+Repeated long frames, steady ping (high local evidence).
+== Долгие кадры при ровном пинге (высокая, локально).
+
+Frame and ping anomalies coincide (medium).
+== Скачки времени кадра и пинга совпали (средняя).
+
+Test VSync off for less waiting; tearing may appear.
+== Без VSync меньше ожидания, но возможны разрывы кадра.
+
+Try lower map detail; fewer decorative layers and sounds.
+== Снизьте детализацию карты: меньше декора и звуков.
+
+Check Profiler briefly; measurement adds CPU work.
+== Ненадолго включите профайлер. Замеры нагружают CPU.
+
+Recheck during focused gameplay before tuning.
+== Повторите замер в активном окне игры.
+
+Quiet for 5 s. Review the last event in Diagnostics+ (60 s).
+== За 5 с тихо. Последнее событие за минуту в Diagnostics+.
+
+Older event
+== Раньше
+
+Latest event
+== Последнее
+
+Newer event
+== Позже
+
+Age
+== Давность
+
+Peak
+== Пик
+
+Spikes / frames
+== Скачки / кадры
+
+Ping / baseline / deviation
+== Пинг / база / отклонение
+
+Absolute step / smoothed variation
+== Скачок / сглаженный разброс
+
+Copy technical report
+== Скопировать техотчёт
+
+Technical report copied.
+== Техотчёт скопирован.
+
+History · 60 s · age / peak / diagnosis
+== История · 60 с · давность / пик / оценка
+
+Diagnostics+: select a 100 ms window within 60 s. Local RAM only.
+== Diagnostics+: выберите интервал 100 мс за минуту. Только в памяти.
+
+Ping uses smoothed samples. Focus and loading are separate events.
+== База пинга сглажена. Смена фокуса и загрузка отмечены отдельно.
+
+Copy shares no names or addresses. Confidence is an estimate.
+== В копии нет имён и адресов. Уверенность приблизительная.
+
+Local frame
+== Кадр на ПК
+
+Network
+== Сеть
+
+Mixed
+== Кадр и сеть
+
+Window focus
+== Фокус окна
+
+Connecting
+== Подключение
+
+Map loading
+== Загрузка карты
+
+Uncertain
+== Мало данных
+
+Observed transition
+== Событие зафиксировано
+
+High confidence
+== Высокая уверенность
+
+Low confidence
+== Низкая уверенность
+
+Medium confidence
+== Средняя уверенность
+
+Loading or switching windows can pause drawing.
+== При загрузке или смене окна отрисовка может замереть.
+
+Check again in play before changing settings.
+== Вернитесь в игру и повторите замер до смены настроек.
+
+A frame took longer than your spike threshold.
+== Кадр готовился дольше заданного порога.
+
+Ping changed sharply. Ping is the reply time.
+== Резко изменился пинг — время ожидания ответа.
+
+Ping is missing. Check again with a stable connection.
+== Пинг неизвестен. Повторите замер при устойчивой связи.
+
+Possible cause · Your PC may be busy drawing the scene.
+== Версия · Компьютер мог не успеть отрисовать сцену.
+
+At %d FPS a frame takes at least %.1f ms. Threshold: %d ms.
+== При %d FPS на кадр нужно от %.1f мс. Порог — %d мс.
+
+Set the threshold above that time to avoid false alerts.
+== Поднимите порог выше этого времени, чтобы исключить ложные сигналы.
+
+VSync waits for the display. Test it off in Graphics.
+== VSync ждёт обновления экрана. Отключите в «Графике».
+
+Less waiting may help, but the picture can tear.
+== Ожидание сократится, но возможны разрывы картинки.
+
+In Graphics try less detail. Fewer layers, less scenery.
+== Снизьте детализацию в «Графике». Меньше слоёв и декора.
+
+Pause screen recording if active to free up the PC.
+== Если идёт запись экрана, остановите её для снижения нагрузки.
+
+Possible cause · Busy connection or weak Wi-Fi.
+== Версия · Канал занят или сигнал Wi-Fi слабый.
+
+Pause downloads and cloud sync to free bandwidth.
+== Приостановите загрузки и синхронизацию, чтобы освободить канал.
+
+Check Wi-Fi signal. Try Ethernet to rule out interference.
+== Проверьте Wi-Fi. Кабель Ethernet исключит радиопомехи.
+
+After the run compare ping on nearby servers.
+== После забега сравните пинг на серверах рядом с вами.
+
+A difference may reflect the route. Cause unproven.
+== Разница может зависеть от маршрута. Причина не доказана.
+
+Measurements · ms = thousandths of a second
+== Замеры · мс — тысячные доли секунды
+
+Baseline is your usual ping. Variation tracks changes.
+== База — привычный пинг. Разброс показывает колебания.
+
+60 s history · age / peak / type
+== История за 60 с · давность / пик / тип
+
+Advisor explains the selected event. Confidence rates the pattern, not the cause.
+== Совет относится к выбранному событию. Уверенность отражает признаки, а не причину.
+
+Try one change at a time after the run. Compare on the same map.
+== После забега меняйте по одному параметру. Сравнивайте на той же карте.
+
+Stable for 30 seconds.
+== 30 секунд без скачков.
+
+Quiet for 30 s. See the saved event in Diagnostics+.
+== За 30 с тихо. Сохранённое событие в Diagnostics+.
+
+Receive pause detected. Cause uncertain.
+== Пауза приёма данных. Причина неизвестна.
+
+Long frame. No fresh ping to compare (low).
+== Долгий кадр. Нет свежего пинга для сравнения (уверенность низкая).
+
+Now · %.0f FPS · %.1f ms/frame · Ping %s
+== Сейчас · %.0f FPS · %.1f мс/кадр · Пинг %s
+
+30 s analysis · 120 s history · Packet loss unavailable
+== Анализ 30 с · История 120 с · Нет данных о потерях пакетов
+
+Selected event
+== Выбранное событие
+
+FPS fell across several frames.
+== FPS снизился на протяжении нескольких кадров.
+
+Time since last receive · %d ms
+== С последнего приёма данных · %d мс
+
+Frame time · usual %.2f ms · peak %.2f ms
+== Время кадра · обычно %.2f мс · пик %.2f мс
+
+What to try
+== Что попробовать
+
+120 s history · age / peak / type
+== История за 120 с · давность / пик / тип
+
+Only changed ping values count. Old samples expire.
+== Учитываются только изменения пинга. Старые замеры исключаются.
+
+Use ero_why_lag for the last 30 s. Causes are estimates.
+== ero_why_lag анализирует 30 с. Причины предположительные.
+
+Diagnostics+: select a 100 ms window within 120 s. Local RAM only.
+== Diagnostics+: выберите интервал 100 мс за 120 с. Только в памяти.
+
+Library
+== Библиотека
+
+Local files
+== Локальные файлы
+
+All categories
+== Все категории
+
+All sources
+== Все источники
+
+Smallest first
+== Сначала малые
+
+A → Z
+== А → Я
+
+Z → A
+== Я → А
+
+Author
+== Автор
+
+Name or author
+== Имя или автор
+
+Indexing local files
+== Поиск локальных файлов
+
+Existing file kept
+== Существующий файл сохранён без изменений
+
+Cache cleanup failed
+== Не удалось очистить кэш
+
+Cache · %.1f MiB
+== Кэш · %.1f МиБ
+
+Limit %d MiB
+== Лимит %d МиБ
+
+Clear cache
+== Очистить кэш
+
+Only cached previews and pages are removed. Installed files stay.
+== Удаляются лишь копии и страницы кэша. Установленные файлы сохраняются.
+
+Download history
+== История загрузок
+
+Try in Studio
+== В Studio
+
+Retry
+== Повторить
+
+Library searches local PNGs by name or author, even offline.
+== Библиотека ищет локальные PNG по имени или автору даже без сети.
+
+Refresh after adding files. Open a card to try it in Studio.
+== Обновите список после добавления файлов. Примерка в Studio доступна в карточке.
+
+Downloads: retry, clear cache or cycle its limit. Zero disables caching.
+== В загрузках можно повторить скачивание, очистить кэш и менять лимит. Ноль отключает кэш.
+
+Collections
+== Коллекции
+
+Collection
+== Коллекция
+
+Collection name
+== Название коллекции
+
+Cancel download
+== Отменить загрузку
+
+Remove download
+== Удалить скачанный ресурс
+
+Confirm delete
+== Подтвердить удаление
+
+Resource in use
+== Ресурс используется
+
+Cannot remove file
+== Не удалось удалить файл
+
+Invalid pack, missing file or name in use
+== Пакет повреждён, файл отсутствует или имя занято
+
+Pack exported
+== Пакет экспортирован
+
+Review before import
+== Проверьте состав перед импортом
+
+Save failed or file conflict
+== Ошибка сохранения или конфликт файлов
+
+Theme %d · Background %s · Profiles+ %s
+== Тема %d · Фон %s · Profiles+ %s
+
+Replace slot and its backup? Existing PNGs stay unchanged.
+== Заменить слот и его резервную копию? Существующие PNG сохранятся.
+
+Confirm import
+== Подтвердить импорт
+
+Update slot and replace the previous backup?
+== Изменить слот и заменить предыдущую резервную копию?
+
+Restore backup
+== Восстановить копию
+
+Open folder
+== Открыть папку
+
+Export .eropack
+== Экспорт .eropack
+
+Preview .eropack
+== Просмотр .eropack
+
+File name in ero-market/packs (without .eropack)
+== Имя файла в ero-market/packs (без .eropack)
+
+Invalid file name
+== Недопустимое имя файла
+
+Checking pack
+== Проверка пакета
+
+Collections save appearance and Profiles+ visuals. Apply separately.
+== Коллекции хранят оформление и визуальные настройки Profiles+. Применяются отдельно.
+
+Preview .eropack before importing. Restore returns the previous slot.
+== Проверьте состав .eropack перед импортом. Копия вернёт прошлое содержимое слота.
+
+Ero Gores Mode
+== Режим Ero Gores
+
+Wheel: hammer / gun · 90 ms guard
+== Колесо: молоток / пистолет · 90 мс
+
+HUD · Ero Gores Mode (off by default): scroll either way to swap hammer and gun.
+== HUD · Режим Ero Gores выключен по умолчанию. Колесо меняет молоток и пистолет.
+
+One switch per scroll. Pause 90 ms to switch again. Direct binds still work.
+== Одно переключение за прокрутку. Для следующего нужна пауза 90 мс. Прямые бинды работают.
+
+Fast
+== Быстрый
+
+Adaptive
+== Адаптивный
+
+Attack
+== Атака
+
+Smart Tooltips
+== Умные подсказки
+
+Use the original Fast Input offset.
+== Использовать исходное смещение Fast Input.
+
+Fast Input offset: 20 ms.
+== Смещение Fast Input — 20 мс.
+
+Fast Input offset: 5 ms.
+== Смещение Fast Input — 5 мс.
+
+Adaptive: 8–20 ms using prediction time, packet age and available jitter.
+== Адаптивный режим — 8–20 мс с учётом предсказания, времени без пакетов и доступного джиттера.
+
+Set the Fast Input offset from 0 to 150 ms.
+== Задайте смещение Fast Input от 0 до 150 мс.
+
+Movement · left %d ms / right %d ms
+== Движение · влево %d мс / вправо %d мс
+
+First press and releases are immediate. Left and right are independent.
+== Первое нажатие и отпускание без задержки. Направления независимы.
+
+%s · Accepted %u · Filtered %u
+== %s · Принято %u · Отсеяно %u
+
+Last %s · cursor %.1f / %.1f · %.1f s ago
+== Последнее действие · %s · курсор %.1f / %.1f · %.1f с назад
+
+
+On
+== Вкл.
+
+
+
+
+
+Profiles set the Fast Input offset. Classic uses the original setting.
+== Профили задают смещение Fast Input. Классика сохраняет исходную настройку.
+
+Filter held-key repeats only. A release always permits a new press.
+== Фильтр действует лишь при удержании. После отпускания нажатие проходит сразу.
+
+Hover over a profile for help. Smart Tooltips can be switched off in Input+.
+== Для справки наведите курсор на профиль. Подсказки отключаются в Input+.
+
+Input Debounce
+== Фильтр повторов
+
+Uses the existing local prediction path. Does not change server timing.
+== Использует локальное предсказание клиента. Тайминг сервера не меняется.
+
+Prediction Offset
+== Смещение предсказания
+
+Others Prediction
+== Предсказание других игроков
+
+Extend Fast Input to other players. Requires Fast Input and compatible AntiPing settings.
+== Применяет Fast Input к другим игрокам. Нужен Fast Input и совместимые настройки AntiPing.
+
+AntiPing players · mode %d · Original Subtick Aiming %s
+== AntiPing игроков · режим %d · Исходный Subtick Aiming %s
+
+Select a non-Classic profile for Subtick Aiming 2.0 and Snap Tap.
+== Для Subtick Aiming 2.0 и Snap Tap выберите профиль, отличный от классики.
+
+Use the cursor at the last manual hook or attack press for the next input.
+== Для следующего ввода берётся положение курсора при последнем нажатии крюка или атаки.
+
+Classic (off)
+== Классика (выкл.)
+
+Last Input
+== Последнее нажатие
+
+Neutral
+== Нейтральный
+
+Last Input uses the latest held direction. Neutral cancels opposing directions.
+== При зажатых направлениях действует последнее нажатие. Нейтральный режим гасит оба.
+
+Snap Tap delay
+== Задержка Snap Tap
+
+Snap Tap · affects only simultaneous left and right presses.
+== Snap Tap · только при одновременном удержании влево и вправо.
+
+Show explanations when hovering over Input+ controls.
+== Показывать пояснения при наведении на элементы Input+.
+
+Subtick 2.0 captures manual aim. Snap Tap delay applies only while both directions are held.
+== Subtick 2.0 фиксирует ручной прицел. Задержка Snap Tap работает при удержании обеих сторон.
+
+Left
+== Влево
+
+Right
+== Вправо
+
+Pressed
+== Нажато
+
+Released
+== Отпущено
+
+Offline Input Tester
+== Тестер ввода офлайн
+
+Prediction Offset · Adaptive needs a connection
+== Смещение предсказания · адаптивному режиму нужно подключение
+
+Try direct binds here. Offset changes prediction only.
+== Проверьте прямые бинды. Смещение влияет только на предсказание.
+
+Last UI dispatch: %.2f µs. Excludes device and display latency.
+== Обработка в интерфейсе — %.2f мкс. Без задержки устройства и экрана.
+
+Offline Input Tester measures UI dispatch only. Prediction Offset is visual lead.
+== Тестер офлайн измеряет обработку в интерфейсе. Смещение задаёт визуальное опережение.
+
+Responsive
+== Отзывчивый
+
+Responsive: up to 16 units and 40 ms. Large corrections can look sharper.
+== Отзывчивый — до 16 единиц и 40 мс. Крупные поправки могут быть резче.
+
+Classic restores the existing smoothing settings.
+== Классика возвращает прежние настройки сглаживания.
+
+Enable AntiPing and player prediction in DDNet settings.
+== Включите AntiPing и предсказание игроков в настройках DDNet.
+
+Smart Smoothing affects other players only. The hook follows the rendered tee.
+== Сглаживание только для других игроков. Крюк привязан к видимой позиции персонажа.
+
+Jitter Control 2.0 distinguishes single spikes from repeated instability.
+== Jitter Control 2.0 отличает одиночные скачки от повторяющихся сбоев.
+
+Recovery ends within 65 ms of the last correction. Teleports reset it.
+== Восстановление занимает до 65 мс после последней поправки. Телепорт сбрасывает её.
+
+
+RTT is round-trip time. Jitter describes its variation.
+== RTT — время пути туда и обратно. Джиттер показывает его колебания.
+
+Prediction Offset is visual lead. Extra margin can add latency.
+== Prediction Offset — визуальное опережение. Запас может добавить задержку.
+
+Auto Margin 2.1 · Automatic
+== Auto Margin 2.1 · Автоматически
+
+Auto Margin 2.1 · Manual
+== Auto Margin 2.1 · Вручную
+
+Automatic adds up to 8 ms. Manual restores the saved value.
+== Автоматический режим добавляет до 8 мс. Ручной возвращает сохранённое значение.
+
+Manual margin
+== Ручной запас
+
+Manual: %d ms · Engine target: %d ms
+== Ручной запас — %d мс · цель движка — %d мс
+
+This server fixes the margin at 10 ms.
+== На этом сервере запас фиксирован — 10 мс.
+
+Auto Margin 2.1 ignores isolated spikes. Manual restores the saved margin.
+== Auto Margin 2.1 пропускает одиночные скачки. Ручной режим возвращает заданный запас.
+
+Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing.
+== Адаптивный — до 20 единиц и 65 мс. При частых скачках сглаживание усиливается.
+
+Last RTT: %d ms · %d s ago
+== Последний RTT — %d мс · %d с назад
+
+RTT unavailable · waiting for a regular server reply
+== RTT недоступен · ожидается штатный ответ сервера
+
+Jitter %s · Packet age %s · Prediction Margin %s (ms)
+== Джиттер %s · Без пакетов %s · Запас предсказания %s (мс)
+
+Jitter is the last change in server-reported ping. A dash means unavailable.
+== Джиттер — последнее изменение пинга от сервера. Прочерк означает отсутствие данных.
+
+Peak packet age (ms) · last minute, oldest to newest · 5 s per cell
+== Максимум времени без пакетов (мс) · последняя минута слева направо, шаг 5 с
+
+Open Diagnostics+
+== Открыть Diagnostics+
+
+Last 30 s run per profile · ms. Keep the server and settings constant.
+== Последний замер за 30 с по профилям (мс). Сравнивайте на одном сервере.
+
+Profile
+== Профиль
+
+Jitter
+== Джиттер
+
+Avg age
+== Среднее
+
+Peak age
+== Пик
+
+Margin
+== Запас
+
+N counts samples. Age is time since receipt. Margin is not input latency.
+== N — число замеров. Среднее и пик — время без пакетов. Запас не измеряет задержку ввода.
+
+Cancel · %d s left
+== Отменить · осталось %d с
+
+Measure current profile · 30 s
+== Измерить текущий профиль · 30 с
+
+Only replies during the run count. A completed run replaces its profile row.
+== RTT берётся только из ответов за время замера. Новый результат заменяет строку профиля.
+
+Result saved locally.
+== Результат сохранён локально.
+
+Run interrupted. Previous results kept.
+== Замер прерван. Прежние результаты сохранены.
+
+Regional Profiles · save current network settings
+== Региональные профили · сохранение текущих сетевых настроек
+
+Europe
+== Европа
+
+Russia
+== Россия
+
+Asia
+== Азия
+
+%s · Manual %d ms · Auto %s · AntiPing %s · Players %d
+== %s · Запас %d мс · Авто %s · AntiPing %s · Игроки %d
+
+Empty slot. Select Save to store your current settings.
+== Слот пуст. Нажмите «Сохранить», чтобы записать текущие настройки.
+
+Review the slot, then confirm. Regions never switch automatically.
+== Проверьте настройки и подтвердите применение. Автосмены регионов нет.
+
+View packet history, compare profiles and save regional settings.
+== История приёма пакетов, сравнение профилей и настройки регионов.
+
+Connect to a server to collect samples.
+== Подключитесь к серверу для сбора данных.
+
+Long receive gap. Check Diagnostics+ for a simultaneous frame spike.
+== Долгая пауза в приёме пакетов. Проверьте в Diagnostics+, не было ли скачка времени кадра.
+
+Ping changed sharply. Compare several runs on the same server.
+== Резкое изменение пинга. Сравните несколько замеров на одном сервере.
+
+Compare runs on the same server. Lower packet age alone proves no speedup.
+== Сравнивайте на одном сервере. Меньшее время без пакетов само по себе не доказывает ускорение.
+
+Open Network Monitor from Diagnostics+ or AntiPing. No extra probes are sent.
+== Откройте монитор сети из Diagnostics+ или AntiPing. Дополнительных запросов нет.
+
+RTT uses a verified reply. Jitter tracks changes in reported ping.
+== RTT измеряется по проверенному ответу. Джиттер отражает изменения пинга от сервера.
+
+Run each profile for 30 s. Compare average and peak packet age under similar conditions.
+== Замерьте каждый профиль за 30 с. Сравните среднее и пик времени без пакетов в сходных условиях.
+
+The table shows mean jitter and margin. Prediction does not measure input latency.
+== Таблица показывает средние джиттер и запас. Предсказание не измеряет задержку ввода.
+
+Open Ero Chat+ → Chat translation
+== Откройте Ero Chat+ → Перевод чата
+
+Chat translation · On
+== Перевод чата · Вкл.
+
+Chat translation · Off
+== Перевод чата · Выкл.
+
+Open language and privacy settings for Classic and Ero Chat+.
+== Языки и приватность перевода для классического чата и Ero Chat+.
+
+Trusted LibreTranslate URL · no keys
+== Адрес доверенного сервера LibreTranslate без ключей
+
+The server operator sees your IP and the text sent for translation. Use a trusted server and keep secrets out of chat.
+== Оператор сервера видит ваш IP и текст для перевода. Выберите доверенный сервер. Не вводите секретные данные.
+
+Public messages and your drafts, including team drafts, may be sent. Incoming team and private messages are excluded.
+== На перевод могут передаваться общие сообщения и ваши черновики, включая командные. Входящие командные и личные сообщения исключены.
+
+Allow for this session
+== Разрешить на сеанс
+
+Start in manual mode. Automatic translation and draft previews are separate options.
+== Сначала доступен ручной перевод. Автоперевод и перевод черновиков включаются отдельно.
+
+Enter a full HTTPS URL ending in /translate. HTTP is allowed on 127.0.0.1.
+== Укажите HTTPS-адрес с путём /translate. HTTP разрешён только для 127.0.0.1.
+
+Disable translation
+== Отключить перевод
+
+Withdraw consent and cancel pending translations.
+== Отозвать разрешение и отменить незавершённые переводы.
+
+Incoming language
+== На какой язык переводить входящие
+
+Incoming · Automatic
+== Входящие · Авто
+
+Incoming · Manual
+== Входящие · Вручную
+
+Automatic mode sends each eligible public message to the translation server.
+== В автоматическом режиме общие сообщения других игроков передаются на сервер перевода.
+
+Ctrl+T in chat translates the latest public message. The original stays below it.
+== Ctrl+T в чате переводит последнее общее сообщение. Оригинал остаётся под переводом.
+
+Outgoing language
+== На какой язык переводить исходящие
+
+Draft translation · On
+== Черновики · Вкл.
+
+Draft translation · Off
+== Черновики · Выкл.
+
+Enter sends the draft to the translation server for review before posting.
+== Enter передаёт черновик серверу перевода. Публикация требует подтверждения.
+
+Enter previews a translation. Ctrl+Enter posts it. Esc returns to the draft.
+== Enter — показать перевод. Ctrl+Enter — отправить. Esc — вернуться к черновику.
+
+Enable translation in Ero Chat+ first.
+== Сначала включите перевод в Ero Chat+.
+
+Translation queue full. Try again shortly.
+== Очередь перевода заполнена. Повторите позже.
+
+No public player message to translate.
+== Нет общих сообщений игроков для перевода.
+
+Translating…
+== Перевод…
+
+Chat queue full. Try confirming again shortly.
+== Очередь чата заполнена. Повторите подтверждение позже.
+
+Cannot translate this draft. Nothing sent.
+== Не удалось перевести черновик. Ничего не отправлено.
+
+Translation failed or too long. Enter retries. Esc cancels.
+== Ошибка или слишком длинный перевод. Enter — повторить. Esc — отменить.
+
+Translating… Esc cancels.
+== Перевод… Esc — отменить.
+
+Ctrl+Enter to send · Esc to cancel
+== Ctrl+Enter — отправить · Esc — отменить
+
+Translation unavailable. Check the server and language.
+== Перевод недоступен. Проверьте сервер и язык.
+
+Chat translation
+== Перевод чата
+
+Choose a trusted LibreTranslate server in Ero Chat+. Consent lasts for this session.
+== Выберите доверенный сервер LibreTranslate в Ero Chat+. Разрешение действует один сеанс.
+
+The server detects the language. Choose separate targets for chat and drafts.
+== Сервер определяет язык. Для входящих и исходящих можно выбрать разные языки.
+
+Only public player messages are translated. Never include secrets in a draft.
+== Из входящих переводятся только общие сообщения игроков. Не вводите секреты в черновик.
+
+Arabic
+== Арабский
+
+Chinese (Simplified)
+== Китайский (упрощённый)
+
+Czech
+== Чешский
+
+Dutch
+== Нидерландский
+
+English
+== Английский
+
+Finnish
+== Финский
+
+French
+== Французский
+
+German
+== Немецкий
+
+Greek
+== Греческий
+
+Hebrew
+== Иврит
+
+Hindi
+== Хинди
+
+Hungarian
+== Венгерский
+
+Indonesian
+== Индонезийский
+
+Italian
+== Итальянский
+
+Japanese
+== Японский
+
+Korean
+== Корейский
+
+Polish
+== Польский
+
+Portuguese
+== Португальский
+
+Russian
+== Русский
+
+Spanish
+== Испанский
+
+Swedish
+== Шведский
+
+Turkish
+== Турецкий
+
+Ukrainian
+== Украинский
+
+Vietnamese
+== Вьетнамский
+
+Solid color
+== Однотонный фон
+
+Filters
+== Фильтры
+
+Information
+== Информация
+
+Back to game
+== Вернуться в игру
+
+Advanced filters
+== Расширенные фильтры
+
+Unfinished map unavailable
+== Нет данных о прохождении
+
+Find server or map
+== Найти сервер или карту
+
+Exclusions, reset and browser options
+== Исключения, сброс и настройки браузера
+
+Manage communities
+== Управление сообществами
+
+Built-in
+== Встроенные
+
+My backgrounds
+== Мои фоны
+
+Click to join. Right-click for player actions.
+== Нажмите для подключения. ПКМ — действия с игроком.
+
+Right-click for player actions.
+== ПКМ — действия с игроком.
+
+Diagnostics
+== Диагностика
+
+Optimization
+== Оптимизация
+
+Input
+== Ввод
+
+Advanced settings
+== Расширенные настройки
+
+Play feedback when adjusting Performance+ controls.
+== Воспроизводить звуки при настройке Performance+.
+
+Component profiler · recording
+== Профайлер компонентов · идёт запись
+
+HUD opacity
+== Прозрачность
+
+RTT %s · Jitter %s · Prediction Margin %s (ms)
+== RTT %s · Джиттер %s · Запас %s (мс)
+
+RTT is round-trip time. Jitter is the last change in server-reported ping. Margin is not input latency.
+== RTT — время туда и обратно. Джиттер — последнее изменение пинга по данным сервера. Запас предсказания не измеряет задержку ввода.
+
+RTT stale · %d s ago
+== RTT устарел · %d с назад
+
+RTT measured %d s ago
+== Замер RTT · %d с назад
+
+Packet age %s ms · 60 s history · — unavailable
+== Без пакетов %s мс · 60 с · — нет данных
+
+Regional profiles
+== Региональные профили
+
+Original smoothing
+== Исходное сглаживание
+
+Shorter visual corrections
+== Короткие визуальные поправки
+
+Smoothing follows network stability
+== Сглаживание с учётом стабильности сети
+
+Smoothing affects other players and their hooks. Repeated jitter gets more smoothing. Recovery ends within 65 ms. Teleports reset it.
+== Сглаживание действует на других игроков и их крюки. При повторных скачках оно усиливается. Восстановление занимает до 65 мс и сбрасывается при телепорте.
+
+Extra margin can add latency.
+== Дополнительный запас может увеличить задержку.
+
+Latency Benchmark · %s (ms)
+== Замеры задержки · %s (мс)
+
+Debounce intervals
+== Интервалы фильтрации
+
+Menu effects
+== Эффекты меню
+
+Interactive menus use more animation.
+== Интерактивное меню использует больше анимации.
+
+No limit
+== Без лимита
+
+Likely cause
+== Вероятная причина
+
+Technical measurements
+== Технические замеры
+
+About the test
+== О тесте
+
+PC specifications
+== Характеристики ПК
+
+%.1f s
+== %.1f с
+
+%.1f ms
+== %.1f мс
+
+%s · %d ms
+== %s · %d мс
+
+UI 01    %.1f FPS    P99 %.2f ms
+== UI 01    %.1f FPS    P99 %.2f мс
+
+%d ms
+== %d мс
+
+%d / %d / %+d ms
+== %d / %d / %+d мс
+
+N/A / %d ms
+== — / %d мс
+
+%d / %d ms
+== %d / %d мс
+
+%s: %.1f s    %s: %.2f ms    %s: %d / %d
+== %s: %.1f с    %s: %.2f мс    %s: %d / %d
+
+%d × %d   /   > %d ms
+== %d × %d   /   > %d мс
+
+P95 ms
+== P95 мс
+
+P99 ms
+== P99 мс
+
+U µs
+== U мкс
+
+R µs
+== R мкс
+
+U/s
+== U/с
+
+R/s
+== R/с
+
+ ms
+==  мс
+
+%.0f FPS · %.2f ms
+== %.0f FPS · %.2f мс
+
+Pins and resets
+== Закрепить и сбросить
+
+Expand all
+== Развернуть всё
+
+Collapse all
+== Свернуть всё
+
+Done
+== Готово
+
+Reset category
+== Сброс категории
+
+Reset %s?
+== Сбросить «%s»?
+
+Unpin
+== Открепить
+
+Pin setting
+== Закрепить настройку
+
+Rendering enabled
+== Включено
+
+Rendering disabled
+== Выключено
+
+Running
+== Выполняется
+
+Open Network in Performance+ to see existing measurements.
+== Замеры доступны в категории «Сеть» на странице Performance+.
+
+Menu width
+== Ширина меню
+
+Menu position
+== Позиция меню
+
+Background opacity
+== Непрозрачность фона
+
+Font size
+== Размер шрифта
+
+Expand
+== Развернуть
+
+Collapse
+== Свернуть
+
+Run Review
+== Обзор попыток
+
+Finish summary
+== Итог после финиша
+
+Quick Return
+== Быстрый возврат
+
+Session Recovery
+== Восстановление сессии
+
+Map Vote Preview
+== Карта на голосовании
+
+Local timer and observed freezes only. Missing data is marked with a dash.
+== Таймер попытки и замеченные заморозки. Прочерк означает отсутствие данных.
+
+Show a six-second summary after a server-confirmed finish.
+== Показать итог на шесть секунд после подтверждения финиша сервером.
+
+Offer a manual return after connection loss. Position depends on the server.
+== Предложить переподключение после обрыва. Позиция зависит от сервера.
+
+Save an absolute checkpoint every 15 seconds. Offline time is excluded.
+== Сохранять статистику каждые 15 секунд. Время вне игры не учитывается.
+
+Show local visits and recorded results for recognized map votes.
+== Показать посещения и результаты из истории при голосовании за карту.
+
+Session restored from the last checkpoint.
+== Сессия восстановлена из последней копии.
+
+Waiting for a race timer or finish.
+== Ожидание таймера или финиша.
+
+%.2f s
+== %.2f с
+
+%.3f s
+== %.3f с
+
+%d · %.2f s
+== %d · %.2f с
+
+Finished
+== Пройдена
+
+Interrupted
+== Прервана
+
+Attempt %s · Finish %s
+== Попытка %s · Финиш %s
+
+Freezes %s · Restarts %s
+== Заморозки %s · Перезапуски %s
+
+Previous finish · %+.3f s
+== К прошлому финишу · %+.3f с
+
+Previous attempt · %+.3f s
+== К прошлой попытке · %+.3f с
+
+Finish %.3f s · Freezes %s
+== Финиш %.3f с · Заморозки %s
+
+Quick Return · connection interrupted
+== Связь прервана · Быстрый возврат
+
+Difficulty %s · Visits %d
+== Сложность %s · Посещения %d
+
+Local best %s · %s
+== Лучшее время в истории %s · %s
+
+Unknown
+== Нет данных
+
+Review uses server timers and finishes. Restarts count new attempts on the same visit.
+== Обзор использует таймер и финиши сервера. Повторный старт до финиша считается перезапуском.
+
+Return is manual. Recovery restores local statistics only, never player position.
+== Возврат вручную. Восстанавливается только статистика. Позицию определяет сервер.
+
+Votes use local map names and the last 64 attempts. A dash means unavailable.
+== Карты сверяются по названию. Учитываются 64 последние попытки. Прочерк означает отсутствие данных.
+
+Server browser
+== Серверы
+
+%.1f / %.1f KiB
+== %.1f / %.1f КиБ
+
+%.1f KiB/s
+== %.1f КиБ/с
+
+Grenade launcher
+== Гранатомёт
+
+Hammer swing
+== Взмах молотка
+
+Hammer impact
+== Удар молотка
+
+Ninja attack
+== Атака ниндзя
+
+Grenade explosion
+== Взрыв гранаты
+
+Ninja impact
+== Удар ниндзя
+
+Laser shot
+== Выстрел лазера
+
+Laser bounce
+== Отражение лазера
+
+Weapon switch
+== Смена оружия
+
+Short pain
+== Короткий звук боли
+
+Long pain
+== Долгий звук боли
+
+Landing
+== Приземление
+
+Double jump
+== Двойной прыжок
+
+Death
+== Смерть
+
+Player spawn
+== Появление игрока
+
+Skid
+== Скольжение
+
+Tee cry
+== Крик тишки
+
+Hook loop
+== Звук крюка
+
+Hook on ground
+== Зацеп за поверхность
+
+Hook on player
+== Зацеп за игрока
+
+Missed hook
+== Неудачный зацеп
+
+Health pickup
+== Подбор здоровья
+
+Armor pickup
+== Подбор брони
+
+Grenade pickup
+== Подбор гранатомёта
+
+Shotgun pickup
+== Подбор дробовика
+
+Ninja pickup
+== Подбор ниндзя
+
+Weapon spawn / tele-gun
+== Оружие / телепушка
+
+No ammo
+== Нет боеприпасов
+
+Hit
+== Попадание
+
+Flag drop
+== Потеря флага
+
+Flag return
+== Возврат флага
+
+Friendly flag grab
+== Захват своего флага
+
+Enemy flag grab
+== Захват чужого флага
+
+Flag capture
+== Доставка флага
+
+Packs apply after loading. Classic restores DDNet samples. Preview uses game volume.
+== Набор применяется после загрузки. Classic возвращает звуки DDNet. Громкость прослушивания зависит от громкости игры.
+
+Stop
+== Стоп
+
+Preview pack
+== Прослушать набор
+
+Restore Classic
+== Вернуть Classic
+
+Check game volume and sound output.
+== Проверьте громкость игры и вывод звука.
+
+Classic fallback · %s
+== Использован Classic · %s
+
+Movement and player
+== Персонаж и движение
+
+Pickups and flags
+== Предметы и флаги
+
+My sound packs
+== Мои звуковые наборы
+
+Save a mix in an empty slot. Imported files must stay in ero-audio.
+== Сохраните набор в пустой слот. Оставьте свои файлы в папке ero-audio.
+
+Select an event to import. Click its pack to cycle. Listen again for the next variation.
+== Для импорта выберите событие. Нажатие на название меняет набор. Повторное прослушивание включает следующий вариант.
+
+Pack name
+== Название набора
+
+Listen
+== Слушать
+
+Import
+== Импорт
+
+Use A-Z, 0-9, _ or - and the .opus extension.
+== Допустимы латиница, цифры, _ и -. Расширение файла .opus.
+
+ero-audio · mono Opus · 10–1000 ms · 64 KiB
+== ero-audio · моно Opus · 10–1000 мс · 64 КиБ
+
+Choose a pack or cycle the pack beside each event. Classic restores DDNet.
+== Выберите набор для всех звуков или для каждого события. Classic возвращает звуки DDNet.
+
+Select an event, open Folder, copy a mono .opus file there and enter its filename.
+== Выберите событие, нажмите «Папка», скопируйте туда монофайл .opus и введите имя файла.
+
+TAB · Classic
+== TAB · Классический
+
+Scoreboard scale
+== Масштаб таблицы
+
+Show clans
+== Показывать кланы
+
+Show flags
+== Показывать флаги
+
+Reset TAB
+== Сбросить настройки TAB
+
+Import is available from the main menu.
+== Импорт доступен из главного меню.
+
+Migration failed. Check the folder or backup.
+== Ошибка переноса. Проверьте папку или копию.
+
+No config found. Paste a local folder path.
+== Конфиг не найден. Выберите папку или вставьте путь.
+
+Select a source or paste another folder path.
+== Выберите клиент или укажите другую папку.
+
+No compatible entries found.
+== Совместимых данных нет.
+
+Candidates: %d   PNG: %d   Skipped: %d
+== Записей: %d   PNG: %d   Пропущено: %d
+
+Done. PNG added: %d   Skipped: %d. Restart the client.
+== Готово. PNG: %d   Пропущено: %d. Перезапустите клиент.
+
+Preparing migration…
+== Подготовка переноса…
+
+Restore changed settings and remove unchanged imported PNGs?
+== Вернуть настройки и удалить неизменённые импортированные PNG?
+
+This replaces the previous migration backup. Existing PNGs are kept.
+== Прошлая копия переноса заменится. Существующие PNG сохранятся.
+
+Cannot apply. Check saving and compatible settings.
+== Не удалось применить. Проверьте сохранение настроек.
+
+Absolute path to the client configuration folder
+== Полный путь к папке конфигурации
+
+Choose a configuration folder
+== Выберите папку конфигурации
+
+Controls and binds
+== Управление и бинды
+
+Name, clan and skin
+== Ник, клан и скин
+
+Friends and favorites
+== Друзья и избранное
+
+PNG resources
+== Ресурсы PNG
+
+Only supported values and single-action binds are imported.
+== Только совместимые настройки и одиночные бинды.
+
+Preview import
+== Предпросмотр
+
+Choose a folder and at least one category.
+== Укажите папку и выберите категории.
+
+Continue without import
+== Без импорта
+
+Undo migration
+== Откатить перенос
+
+Continue
+== Продолжить
+
+Gores 2.2 · left click
+== Gores 2.2 · ЛКМ
+
+Gores · mouse wheel
+== Gores · колесо мыши
+
+Left mouse (+fire): select hammer, strike once, return to gun. No repeats or auto-aim. Main player only. Disabled while copying to Dummy.
+== ЛКМ (+fire) выбирает молоток, наносит один удар и возвращает пистолет. Без повторов и автоприцела. Только основной игрок, без копирования на Dummy.
+
+Input · Gores 2.2: left click hits once with the hammer, then selects the gun.
+== Ввод · Gores 2.2. ЛКМ — один удар молотком и возврат на пистолет.
+
+Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off.
+== Колесо отдельно меняет молоток и пистолет. Пауза 90 мс. Оба режима по умолчанию выключены.
+
+Chat cursor
+== Курсор чата
+
+Reply
+== Ответить
+
+Copy text
+== Скопировать текст
+
+Copy nickname
+== Скопировать ник
+
+Private message
+== Личное сообщение
+
+Finish your chat draft first.
+== Сначала завершите черновик сообщения.
+
+Enter the recipient manually.
+== Введите получателя вручную.
+
+Bind Chat cursor in Controls. Right-click a line, scroll with the wheel, Esc to exit.
+== Назначьте «Курсор чата» в управлении. ПКМ — меню, колесо — история, Esc — выход.
+
+Updates
+== Обновления
+
+Update available
+== Есть обновление
+
+Local menu music. Fades when connecting.
+== Музыка из файлов клиента. Плавно затихает при подключении.
+
+Update client
+== Обновить клиент
+
+Signing key required
+== Нужен ключ подписи
+
+Verifying update
+== Проверка обновления
+
+Save and close editor
+== Сохраните карту и закройте редактор
+
+Restarting client
+== Перезапуск клиента
+
+Update failed
+== Ошибка обновления

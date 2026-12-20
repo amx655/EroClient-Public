@@ -1,0 +1,3220 @@
+#include "ero_settings_memory.h"
+#include "tclient/translate.h"
+#include "ero_network_settings.h"
+#include <engine/shared/ero_antiping.h>
+#include "ero_lab.h"
+#include "ero_input.h"
+#include "ero_gores.h"
+#include <base/time.h>
+#include "ero_optimizer.h"
+#include <SDL_cpuinfo.h>
+#include <game/client/components/ero_friends.h>
+#include "ero_experience.h"
+#include "ero_session.h"
+#include "ero_team.h"
+#include "key_binder.h"
+/* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
+/* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include "ero_chat_layout.h"
+#include "ero_performance.h"
+#include "sounds.h"
+#include "ero_market.h"
+#include "ero_backgrounds.h"
+#include <engine/font_icons.h>
+#include <game/version.h>
+#include "ero_sakura.h"
+#include "menus.h"
+
+#include "ero_themes.h"
+#include "ero_browser_style.h"
+
+#include <base/dbg.h>
+#include <base/math.h>
+#include <base/str.h>
+
+#include <engine/graphics.h>
+#include <engine/shared/config.h>
+
+#include <game/client/components/menu_background.h>
+#include <game/client/gameclient.h>
+#include <game/client/ui.h>
+#include <game/client/ui_scrollregion.h>
+#include <game/localization.h>
+
+void CMenus::SetNeedSendInfo()
+{
+	if(m_Dummy)
+		m_NeedSendDummyinfo = true;
+	else
+		m_NeedSendinfo = true;
+}
+
+void CMenus::RenderSettings(CUIRect MainView)
+{
+	// render background
+	CUIRect Button, TabBar, RestartBar;
+	MainView.VSplitRight(120.0f, &MainView, &TabBar);
+	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	MainView.Margin(20.0f, &MainView);
+
+	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
+	if(NeedRestart)
+	{
+		MainView.HSplitBottom(20.0f, &MainView, &RestartBar);
+		MainView.HSplitBottom(10.0f, &MainView, nullptr);
+	}
+
+	TabBar.HSplitTop(50.0f, &Button, &TabBar);
+	Button.Draw(ms_ColorTabbarActive, IGraphics::CORNER_BR, 10.0f);
+
+	const char *apTabs[SETTINGS_LENGTH] = {
+		Localize("Language"),
+		Localize("General"),
+		Localize("Player"),
+		Client()->IsSixup() ? "Tee 0.7" : Localize("Tee"),
+		Localize("Appearance"),
+		Localize("Controls"),
+		Localize("Graphics"),
+		Localize("Sound"),
+		Localize("DDNet"),
+		Localize("Assets"),
+		TCLocalize("TClient"), // TClient
+		Localize("Profiles"), // TClient
+		Localize("Configs"), // TClient
+		Localize("Credits"), "eroclient"};
+	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
+
+	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS};
+	const auto NavTheme = EroBrowserStyle::Palette();
+	const ColorRGBA NavBackground = EroBrowserStyle::Secondary.WithAlpha(.94f);
+	const ColorRGBA NavSelected = NavTheme.m_Accent.WithAlpha(.36f);
+	const ColorRGBA NavHover = NavTheme.m_Text.WithAlpha(.08f);
+	TabBar.Draw(NavBackground, IGraphics::CORNER_ALL, 9);
+	TabBar.Margin(5, &TabBar);
+	const float RowHeight = std::min(27.f, (TabBar.h - 60.f) / float(SETTINGS_LENGTH));
+	for(int Page : aOrder)
+	{
+		const char *pGroup = nullptr;
+		if(Page == SETTINGS_GENERAL)
+			pGroup = Localize("Game");
+		else if(Page == SETTINGS_APPEARANCE)
+			pGroup = Localize("Visuals");
+		else if(Page == SETTINGS_DDNET)
+			pGroup = Localize("Clients");
+
+		if(pGroup)
+		{
+			TabBar.HSplitTop(20, &Button, &TabBar);
+			Button.VSplitLeft(6, nullptr, &Button);
+			TextRender()->TextColor(ColorRGBA(0.70f, 0.77f, 0.86f, 1));
+			Ui()->DoLabel(&Button, pGroup, 11, TEXTALIGN_ML);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
+
+		TabBar.HSplitTop(RowHeight, &Button, &TabBar);
+		Button.HMargin(1, &Button);
+		if(DoButton_MenuTab(&s_aTabButtons[Page], apTabs[Page], g_Config.m_UiSettingsPage == Page, &Button, IGraphics::CORNER_ALL, nullptr, &NavBackground, &NavSelected, &NavHover, 6))
+			g_Config.m_UiSettingsPage = Page;
+	}
+
+	EroMemory::CScope SettingsMemory(g_Config.m_UiSettingsPage);
+	if(g_Config.m_UiSettingsPage == SETTINGS_LANGUAGE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_LANGUAGE);
+		RenderLanguageSettings(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_GENERAL)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GENERAL);
+		RenderSettingsGeneral(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_PLAYER)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_PLAYER);
+		RenderSettingsPlayer(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_TEE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_TEE);
+		if(Client()->IsSixup())
+			RenderSettingsTee7(MainView);
+		else
+			RenderSettingsTee(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_APPEARANCE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_APPEARANCE);
+		RenderSettingsAppearance(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_CONTROLS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CONTROLS);
+		m_MenusSettingsControls.Render(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_GRAPHICS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GRAPHICS);
+		RenderSettingsGraphics(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_SOUND)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_SOUND);
+		RenderSettingsSound(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_DDNET)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_DDNET);
+		RenderSettingsDDNet(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_ASSETS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_ASSETS);
+		RenderSettingsAssets(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT) // TClient
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_LANGUAGE);
+		RenderSettingsTClient(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_ERO)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GENERAL);
+
+		const double Now = double(time_get()) / time_freq();
+		static double s_Last = Now;
+		const float Dt = std::clamp(float(Now - s_Last), 0.f, .15f);
+		s_Last = Now;
+		auto Live = EroThemes::Transition(EroThemes::Current(), Now);
+		const auto OldOutline = TextRender()->GetTextOutlineColor();
+		const auto OldInk = TextRender()->GetTextColor();
+		TextRender()->TextOutlineColor(0, 0, 0, 0);
+		const auto Highlight = Live.m_Accent;
+		const auto Back = EroBrowserStyle::Panel;
+		const auto SurfaceBase = EroBrowserStyle::Secondary;
+		const auto Panel = SurfaceBase.WithAlpha(g_Config.m_EroPanelOpacity * .01f);
+		const auto Card = EroThemes::Blend(SurfaceBase, ColorRGBA(0xffffffu), .045f);
+		Live.m_Text = EroThemes::Readable(Live.m_Text, SurfaceBase);
+		MainView.Draw(Back, IGraphics::CORNER_ALL, 8);
+		MainView.Margin(8, &MainView);
+		int &s_Section = EroMemory::Index(EroMemory::SECTION, 11);
+		CUIRect Header, Brand, Nav, Workspace;
+		const bool Narrow = MainView.w < 700;
+		const bool CompactNav = MainView.w < 520;
+		MainView.VSplitLeft(CompactNav ? 38 : Narrow ? 116 : 152, &Nav, &Workspace);
+		Workspace.VMargin(Narrow ? 8 : 14, &Workspace);
+		Workspace.HSplitTop(36, &Header, &Workspace);
+		if(!g_Config.m_EroGuideSeen)
+		{
+			static CButtonContainer Guide;
+			CUIRect Link;
+			Header.VSplitRight(104, &Header, &Link);
+			Link.HMargin(5, &Link);
+			Link.Draw(Highlight.WithAlpha(Ui()->MouseHovered(&Link) ? .30f : .15f), IGraphics::CORNER_ALL, 6);
+			Ui()->DoLabel(&Link, "Ero Guide  ?", 12, TEXTALIGN_MC);
+			if(Ui()->DoButtonLogic(&Guide, 0, &Link, BUTTONFLAG_LEFT))
+			{
+				s_Section = 11;
+				EroExperience::Open(11);
+			}
+		}
+		static CButtonContainer s_aSections[12];
+		const char *apSections[] = {Localize("Themes and display"), Localize("Menu scenery"), "Ero Chat+", "Performance+", "Team+", "Session+", "Visual+", "Profiles+", "Audio+", "HUD Studio", "Stability+", "Ero Guide"};
+		const char *apIcons[] = {FontIcon::BORDER_ALL, FontIcon::IMAGE, FontIcon::COMMENT, "\uF201", "\uF0C0", "\uF017", "\uF06E", "\uF007", "\uF028", "\uF0B2", "\uF0AD", "\uF02D"};
+		auto Tab = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active) {
+			const bool Hot = Ui()->MouseHovered(&R);
+			const auto Fill = Active ? Highlight : Hot ? EroThemes::Blend(Card, Live.m_Text, .07f) : Card;
+			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
+			const auto Old = TextRender()->GetTextColor();
+			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Fill));
+			Ui()->DoLabel(&R, pText, 12, TEXTALIGN_MC);
+			TextRender()->TextColor(Old);
+			return Ui()->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
+		};
+		Nav.Draw(Panel, IGraphics::CORNER_ALL, 8);
+		Nav.Margin(5, &Nav);
+		Nav.HSplitTop(47, &Brand, &Nav);
+		EroBg::DrawLogo(Graphics(), Brand.x + 14, Brand.y + 7, 27);
+		if(!CompactNav)
+		{
+			Brand.VSplitLeft(31, nullptr, &Brand);
+			CUIRect Version;
+			Brand.HSplitTop(23, &Brand, &Version);
+			Ui()->DoLabel(&Brand, "EroClient", Narrow ? 14 : 17, TEXTALIGN_ML);
+			TextRender()->TextColor(Live.m_Text.WithAlpha(.68f));
+			Ui()->DoLabel(&Version, CLIENT_RELEASE_VERSION, 10, TEXTALIGN_ML);
+			TextRender()->TextColor(OldInk);
+		}
+		CUIRect{Nav.x, Nav.y, Nav.w, 1}.Draw(Card, 0, 0);
+		Nav.HSplitTop(5, nullptr, &Nav);
+		auto Feedback = [&](int Id) {if(g_Config.m_EroPerfSounds)EroExperience::Cue(GameClient(),Id,true); };
+		auto SessionSound = [&](int Id) {if(EroSession::Sounds)EroExperience::Cue(GameClient(),Id,true); };
+		const float Pitch = std::min(35.f, Nav.h / 12);
+		for(int I = 0; I < 12; ++I)
+		{
+			CUIRect Icon, Label;
+			Nav.HSplitTop(Pitch - 3, &Button, &Nav);
+			Nav.HSplitTop(3, nullptr, &Nav);
+			static float s_aNavHover[13]{}, s_aNavActive[13]{};
+			float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / (g_Config.m_EroTransitions == 1 ? .10f : .13f)) : 1.f;
+			s_aNavHover[I] += std::clamp((Ui()->MouseHovered(&Button) ? 1.f : 0.f) - s_aNavHover[I], -Step, Step);
+			s_aNavActive[I] += std::clamp((I == s_Section ? 1.f : 0.f) - s_aNavActive[I], -Step, Step);
+			if(s_aNavActive[I] > 0 || s_aNavHover[I] > 0)
+				Button.Draw(EroThemes::Blend(SurfaceBase, Highlight, .07f * s_aNavHover[I] + .24f * s_aNavActive[I]), IGraphics::CORNER_ALL, 5);
+			if(I == s_Section)
+				CUIRect{Button.x, Button.y + 2, 2.5f, Button.h - 4}.Draw(Highlight, IGraphics::CORNER_ALL, 1);
+			Button.VSplitLeft(CompactNav ? Button.w : Narrow ? 18 : 28, &Icon, &Label);
+			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Ui()->DoLabel(&Icon, apIcons[I], 13, TEXTALIGN_MC);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			if(CompactNav)
+				GameClient()->m_Tooltips.DoToolTip(&s_aSections[I], &Button, apSections[I]);
+			else
+				Ui()->DoLabel(&Label, apSections[I], Narrow ? 10 : 12, TEXTALIGN_ML);
+			if(Ui()->DoButtonLogic(&s_aSections[I], 0, &Button, BUTTONFLAG_LEFT))
+			{
+				if(I == 3)
+					Feedback(SOUND_CHAT_SERVER);
+				if(I == 4)
+					EroTeam::Feedback(GameClient(), SOUND_CHAT_SERVER);
+				if(I == 5)
+					SessionSound(SOUND_CHAT_SERVER);
+				if(I >= 6 && I < 12)
+				{
+					EroExperience::Open(I);
+					EroExperience::Cue(GameClient(), SOUND_CHAT_CLIENT);
+				}
+				s_Section = I;
+			}
+		}
+		Ui()->DoLabel(&Header, apSections[s_Section], 19, TEXTALIGN_ML);
+		Workspace.HSplitTop(5, nullptr, &Workspace);
+		MainView = Workspace;
+		auto Line = [&](CUIRect &R, float H = 24.f) {CUIRect Out;R.HSplitTop(H,&Out,&R);R.HSplitTop(5,nullptr,&R);return Out; };
+		auto Group = [&](CUIRect R, const char *Title) {
+			EroBrowserStyle::Divider(R);
+			R.Margin(8, &R);
+			auto Head = Line(R, 19);
+			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+			Ui()->DoLabel(&Head, Title, 14, TEXTALIGN_ML);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			return R;
+		};
+		auto Control = [&](CUIRect &R, const char *Title, int &V, int Min, int Max, const char *Suffix = "") {
+			auto L = Line(R, 16);
+			CUIRect Value;
+			L.VSplitRight(50, &L, &Value);
+			char Buf[32];
+			str_format(Buf, sizeof(Buf), "%d%s", V, Suffix);
+			Ui()->DoLabel(&L, Title, 11, TEXTALIGN_ML);
+			Ui()->DoLabel(&Value, Buf, 11, TEXTALIGN_MR);
+			auto Track = Line(R, 12);
+			Track.VMargin(5, &L);
+			if(Ui()->MouseHovered(&Track))
+			{
+				Ui()->SetHotItem(&V);
+				if(Ui()->MouseButtonClicked(0))
+					Ui()->SetActiveItem(&V);
+			}
+			if(Ui()->CheckActiveItem(&V))
+			{
+				if(!Ui()->MouseButton(0))
+					Ui()->SetActiveItem(nullptr);
+				else
+					V = Min + round_to_int(std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f) * (Max - Min));
+			}
+			L.HMargin(4, &L);
+			L.Draw(Live.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
+			L.w *= std::clamp(float(V - Min) / std::max(1, Max - Min), 0.f, 1.f);
+			if(L.w > 0)
+				L.Draw(Highlight, IGraphics::CORNER_ALL, std::min(2.f, L.w / 2));
+			CUIRect{L.x + L.w - 5, L.y - 3, 10, 10}.Draw(Ui()->MouseHovered(&Track) ? Live.m_Text : EroThemes::Blend(Highlight, Live.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+		};
+		auto Choices = [&](CUIRect &R, CButtonContainer *Ids, const char **Labels, int Count, int &Option, int Columns) {
+			CUIRect Row;
+			for(int i = 0; i < Count; i++)
+			{
+				if(i % Columns == 0)
+					Row = Line(R);
+				CUIRect Cell;
+				Row.VSplitLeft(R.w / Columns, &Cell, &Row);
+				Cell.VMargin(2, &Cell);
+				if(Tab(&Ids[i], Cell, Labels[i], Option == i))
+					Option = i;
+			}
+		};
+		EroMemory::CScope::Select(16 + s_Section);
+		const auto Theme = EroBrowserStyle::Palette();
+		auto Category = [&](CUIRect &Area, int Key, const char *pName, const char *pIcon, bool Initial, const char *pStatus = nullptr) {
+			static CButtonContainer Ids[64];
+			auto Row = Line(Area, 25);
+			auto Hit = Row;
+			bool Open = EroMemory::Flag(Key, Initial);
+			if(Ui()->DoButtonLogic(&Ids[Key], 0, &Hit, BUTTONFLAG_LEFT))
+			{
+				Open = !Open;
+				EroMemory::Set(Key, Open, Initial);
+				EroExperience::Feedback(EroExperience::TAB);
+			}
+			if(Ui()->MouseHovered(&Hit))
+				Hit.Draw(Card, IGraphics::CORNER_ALL, 4);
+			EroBrowserStyle::Divider(Hit);
+			CUIRect Icon, Arrow, Status;
+			Row.VSplitLeft(25, &Icon, &Row);
+			Row.VSplitRight(22, &Row, &Arrow);
+			Row.VSplitRight(Row.w * .45f, &Row, &Status);
+			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Ui()->DoLabel(&Icon, pIcon, 12, TEXTALIGN_MC);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			Ui()->DoLabel(&Row, pName, 13, TEXTALIGN_ML);
+			SLabelProperties Props;
+			Props.SetColor(Open ? Highlight : Theme.m_Text.WithAlpha(.72f));
+			Ui()->DoLabel(&Arrow, Open ? "−" : "+", 14, TEXTALIGN_MC, Props);
+			if(pStatus)
+				Ui()->DoLabel(&Status, pStatus, 11, TEXTALIGN_MR, Props);
+			return Open;
+		};
+		if(s_Section == 3)
+		{
+			const auto *pLocal = GameClient()->m_Snap.m_pLocalInfo;
+			const auto &Net = EroNetwork::g_Live;
+			const auto Stamp = time_get_nanoseconds().count() / 1000000;
+			const bool Online = Client()->State() == IClient::STATE_ONLINE;
+			const float Frame = Client()->RenderFrameTime();
+			char aFrame[72] = "FPS —", aPing[32] = "—", aJitter[32] = "—", aStats[192];
+			if(Frame > 0 && std::isfinite(Frame))
+				str_format(aFrame, sizeof(aFrame), Localize("%.0f FPS · %.2f ms"), 1.f / Frame, Frame * 1000);
+			if(Online && pLocal && pLocal->m_Latency >= 0 && pLocal->m_Latency < 999)
+				str_format(aPing, sizeof(aPing), Localize("%d ms"), pLocal->m_Latency);
+			if(Online && Net.m_Jitter >= 0 && Net.m_Change >= 0 && Stamp >= Net.m_Change && Stamp - Net.m_Change < 2500)
+				str_format(aJitter, sizeof(aJitter), Localize("%d ms"), Net.m_Jitter);
+			str_format(aStats, sizeof(aStats), "%s     %s %s     %s %s", aFrame, Localize("Ping"), aPing, Localize("Jitter"), aJitter);
+			auto Stats = Line(MainView, 18);
+			Ui()->DoLabel(&Stats, aStats, 11, TEXTALIGN_ML);
+		}
+		// Stable IDs, independent of translated labels and display order. Only
+		// immediate settings are editable here. Drafts keep their review flow.
+		struct CQuick
+		{
+			int m_Id, m_Page, m_Group;
+			const char *m_pName;
+			int *m_pValue;
+			int m_Default, m_Min, m_Max, m_Bit;
+		};
+		static const CQuick s_aQuick[] = {
+			{0, 0, 0, "Panel opacity", &g_Config.m_EroPanelOpacity, 92, 25, 100, 0},
+			{1, 0, 0, "Corner radius", &g_Config.m_EroPanelRadius, 10, 0, 18, 0},
+			{2, 0, 0, "Menu width", &g_Config.m_EroHomeWidth, 380, 300, 540, 0},
+			{3, 0, 0, "Menu position", &g_Config.m_EroHomePosition, 50, 0, 100, 0},
+			{4, 0, 0, "Menu effects", &g_Config.m_EroHomeEffects, 70, 0, 100, 0},
+			{5, 1, 1, "Darkening", &g_Config.m_EroBgShade, 0, 0, 100, 0},
+			{6, 1, 1, "Background opacity", &g_Config.m_EroBgOpacity, 100, 0, 100, 0},
+			{7, 1, 1, "Zoom", &g_Config.m_EroBgZoom, 100, 50, 200, 0},
+			{8, 1, 1, "X", &g_Config.m_EroBgX, 50, 0, 100, 0},
+			{9, 1, 1, "Y", &g_Config.m_EroBgY, 50, 0, 100, 0},
+			{10, 1, 1, "Speed", &g_Config.m_EroBgSpeed, 100, 10, 200, 0},
+			{11, 1, 1, "Effect opacity", &g_Config.m_EroBgAlpha, 65, 0, 100, 0},
+			{12, 1, 1, "Brightness", &g_Config.m_EroBgLight, 100, 10, 150, 0},
+			{13, 2, 2, "Ero Chat+", &g_Config.m_EroChat, 0, 0, 1, 0},
+			{14, 2, 2, "X", &g_Config.m_EroChatX, 0, 0, 4096, 0},
+			{15, 2, 2, "Y", &g_Config.m_EroChatY, 28, 0, 600, 0},
+			{16, 2, 2, "Width", &g_Config.m_EroChatWidth, 340, 120, 1200, 0},
+			{17, 2, 2, "Height", &g_Config.m_EroChatHeight, 180, 90, 570, 0},
+			{18, 2, 2, "Font size", &g_Config.m_EroChatFont, 12, 8, 24, 0},
+			{19, 3, 3, "Monitoring", &g_Config.m_EroPerfEnabled, 0, 0, 1, 0},
+			{20, 3, 3, "Scale", &g_Config.m_EroPerfScale, 100, 70, 160, 0},
+			{21, 3, 3, "HUD opacity", &g_Config.m_EroPerfOpacity, 90, 15, 100, 0},
+			{22, 3, 3, "X", &g_Config.m_EroPerfX, 98, 0, 100, 0},
+			{23, 3, 3, "Y", &g_Config.m_EroPerfY, 14, 0, 100, 0},
+			{24, 3, 3, "Spike threshold", &g_Config.m_EroPerfThreshold, 25, 1, 250, 0},
+			{25, 3, 3, "FPS", &g_Config.m_EroPerfMetrics, 127, 0, 127, 1},
+			{26, 3, 3, "Ping", &g_Config.m_EroPerfMetrics, 127, 0, 127, 2},
+			{27, 3, 3, "Frame time", &g_Config.m_EroPerfMetrics, 127, 0, 127, 4},
+			{28, 3, 3, "Average frame time", &g_Config.m_EroPerfMetrics, 127, 0, 127, 8},
+			{29, 3, 3, "1% low FPS", &g_Config.m_EroPerfMetrics, 127, 0, 127, 16},
+			{30, 3, 3, "Spike count", &g_Config.m_EroPerfMetrics, 127, 0, 127, 32},
+			{31, 3, 3, "Frame time graph", &g_Config.m_EroPerfMetrics, 127, 0, 127, 64},
+			{32, 3, 4, "Gores · mouse wheel", &g_Config.m_EroGoresMode, 0, 0, 1, 0},
+			{33, 3, 4, "Smart Tooltips", &g_Config.m_EroSmartHints, 1, 0, 1, 0},
+			{34, 3, 4, "Hook", &g_Config.m_EroInputHook, 5, 0, 25, 0},
+			{35, 3, 4, "Jump", &g_Config.m_EroInputJump, 5, 0, 25, 0},
+			{36, 3, 4, "Attack", &g_Config.m_EroInputAttack, 5, 0, 25, 0},
+			{37, 3, 4, "Movement", &g_Config.m_EroInputMove, 3, 0, 25, 0},
+			{38, 4, 5, "Team HUD", &g_Config.m_EroTeamHud, 0, 0, 1, 0},
+			{39, 4, 5, "Roster notices", &g_Config.m_EroTeamNotices, 1, 0, 1, 0},
+			{40, 4, 5, "Secondary notices", &g_Config.m_EroTeamSecondary, 1, 0, 1, 0},
+			{41, 4, 5, "Team sounds", &g_Config.m_EroTeamSounds, 0, 0, 1, 0},
+			{42, 4, 5, "X", &g_Config.m_EroTeamX, 2, 0, 100, 0},
+			{43, 4, 5, "Y", &g_Config.m_EroTeamY, 43, 0, 100, 0},
+			{44, 4, 5, "Scale", &g_Config.m_EroTeamScale, 100, 70, 160, 0},
+			{45, 4, 5, "HUD opacity", &g_Config.m_EroTeamOpacity, 87, 15, 100, 0},
+			{46, 4, 5, "Team rows", &g_Config.m_EroTeamRows, 6, 2, 12, 0},
+			{47, 8, 6, "Ero interface", &g_Config.m_EroUiVolume, 30, 0, 100, 0},
+			{48, 8, 6, "Button sounds", &g_Config.m_EroUiClicks, 0, 0, 1, 0},
+			{49, 8, 6, "Module alerts", &g_Config.m_EroUiAlerts, 1, 0, 1, 0},
+			{50, 8, 6, "Mute interface", &g_Config.m_EroUiMute, 0, 0, 1, 0},
+			{51, 8, 6, "Performance+ sounds", &g_Config.m_EroPerfSounds, 0, 0, 1, 0},
+		};
+		const char *apGroups[] = {Localize("Interface"), Localize("Menu scenery"), "Ero Chat+", Localize("Monitoring"), Localize("Input"), "Team+", "Audio+", "HUD Studio"};
+		static CButtonContainer ManageId, AllId, NoneId, ConfirmId, CancelId, StarIds[96], DefaultIds[96], ValueIds[96], GroupIds[8];
+		static int PendingReset = -1, PrevSection = -1;
+		static double LastSettings = -1;
+		if(Now - LastSettings > .3)
+			PendingReset = -1;
+		LastSettings = Now;
+		if(PrevSection != s_Section)
+			PendingReset = -1;
+		PrevSection = s_Section;
+		const int ManageKey = 32 + s_Section;
+		bool Manage = EroMemory::Flag(ManageKey);
+		auto Available = [&](const CQuick &Q) {
+			if(Q.m_Page != s_Section)
+				return false;
+			if((Q.m_Id >= 5 && Q.m_Id <= 9) || Q.m_Id == 12)
+				return EroBg::PhotoSlot(g_Config.m_EroHomeScene);
+			return true;
+		};
+		int QuickCount = 0, Pins = 0;
+		for(const auto &Q : s_aQuick)
+			if(Available(Q))
+			{
+				++QuickCount;
+				Pins += EroMemory::Values[EroMemory::PINS + Q.m_Id] != 0;
+			}
+		const bool HasCategories = s_Section == 0 || s_Section == 3 || s_Section == 11;
+		if(QuickCount || HasCategories)
+		{
+			auto Tools = Line(MainView, 21);
+			CUIRect ManageButton;
+			Tools.VSplitLeft(HasCategories ? Tools.w / 3 : std::min(Tools.w, 165.f), &ManageButton, &Tools);
+			if(QuickCount && Tab(&ManageId, ManageButton, Localize(Manage ? "Done" : "Pins and resets"), Manage))
+			{
+				Manage = !Manage;
+				EroMemory::Set(ManageKey, Manage);
+				PendingReset = -1;
+			}
+			if(HasCategories)
+			{
+				CUIRect Expand, Collapse;
+				Tools.VSplitLeft(4, nullptr, &Tools);
+				Tools.VSplitMid(&Expand, &Collapse, 4);
+				const bool All = Tab(&AllId, Expand, Localize("Expand all"), false);
+				const bool None = Tab(&NoneId, Collapse, Localize("Collapse all"), false);
+				if(All || None)
+				{
+					const int First = s_Section == 3 ? 0 : s_Section == 11 ? 57 : 16;
+					for(int Id = First; Id <= (First == 57 ? 63 : First ? 18 : 13); ++Id)
+						EroMemory::Set(Id, All, First != 57 && Id == First);
+				}
+			}
+		}
+		if(QuickCount && (Manage || Pins))
+		{
+			if(PendingReset >= 0)
+			{
+				auto Dialog = Line(MainView, 22);
+				CUIRect Prompt, Yes, No;
+				Dialog.VSplitLeft(Dialog.w * .52f, &Prompt, &Dialog);
+				Dialog.VSplitMid(&Yes, &No, 4);
+				const char *pName = PendingReset >= 96 ? apGroups[PendingReset - 96] : "";
+				for(const auto &Q : s_aQuick)
+					if(Q.m_Id == PendingReset)
+						pName = Localize(Q.m_pName);
+				char aPrompt[160];
+				str_format(aPrompt, sizeof(aPrompt), Localize("Reset %s?"), pName);
+				Ui()->DoLabel(&Prompt, aPrompt, 11, TEXTALIGN_ML);
+				if(Tab(&ConfirmId, Yes, Localize("Confirm"), true))
+				{
+					for(const auto &Q : s_aQuick)
+						if(Available(Q) && (PendingReset == Q.m_Id || PendingReset == 96 + Q.m_Group))
+							*Q.m_pValue = EroMemory::ResetValue(*Q.m_pValue, Q.m_Default, Q.m_Bit);
+					if(s_Section == 1)
+						EroBg::Save();
+					PendingReset = -1;
+				}
+				if(Tab(&CancelId, No, Localize("Cancel"), false))
+					PendingReset = -1;
+			}
+			CUIRect Quick;
+			MainView.HSplitTop(Manage ? std::min(145.f, MainView.h * .34f) : std::min(75.f, Pins * 25.f), &Quick, &MainView);
+			MainView.HSplitTop(4, nullptr, &MainView);
+			EroMemory::CScope QuickScope(64 + s_Section + (Manage ? 12 : 0));
+			static CScrollRegion QuickScroll;
+			const auto Params = EroBrowserStyle::ScrollStyle();
+			QuickScroll.Begin(&Quick, &Params);
+			CUIRect List = Quick;
+			List.h = 4000;
+			int LastGroup = -1;
+			for(const auto &Q : s_aQuick)
+			{
+				const int Id = Q.m_Id;
+				auto &Pin = EroMemory::Values[EroMemory::PINS + Id];
+				if(!Available(Q) || (!Manage && !Pin))
+					continue;
+				if(Manage && LastGroup != Q.m_Group)
+				{
+					LastGroup = Q.m_Group;
+					auto Title = Line(List, 20);
+					CUIRect Reset;
+					Title.VSplitRight(115, &Title, &Reset);
+					Ui()->DoLabel(&Title, apGroups[LastGroup], 12, TEXTALIGN_ML);
+					if(Tab(&GroupIds[LastGroup], Reset, Localize("Reset category"), false))
+						PendingReset = 96 + LastGroup;
+				}
+				auto Row = Line(List, 20);
+				if(QuickScroll.RectClipped(Row))
+					continue;
+				CUIRect Star, Reset, Value;
+				Row.VSplitLeft(24, &Star, &Row);
+				Row.VSplitRight(60, &Row, &Reset);
+				Row.VSplitRight(4, &Row, nullptr);
+				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+				if(Tab(&StarIds[Id], Star, FontIcon::STAR, Pin != 0))
+					Pin = !Pin;
+				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+				if(Ui()->MouseHovered(&Star) && g_Config.m_EroSmartHints)
+					GameClient()->m_Tooltips.DoToolTip(&StarIds[Id], &Star, Localize(Pin ? "Unpin" : "Pin setting"));
+				if(Tab(&DefaultIds[Id], Reset, Localize("Reset"), false))
+					PendingReset = Id;
+				Row.VSplitLeft(5, nullptr, &Row);
+				int &V = *Q.m_pValue;
+				if(Q.m_Bit || Q.m_Max == 1)
+				{
+					const int Mask = Q.m_Bit ? Q.m_Bit : 1;
+					EroBrowserStyle::SwitchRow(Ui(), Row, Localize(Q.m_pName), (V & Mask) != 0, Theme);
+					if(Ui()->DoButtonLogic(&ValueIds[Id], 0, &Row, BUTTONFLAG_LEFT))
+						V ^= Mask;
+				}
+				else
+				{
+					Row.VSplitRight(Row.w * .47f, &Row, &Value);
+					Ui()->DoLabel(&Row, Localize(Q.m_pName), 11, TEXTALIGN_ML);
+					CUIRect Number;
+					Value.VSplitRight(36, &Value, &Number);
+					const float K = float(V - Q.m_Min) / (Q.m_Max - Q.m_Min);
+					const float New = Ui()->DoScrollbarH(&ValueIds[Id], &Value, K, &Highlight);
+					if(New != K)
+					{
+						V = std::clamp(Q.m_Min + round_to_int(New * (Q.m_Max - Q.m_Min)), Q.m_Min, Q.m_Max);
+						if(s_Section == 1)
+							EroBg::Save();
+					}
+					char aValue[24];
+					str_format(aValue, sizeof(aValue), "%d", V);
+					Ui()->DoLabel(&Number, aValue, 11, TEXTALIGN_MR);
+				}
+			}
+			Quick.h = List.y - Quick.y;
+			QuickScroll.AddRect(Quick);
+			QuickScroll.End();
+		}
+		auto DrawHud = [&](CUIRect Area, CScrollRegion &Scroll, bool TeamPanel) {
+			static CButtonContainer Switches[10];
+			static float Hover[10] = {}, Knob[10] = {}, Press[10] = {}, Positions[5] = {};
+			static double LastOpen = -1, Start = 0;
+			auto PanelFeedback = [&](int Id) {if(TeamPanel) EroTeam::Feedback(GameClient(),Id);else Feedback(Id); };
+			static int Previous = -1;
+			bool Enter = Now - LastOpen > .28 || Previous != s_Section;
+			Previous = s_Section;
+			if(Enter)
+				Start = Now;
+			LastOpen = Now;
+			float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
+			auto Slide = [&](float &V, float Target) {
+				V = Enter ? Target : V + std::clamp(Target - V, -Step, Step);
+				return V;
+			};
+			auto Switch = [&](CUIRect &R, int I, const char *Name, int &Setting, int Bit) {
+				auto Cell = Line(R, TeamPanel ? 24 : 20);
+				bool Hot = Ui()->MouseHovered(&Cell);
+				if(Ui()->DoButtonLogic(&Switches[I], 0, &Cell, BUTTONFLAG_LEFT))
+				{
+					Setting ^= Bit;
+					PanelFeedback(I == 0 ? SOUND_CHAT_HIGHLIGHT : SOUND_CHAT_CLIENT);
+				}
+				bool On = Setting & Bit;
+				float H = Slide(Hover[I], Hot ? 1.f : 0.f), K = Slide(Knob[I], On ? 1.f : 0.f), P = Slide(Press[I], Ui()->ActiveItem() == &Switches[I] ? 1.f : 0.f);
+				Cell.Margin(P, &Cell);
+				auto Surface = EroThemes::Blend(Card, Highlight, H * .14f + (I == 0 ? .12f * K : .0f));
+				EroBrowserStyle::Divider(Cell);
+				Cell.VMargin(7, &Cell);
+				CUIRect Track;
+				Cell.VSplitRight(27, &Cell, &Track);
+				auto Old = TextRender()->GetTextColor();
+				TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
+				Ui()->DoLabel(&Cell, Name, I ? 11.5f : 12.5f, TEXTALIGN_ML);
+				TextRender()->TextColor(Old);
+				Track.HMargin((Track.h - 13) / 2, &Track);
+				Track.Draw(EroThemes::Blend(EroThemes::Blend(Back, Live.m_Text, .18f), Highlight, K), IGraphics::CORNER_ALL, 6.5f);
+				CUIRect{Track.x + 2 + 14 * K, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+			};
+			auto Slider = [&](CUIRect &R, int Id, const char *Title, int &Value, int Min, int Max, const char *Unit) {
+				auto L = Line(R, 14);
+				CUIRect Num;
+				L.VSplitRight(54, &L, &Num);
+				char Buf[32];
+				str_format(Buf, sizeof(Buf), "%d%s", Value, Unit);
+				Ui()->DoLabel(&L, Title, 11, TEXTALIGN_ML);
+				Ui()->DoLabel(&Num, Buf, 11, TEXTALIGN_MR);
+				auto Hit = Line(R, 12);
+				Hit.VMargin(5, &L);
+				bool Hot = Ui()->MouseHovered(&Hit);
+				if(Hot)
+				{
+					Ui()->SetHotItem(&Value);
+					if(Ui()->MouseButtonClicked(0))
+						Ui()->SetActiveItem(&Value);
+				}
+				if(Ui()->CheckActiveItem(&Value))
+				{
+					if(!Ui()->MouseButton(0))
+					{
+						Ui()->SetActiveItem(nullptr);
+						PanelFeedback(SOUND_CHAT_SERVER);
+					}
+					else
+						Value = Min + round_to_int((Max - Min) * std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f));
+				}
+				float K = Slide(Positions[Id], float(Value - Min) / (Max - Min));
+				L.HMargin(4, &L);
+				L.Draw(Live.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
+				L.w *= K;
+				if(L.w > 0)
+					L.Draw(Highlight, IGraphics::CORNER_ALL, std::min(2.f, L.w * .5f));
+				CUIRect{L.x + L.w - 5, L.y - 3, 10, 10}.Draw(Hot ? Live.m_Text : EroThemes::Blend(Highlight, Live.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+			};
+			CUIRect Bounds = Area;
+			CUIRect Layout = Area, Left, Right;
+			bool Stack = Layout.w < 495;
+			Layout.w = std::min(Layout.w, 830.f);
+			bool Advanced = EroMemory::Flag(5);
+			static CButtonContainer AdvancedId;
+			const float LeftHeight = TeamPanel ? 344.f : 235.f;
+			const float RightHeight = TeamPanel ? 392.f : Advanced ? 300.f : 254.f;
+			Layout.h = Stack ? LeftHeight + 10 + RightHeight : std::max(LeftHeight, RightHeight);
+			const float Height = Layout.h;
+			Scroll.AddRect(Layout);
+			if(Stack)
+			{
+				Layout.HSplitTop(LeftHeight, &Left, &Right);
+				Right.HSplitTop(10, nullptr, &Right);
+			}
+			else
+				Layout.VSplitLeft(std::clamp(Layout.w * .41f, 209.f, 315.f), &Left, &Right);
+			if(!Stack)
+				Right.VSplitLeft(10, nullptr, &Right);
+			Left.h = LeftHeight;
+			if(TeamPanel)
+			{
+				auto Options = Group(Left, Localize("Team panel"));
+				Switch(Options, 0, "Team HUD", g_Config.m_EroTeamHud, 1);
+				Switch(Options, 1, Localize("Roster notices"), g_Config.m_EroTeamNotices, 1);
+				Switch(Options, 2, Localize("Secondary notices"), g_Config.m_EroTeamSecondary, 1);
+				Switch(Options, 3, Localize("Team sounds"), g_Config.m_EroTeamSounds, 1);
+				Options.HSplitTop(6, nullptr, &Options);
+				Slider(Options, 0, Localize("Scale"), g_Config.m_EroTeamScale, 70, 160, "%");
+				Slider(Options, 1, Localize("Opacity"), g_Config.m_EroTeamOpacity, 15, 100, "%");
+				CUIRect A, B;
+				Options.VSplitMid(&A, &B, 10);
+				Slider(A, 2, "X", g_Config.m_EroTeamX, 0, 100, "%");
+				Slider(B, 3, "Y", g_Config.m_EroTeamY, 0, 100, "%");
+				Options.HSplitTop(36, nullptr, &Options);
+				Slider(Options, 4, Localize("Visible players"), g_Config.m_EroTeamRows, 2, 12, "");
+				auto Sample = Group(Line(Right, 190), Localize("HUD preview"));
+				Sample.Draw4(Back, Card, Card, Back, IGraphics::CORNER_ALL, 5);
+				Sample.Margin(4, &Sample);
+				if(!Scroll.RectClipped(Sample))
+					EroTeam::Draw(GameClient(), Sample, true);
+				auto Messages = Group(Right, Localize("Quick messages"));
+				static CButtonContainer Read[4], Clear[4];
+				static CBindSlot Slots[4] = {EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT};
+				static CLineInput Inputs[4];
+				static double Conflict = -1;
+				auto &Binds = GameClient()->m_Binds;
+				if(Enter)
+				{
+					for(int i = 0; i < 4; i++)
+					{
+						Slots[i] = EMPTY_BIND_SLOT;
+						Inputs[i].SetBuffer(EroTeam::Message(i), sizeof(g_Config.m_EroTeamMsg1));
+					}
+					for(int M = 0; M < KeyModifier::COMBINATION_COUNT; M++)
+						for(int K = KEY_FIRST; K < KEY_LAST; K++)
+						{
+							const char *Cmd = Binds.Get(K, M);
+							if(!Cmd || !*Cmd)
+								continue;
+							for(int i = 0; i < 4; i++)
+								if(!str_comp(Cmd, EroTeam::Commands[i]))
+									Slots[i] = CBindSlot(K, M);
+						}
+				}
+				for(int i = 0; i < 4; i++)
+				{
+					auto Box = Line(Messages, 24);
+					CUIRect Key;
+					Box.VSplitRight(88, &Box, &Key);
+					Box.VSplitRight(6, &Box, nullptr);
+					const auto Field = EroThemes::Blend(Back, Highlight, Ui()->MouseHovered(&Box) ? .18f : .09f);
+					Ui()->DoEditBox(&Inputs[i], &Box, 12, IGraphics::CORNER_ALL, {}, &Field);
+					auto Result = GameClient()->m_KeyBinder.DoKeyReader(&Read[i], &Clear[i], &Key, Slots[i], false);
+					auto New = Result.m_Bind;
+					auto Old = Slots[i];
+					if(Result.m_Aborted || New == Old)
+						continue;
+					if(New != EMPTY_BIND_SLOT && Binds.Get(New)[0])
+					{
+						Conflict = Now + 2;
+						continue;
+					}
+					if(Old != EMPTY_BIND_SLOT && !str_comp(Binds.Get(Old), EroTeam::Commands[i]))
+						Binds.Bind(Old.m_Key, "", false, Old.m_ModifierMask);
+					if(New != EMPTY_BIND_SLOT)
+						Binds.Bind(New.m_Key, EroTeam::Commands[i], false, New.m_ModifierMask);
+					Slots[i] = New;
+					Conflict = -1;
+					PanelFeedback(SOUND_CHAT_SERVER);
+				}
+				auto Hint = Line(Messages, 16);
+				Ui()->DoLabel(&Hint, Now < Conflict ? Localize("Key already in use") : Localize("Send by key in numbered teams only"), 10, TEXTALIGN_MC);
+			}
+			else
+			{
+				auto Options = Left;
+				Switch(Options, 0, Localize("Monitoring"), g_Config.m_EroPerfEnabled, 1);
+				Options.HSplitTop(4, nullptr, &Options);
+				const char *Labels[] = {"FPS", Localize("Ping"), Localize("Frame time"), Localize("Average frame time"), "1% low FPS", Localize("Spike count"), Localize("Frame time graph")};
+				for(int i = 0; i < 7; i++)
+					Switch(Options, i + 1, Labels[i], g_Config.m_EroPerfMetrics, 1 << i);
+				Options.HSplitTop(4, nullptr, &Options);
+				auto Hint = Line(Options, 18);
+				Ui()->DoLabel(&Hint, Localize("Stats: 60 s   /   Graph: 6 s"), 10, TEXTALIGN_MC);
+				auto Sample = Line(Right, 140);
+				Sample.Draw(Back, IGraphics::CORNER_ALL, 4);
+				auto PreviewTitle = Line(Sample, 15);
+				Ui()->DoLabel(&PreviewTitle, Localize("HUD preview"), 11, TEXTALIGN_MC);
+				Sample.Margin(5, &Sample);
+				if(!Scroll.RectClipped(Sample))
+				{
+					if(g_Config.m_EroPerfMetrics)
+						EroPerf::Draw(GameClient(), Sample, true);
+					else
+						Ui()->DoLabel(&Sample, Localize("Select a metric"), 11, TEXTALIGN_MC);
+				}
+				auto Controls = Right;
+				CUIRect A, B;
+				Controls.VSplitMid(&A, &B, 14);
+				Slider(A, 0, Localize("Scale"), g_Config.m_EroPerfScale, 70, 160, "%");
+				Slider(B, 1, Localize("HUD opacity"), g_Config.m_EroPerfOpacity, 15, 100, "%");
+				Slider(A, 2, "X", g_Config.m_EroPerfX, 0, 100, "%");
+				Slider(B, 3, "Y", g_Config.m_EroPerfY, 0, 100, "%");
+				Controls.HSplitTop(73, nullptr, &Controls);
+				if(EroBrowserStyle::Disclosure(Ui(), &AdvancedId, Line(Controls, 21), Localize("Advanced settings"), Advanced))
+					Advanced = !Advanced;
+				if(Advanced)
+					Slider(Controls, 4, Localize("Spike threshold"), g_Config.m_EroPerfThreshold, 1, 250, Localize(" ms"));
+			}
+			if(!TeamPanel)
+				EroMemory::Set(5, Advanced);
+			if(TeamPanel && g_Config.m_EroTransitions && Now - Start < .14)
+				Bounds.Draw(Back.WithAlpha(1 - float((Now - Start) / .14)), 0, 0);
+			return Height;
+		};
+		bool ShowingLab = false;
+		if(s_Section == 3)
+		{
+			auto &Bench = EroLab::Bench;
+			auto &Profile = EroLab::Profile;
+			enum { MONITORING, DIAGNOSTICS, OPTIMIZATION, INPUT_PAGE, NETWORK_PAGE };
+			static int Page = 0, Age = 0;
+			static CButtonContainer ProfilerId;
+			bool ShowProfiler = EroMemory::Flag(6);
+			static int64_t Selected = -1;
+			const char *apNames[] = {Localize("Monitoring"), Localize("Diagnostics"), Localize("Optimization"), Localize("Input"), Localize("Network")};
+			const char *apCategoryIcons[] = {apIcons[3], apIcons[10], apIcons[0], apIcons[9], apIcons[5]};
+			static CScrollRegion LabScroll;
+			const auto Style = EroBrowserStyle::ScrollStyle();
+			LabScroll.Begin(&MainView, &Style);
+			CUIRect Stream = MainView;
+			Stream.h = 12000;
+			Stream.w = std::min(Stream.w, 960.f);
+			static bool Jump = false;
+			for(int Section = MONITORING; Section <= NETWORK_PAGE; ++Section)
+			{
+				const char *pStatus = nullptr;
+				if(Section == MONITORING)
+					pStatus = Localize(g_Config.m_EroPerfEnabled ? "Active" : "Inactive");
+				else if(Section == DIAGNOSTICS)
+					pStatus = Profile.m_Active ? Localize("Component profiler · recording") : EroLab::Box.m_Enabled ? "BlackBox" : Localize("Inactive");
+				else if(Section == OPTIMIZATION)
+					pStatus = Bench.m_Active ? Localize("Running") : Bench.m_Done ? Localize("Benchmark") : nullptr;
+				else if(Section == INPUT_PAGE)
+				{
+					const char *apModes[] = {"Classic", "Fast", "Smooth", "Adaptive", "Custom"};
+					pStatus = Localize(apModes[std::clamp(g_Config.m_EroInputMode, 0, 4)]);
+				}
+				else
+					pStatus = Localize(EroAntiPing::g_Profile == EroAntiPing::RESPONSIVE ? "Responsive" : EroAntiPing::g_Profile == EroAntiPing::ADAPTIVE ? "Adaptive" : "Classic");
+				if(Section == DIAGNOSTICS && Jump)
+				{
+					LabScroll.AddRect(CUIRect{Stream.x, Stream.y, Stream.w, 25});
+					LabScroll.ScrollHere(CScrollRegion::SCROLLHERE_TOP);
+					Jump = false;
+				}
+				if(!Category(Stream, Section, apNames[Section], apCategoryIcons[Section], Section == MONITORING, pStatus))
+					continue;
+				if(Section == MONITORING)
+				{
+					Stream.y += DrawHud(Stream, LabScroll, false) + 5;
+					continue;
+				}
+				CUIRect Content = Stream;
+				Content.w = std::min(Content.w, 960.f);
+				Content.h = 4000;
+				CUIRect Body = Content, Other = Content;
+				const bool Split = Content.w >= 600;
+				if(Split)
+					Content.VSplitMid(&Body, &Other, 24);
+				auto NextColumn = [&]() {
+					if(Split)
+						std::swap(Body, Other);
+					else
+						EroBrowserStyle::Divider(Line(Body, 6));
+				};
+				enum EPart { EVENTS, PROFILER, MEASURE, OPTIMIZE, INPUT_SETTINGS, ANTIPING, NET_STATS };
+				auto RenderPart = [&](EPart View) {
+					static CButtonContainer aButtonsByPart[7][55];
+					static float aHover[7][55]{};
+					auto &Buttons = aButtonsByPart[View];
+					auto &Hover = aHover[View];
+					auto Action = [&](CUIRect R, int Id, const char *pTitle, bool Active = false) {
+						const float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / EroExperience::MotionSeconds(g_Config.m_EroTransitions, .15f)) : 1.f;
+						Hover[Id] += std::clamp((Ui()->MouseHovered(&R) ? 1.f : 0.f) - Hover[Id], -Step, Step);
+						const bool IsSwitch = (View == INPUT_SETTINGS && (Id == 40 || (Id >= 33 && Id <= 36) || Id == 27 || Id == 41)) || Id == 43 || (View == EVENTS && (Id == 5 || Id == 6));
+						if(IsSwitch)
+							EroBrowserStyle::SwitchRow(Ui(), R, pTitle, Active, Theme);
+						else
+						{
+							const auto Surface = EroThemes::Blend(Card, Highlight, (Active ? .34f : 0.f) + Hover[Id] * .18f);
+							R.Draw(Surface, IGraphics::CORNER_ALL, 4);
+							auto Old = TextRender()->GetTextColor();
+							TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
+							Ui()->DoLabel(&R, pTitle, 12, TEXTALIGN_MC);
+							TextRender()->TextColor(Old);
+						}
+						if(!Ui()->DoButtonLogic(&Buttons[Id], 0, &R, BUTTONFLAG_LEFT))
+							return false;
+						EroExperience::Feedback(Id < 3 ? EroExperience::TAB : EroExperience::CLICK);
+						return true;
+					};
+					auto SmartHint = [&](int Id, const CUIRect &R, const char *pText) {
+						if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&R))
+							GameClient()->m_Tooltips.DoToolTip(&Buttons[Id], &R, Localize(pText), 270.f);
+					};
+					auto PassiveHint = [&](int Id, const CUIRect &R, const char *pText) {
+						if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&R))
+						{
+							Ui()->SetHotItem(&Buttons[Id]);
+							GameClient()->m_Tooltips.DoToolTip(&Buttons[Id], &R, pText, 270.f);
+						}
+					};
+					auto Expand = [&](int Id, const char *pText) {
+						bool Open = EroMemory::Flag(7 + Id);
+						static CButtonContainer Ids[8];
+						if(EroBrowserStyle::Disclosure(Ui(), &Ids[Id], Line(Body, 21), pText, Open))
+							EroMemory::Set(7 + Id, Open = !Open);
+						return Open;
+					};
+					auto Old = TextRender()->GetTextColor();
+					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+					auto Label = [&](const char *pText) {
+						const float Height = TextRender()->TextBoundingBox(11.f, pText, -1, Body.w).m_H;
+						const auto R = Line(Body, std::max(15.f, Height + 2.f));
+						Ui()->DoLabel(&R, pText, 11, TEXTALIGN_TL, {.m_MaxWidth = R.w});
+					};
+					char aBuf[192];
+					auto TableRow = [&](int Row, const char **ppValues, int N) {
+						auto R = Line(Body, 20);
+						EroBrowserStyle::Divider(R);
+						const float First = View == NET_STATS ? R.w * .20f : View == PROFILER ? R.w * .26f : R.w * .08f;
+						const float Cell = (R.w - First) / (N - 1);
+						for(int i = 0; i < N; ++i)
+						{
+							CUIRect Part;
+							R.VSplitLeft(i ? Cell : First, &Part, &R);
+							Part.VMargin(2, &Part);
+							Ui()->DoLabel(&Part, ppValues[i], Body.w > 550 ? 12.f : 10.f, TEXTALIGN_MC);
+						}
+					};
+					if(View == NET_STATS)
+					{
+						Label("Network Monitor");
+						using EroNetwork::CMonitor;
+						auto &Monitor = EroNetwork::g_Live;
+						const int64_t SampleTime = time_get_nanoseconds().count() / 1000000;
+						const bool Online = Client()->State() == IClient::STATE_ONLINE;
+						const auto CurrentSettings = EroNetwork::Current();
+						const char *apNamesNet[] = {"Classic", "Adaptive", "Responsive"};
+						auto Metric = [](char *pOut, int Value) {
+							if(Value < 0)
+								str_copy(pOut, "—", 16);
+							else
+								str_format(pOut, 16, "%d", Value);
+						};
+						char aValues[6][16];
+						// Limit freshness to the benchmark window without requesting another reply.
+						const bool HasRtt = Online && Monitor.m_RttTime >= 0 && SampleTime >= Monitor.m_RttTime && Monitor.m_Rtt >= 0;
+						const auto AgeMs = HasRtt ? SampleTime - Monitor.m_RttTime : 0;
+						Metric(aValues[0], HasRtt ? Monitor.m_Rtt : -1);
+						Metric(aValues[1], Online && Monitor.m_Change >= 0 && SampleTime >= Monitor.m_Change && SampleTime - Monitor.m_Change < 2500 ? Monitor.m_Jitter : -1);
+						Metric(aValues[2], Online ? EroNetwork::g_CurrentMargin : -1);
+						Metric(aValues[3], Online ? Client()->ReceiveAgeMs() : -1);
+						str_format(aBuf, sizeof(aBuf), Localize("RTT %s · Jitter %s · Prediction Margin %s (ms)"), aValues[0], aValues[1], aValues[2]);
+						auto Metrics = Line(Body, 18);
+						Ui()->DoLabel(&Metrics, aBuf, 12, TEXTALIGN_ML);
+						PassiveHint(46, Metrics, Localize("RTT is round-trip time. Jitter is the last change in server-reported ping. Margin is not input latency."));
+						if(HasRtt)
+						{
+							str_format(aBuf, sizeof(aBuf), Localize(AgeMs > 30000 ? "RTT stale · %d s ago" : "RTT measured %d s ago"), int(AgeMs / 1000));
+							Label(aBuf);
+						}
+						str_format(aBuf, sizeof(aBuf), Localize("Packet age %s ms · 60 s history · — unavailable"), aValues[3]);
+						Label(aBuf);
+						int aPeaks[12];
+						std::fill_n(aPeaks, 12, -1);
+						for(const auto &Sample : Monitor.m_aHistory)
+						{
+							const int64_t Elapsed = SampleTime - Sample.m_Time;
+							if(Sample.m_Time < 0 || Elapsed < 0 || Elapsed >= 60000)
+								continue;
+							const int Bin = 11 - int(Elapsed / 5000);
+							aPeaks[Bin] = std::max(aPeaks[Bin], Sample.m_Age);
+						}
+						auto Graph = Line(Body, 40);
+						PassiveHint(45, Graph, Localize("Peak packet age (ms) · last minute, oldest to newest · 5 s per cell"));
+						const int MaxPeak = std::max(1, *std::max_element(aPeaks, aPeaks + 12));
+						const float BinWidth = Graph.w / 12;
+						EroBrowserStyle::Divider(Graph);
+						for(int Peak : aPeaks)
+						{
+							CUIRect Part;
+							Graph.VSplitLeft(BinWidth, &Part, &Graph);
+							Metric(aValues[0], Peak);
+							if(Peak >= 0)
+							{
+								const float Height = 1 + 24.f * Peak / MaxPeak;
+								CUIRect{Part.x + 2, Part.y + 26 - Height, Part.w - 4, Height}.Draw(Highlight.WithAlpha(.62f), 0, 0);
+							}
+							Part.HSplitTop(26, nullptr, &Part);
+							Ui()->DoLabel(&Part, aValues[0], 10, TEXTALIGN_MC);
+						}
+						Label(Localize(EroNetwork::Advice()));
+						const auto &Diagnostics = EroLab::Box;
+						const auto EventTime = EroLab::Clock() / 1000000;
+						if(Online && Diagnostics.m_Enabled)
+						{
+							const auto *pRecent = Diagnostics.Event(EventTime, Diagnostics.Preferred(EventTime));
+							if(pRecent && EventTime - pRecent->m_Time < Diagnostics.WINDOW)
+							{
+								str_format(aBuf, sizeof(aBuf), "Diagnostics+   /   %s", Localize(Diagnostics.Explain(EventTime)));
+								Label(aBuf);
+							}
+						}
+						if(Action(Line(Body, 23), 47, Localize("Open Diagnostics+")))
+						{
+							EroMemory::Set(DIAGNOSTICS, true);
+							Jump = true;
+						}
+						str_format(aBuf, sizeof(aBuf), Localize("Latency Benchmark · %s (ms)"), Localize(apNamesNet[CurrentSettings.m_Profile]));
+						Label(aBuf);
+						PassiveHint(44, CUIRect{Body.x, Body.y - 20, Body.w, 20}, Localize("Last 30 s run per profile · ms. Keep the server and settings constant."));
+						const char *apColumns[] = {Localize("Profile"), "RTT", Localize("Jitter"), Localize("Avg age"), Localize("Peak age"), Localize("Margin"), "N"};
+						TableRow(-1, apColumns, 7);
+						for(int Id : {0, 2, 1})
+						{
+							const auto &Result = EroNetwork::g_aResults[Id];
+							const int aNumbers[] = {Result.m_Rtt, Result.m_Jitter, Result.m_Age, Result.m_Peak, Result.m_Margin, Result.m_Count};
+							const char *apCells[7] = {Localize(apNamesNet[Id])};
+							for(int J = 0; J < 6; ++J)
+							{
+								Metric(aValues[J], Result.Valid() ? aNumbers[J] : -1);
+								apCells[J + 1] = aValues[J];
+							}
+							TableRow(Id, apCells, 7);
+						}
+						PassiveHint(43, CUIRect{Body.x, Body.y - 100, Body.w, 100}, Localize("N counts samples. Age is time since receipt. Margin is not input latency."));
+						const bool Running = Monitor.m_Status == CMonitor::RUNNING;
+						if(Online)
+						{
+							auto RunRow = Line(Body, 23);
+							if(Running)
+								str_format(aBuf, sizeof(aBuf), Localize("Cancel · %d s left"), std::max(0, 30 - int((SampleTime - Monitor.m_Start) / 1000)));
+							else
+								str_copy(aBuf, Localize("Measure current profile · 30 s"));
+							if(Action(RunRow, 48, aBuf, Running))
+							{
+								if(Running)
+									Monitor.m_Status = CMonitor::IDLE;
+								else
+									Monitor.Start(SampleTime, CurrentSettings);
+							}
+							SmartHint(48, RunRow, "Only replies during the run count. A completed run replaces its profile row.");
+						}
+						if(Monitor.m_Status == CMonitor::SAVED)
+							Label(Localize("Result saved locally."));
+						else if(Monitor.m_Status == CMonitor::INTERRUPTED)
+							Label(Localize("Run interrupted. Previous results kept."));
+						if(Expand(0, Localize("Regional profiles")))
+						{
+							int &Region = EroMemory::Index(EroMemory::REGION, 3);
+							static bool ConfirmRegion = false;
+							const char *apRegion[] = {"Europe", "Russia", "Asia", "Custom"};
+							auto RegionRow = Line(Body, 23);
+							const float RegionWidth = RegionRow.w / 4;
+							for(int I = 0; I < 4; ++I)
+							{
+								CUIRect Part;
+								RegionRow.VSplitLeft(RegionWidth, &Part, &RegionRow);
+								Part.VMargin(1, &Part);
+								if(Action(Part, 49 + I, Localize(apRegion[I]), Region == I))
+								{
+									Region = I;
+									ConfirmRegion = false;
+								}
+							}
+							auto &Slot = EroNetwork::g_aRegions[Region];
+							if(Slot.Valid())
+							{
+								str_format(aBuf, sizeof(aBuf), Localize("%s · Manual %d ms · Auto %s · AntiPing %s · Players %d"),
+									Localize(apNamesNet[Slot.m_Profile]), Slot.m_Manual, Localize(Slot.m_Auto ? "On" : "Off"), Localize(Slot.m_Anti ? "On" : "Off"), Slot.m_Players);
+								Label(aBuf);
+							}
+							else
+								Label(Localize("Empty slot. Select Save to store your current settings."));
+							auto Actions = Line(Body, 23);
+							CUIRect FirstButton;
+							Actions.VSplitMid(&FirstButton, &Actions, 4);
+							const bool Pending = ConfirmRegion && Slot.Valid();
+							if(Action(FirstButton, 53, Localize(Pending ? "Cancel" : "Save")))
+							{
+								if(!Pending)
+									Slot = CurrentSettings;
+								ConfirmRegion = false;
+							}
+							if(Slot.Valid() && Action(Actions, 54, Localize(Pending ? "Confirm" : "Apply"), Pending))
+							{
+								if(Pending)
+								{
+									Console()->ExecuteLine(Slot.m_Profile == 1 ? "ero_antiping 1" : Slot.m_Profile == 2 ? "ero_antiping 2" : "ero_antiping 0", IConsole::CLIENT_ID_UNSPECIFIED);
+									g_Config.m_ClPredictionMargin = Slot.m_Manual;
+									EroAntiPing::g_Margin.Enable(Slot.m_Auto != 0);
+									g_Config.m_ClAntiPing = Slot.m_Anti;
+									g_Config.m_ClAntiPingPlayers = Slot.m_Players;
+								}
+								ConfirmRegion = !Pending;
+							}
+							SmartHint(54, Actions, "Review the slot, then confirm. Regions never switch automatically.");
+						}
+					}
+					else if(View == ANTIPING)
+					{
+						Label("AntiPing");
+						const char *apProfiles[] = {Localize("Classic"), Localize("Responsive"), Localize("Adaptive")};
+						const char *apHints[] = {"Classic restores the existing smoothing settings.",
+							"Responsive: up to 16 units and 40 ms. Large corrections can look sharper.",
+							"Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing."};
+						const char *apCommands[] = {"ero_antiping 0", "ero_antiping 2", "ero_antiping 1"};
+						const int Current = EroAntiPing::g_Profile == EroAntiPing::RESPONSIVE ? 1 : EroAntiPing::g_Profile == EroAntiPing::ADAPTIVE ? 2 : 0;
+						auto Row = Line(Body, 23);
+						static bool Choosing = false;
+						if(Action(Row, 42, apProfiles[Current], Choosing))
+							Choosing = !Choosing;
+						CUIRect Arrow;
+						Row.VSplitRight(22, nullptr, &Arrow);
+						Ui()->DoLabel(&Arrow, Choosing ? "−" : "+", 12, TEXTALIGN_MC);
+						SmartHint(42, Row, apHints[Current]);
+						if(Choosing)
+						{
+							for(int I = 0; I < 3; ++I)
+							{
+								auto Item = Line(Body, 21);
+								if(Action(Item, 47 + I, apProfiles[I], Current == I))
+								{
+									if(Current != I)
+										Console()->ExecuteLine(apCommands[I], IConsole::CLIENT_ID_UNSPECIFIED);
+									Choosing = false;
+								}
+								SmartHint(47 + I, Item, apHints[I]);
+							}
+						}
+						const char *apSummary[] = {"Original smoothing", "Shorter visual corrections", "Smoothing follows network stability"};
+						auto Summary = Line(Body, 18);
+						Ui()->DoLabel(&Summary, Localize(apSummary[Current]), 11, TEXTALIGN_ML);
+						PassiveHint(44, Summary, Localize("Smoothing affects other players and their hooks. Repeated jitter gets more smoothing. Recovery ends within 65 ms. Teleports reset it."));
+						if(!g_Config.m_ClAntiPing || !g_Config.m_ClAntiPingPlayers)
+							Label(Localize("Enable AntiPing and player prediction in DDNet settings."));
+						auto &Margin = EroAntiPing::g_Margin;
+						auto ModeRow = Line(Body, 23);
+						if(Action(ModeRow, 43, Margin.m_Enabled ? Localize("Auto Margin 2.1 · Automatic") : Localize("Auto Margin 2.1 · Manual"), Margin.m_Enabled))
+							Margin.Enable(!Margin.m_Enabled);
+						SmartHint(43, ModeRow, "Automatic adds up to 8 ms. Manual restores the saved value.");
+						if(Margin.m_Enabled)
+							Label(Localize("Extra margin can add latency."));
+						if(!Margin.m_Enabled)
+							Control(Body, Localize("Manual margin"), g_Config.m_ClPredictionMargin, 1, 300, Localize(" ms"));
+						if(Client()->State() == IClient::STATE_ONLINE)
+						{
+							str_format(aBuf, sizeof(aBuf), Localize("Manual: %d ms · Engine target: %d ms"),
+								g_Config.m_ClPredictionMargin, Margin.Value(g_Config.m_ClPredictionMargin, Margin.m_Supported));
+							Label(aBuf);
+							if(!Margin.m_Supported)
+								Label(Localize("This server fixes the margin at 10 ms."));
+						}
+					}
+					else if(View == INPUT_SETTINGS)
+					{
+						Label("Input+");
+						const char *apModes[] = {"Classic", "Fast", "Smooth", "Adaptive", "Custom"};
+						const char *apHelp[] = {
+							"Use the original Fast Input offset.",
+							"Fast Input offset: 20 ms.",
+							"Fast Input offset: 5 ms.",
+							"Adaptive: 8–20 ms using prediction time, packet age and available jitter.",
+							"Set the Fast Input offset from 0 to 150 ms."};
+						auto Row = Line(Body, 23);
+						const float Cell = Row.w / 5;
+						for(int I = 0; I < 5; ++I)
+						{
+							CUIRect Part;
+							Row.VSplitLeft(Cell, &Part, &Row);
+							Part.VMargin(1, &Part);
+							if(Action(Part, 28 + I, Localize(apModes[I]), g_Config.m_EroInputMode == I))
+							{
+								g_Config.m_EroInputMode = I;
+								for(auto &State : EroInput::g_aState)
+									State.m_Adaptive = {};
+							}
+							SmartHint(28 + I, Part, apHelp[I]);
+						}
+						const int Mode = g_Config.m_EroInputMode;
+						const auto &State = EroInput::g_aState[g_Config.m_ClDummy];
+						int *apWindows[] = {&g_Config.m_EroInputHook, &g_Config.m_EroInputJump, &g_Config.m_EroInputAttack, &g_Config.m_EroInputMove};
+						const char *apLabels[] = {"Hook", "Jump", "Attack", "Movement"};
+						auto &Options = EroInput::g_Options;
+						const char *pOff = Localize("Off");
+						const char *pOn = Localize("On");
+						auto Toggle = [&](int Id, const char *pName, int &Value, const char *pHelp) {
+							auto ButtonRow = Line(Body, 23);
+							if(Action(ButtonRow, Id, pName, Value != 0))
+								Value ^= 1;
+							SmartHint(Id, ButtonRow, pHelp);
+						};
+						Toggle(34, "Fast Input", g_Config.m_TcFastInput, "Uses the existing local prediction path. Does not change server timing.");
+						if(Mode == EroInput::CUSTOM)
+							Control(Body, Localize("Prediction Offset"), Options.m_CustomMs, 0, 150, Localize(" ms"));
+						else if(Mode == EroInput::CLASSIC)
+							Control(Body, Localize("Prediction Offset"), g_Config.m_TcFastInputAmount, 1, 100, Localize(" ms"));
+						else if(Mode == EroInput::ADAPTIVE && Client()->State() == IClient::STATE_OFFLINE && g_Config.m_TcFastInput)
+							Label(Localize("Prediction Offset · Adaptive needs a connection"));
+						else
+						{
+							const int Ms = Mode == EroInput::ADAPTIVE ? (g_Config.m_TcFastInput ? State.m_Offset.m_Ms : 0) :
+								EroInput::OffsetMs(Mode, g_Config.m_TcFastInput, 0, 0, 0);
+							str_format(aBuf, sizeof(aBuf), Localize("%s · %d ms"), Localize("Prediction Offset"), Ms);
+							Label(aBuf);
+						}
+						if(Expand(1, Localize("Advanced settings")))
+						{
+							Toggle(35, Localize("Others Prediction"), g_Config.m_TcFastInputOthers, "Extend Fast Input to other players. Requires Fast Input and compatible AntiPing settings.");
+							str_format(aBuf, sizeof(aBuf), Localize("AntiPing players · mode %d · Original Subtick Aiming %s"), GameClient()->AntiPingPlayers(), g_Config.m_ClSubTickAiming ? pOn : pOff);
+							Label(aBuf);
+							Toggle(36, "Subtick Aiming 2.0", Options.m_Subtick, "Use the cursor at the last manual hook or attack press for the next input.");
+						}
+						NextColumn();
+						if(Expand(2, Localize("Snap Tap")))
+						{
+							const char *apSnap[] = {"Classic (off)", "Last Input", "Neutral"};
+							Row = Line(Body, 23);
+							const float WidthPerMode = Row.w / 3;
+							for(int I = 0; I < 3; ++I)
+							{
+								CUIRect Part;
+								Row.VSplitLeft(WidthPerMode, &Part, &Row);
+								Part.VMargin(1, &Part);
+								if(Action(Part, 37 + I, Localize(apSnap[I]), Options.m_Snap == I))
+								{
+									Options.m_Snap = I;
+									for(auto &InputState : EroInput::g_aState)
+										InputState.ClearPending();
+								}
+								SmartHint(37 + I, Part, "Last Input uses the latest held direction. Neutral cancels opposing directions.");
+							}
+							if(Options.m_Snap == EroInput::LAST_INPUT)
+								Control(Body, Localize("Snap Tap delay"), Options.m_Delay, 0, 200, Localize(" ms"));
+						}
+						Toggle(40, Localize("Input Debounce"), Options.m_Debounce, "Filter held-key repeats only. A release always permits a new press.");
+						if(Options.m_Debounce && Expand(3, Localize("Debounce intervals")))
+							for(int I = 0; I < 4; ++I)
+								Control(Body, Localize(apLabels[I]), *apWindows[I], 0, 25, Localize(" ms"));
+						if(Options.m_Debounce || Options.m_Subtick || Options.m_Snap)
+						{
+							str_format(aBuf, sizeof(aBuf), Localize("%s · Accepted %u · Filtered %u"), g_Config.m_ClDummy ? Localize("Dummy") : Localize("Player"), State.m_Accepted, State.m_Filtered);
+							Label(aBuf);
+							if(State.m_AimNs >= 0)
+							{
+								str_format(aBuf, sizeof(aBuf), Localize("Last %s · cursor %.1f / %.1f · %.1f s ago"), Localize(apLabels[State.m_Aim]), State.m_X, State.m_Y, (time_get_nanoseconds().count() - State.m_AimNs) / 1e9);
+								Label(aBuf);
+							}
+						}
+						const int OldClick = EroGores::ClickEnabled;
+						Toggle(41, Localize("Gores 2.2 · left click"), EroGores::ClickEnabled, "Left mouse (+fire): select hammer, strike once, return to gun. No repeats or auto-aim. Main player only. Disabled while copying to Dummy.");
+						if(OldClick != EroGores::ClickEnabled)
+							EroGores::Click = {};
+						Toggle(27, Localize("Gores · mouse wheel"), g_Config.m_EroGoresMode, "Wheel: hammer / gun · 90 ms guard");
+						Toggle(33, Localize("Smart Tooltips"), g_Config.m_EroSmartHints, "Show explanations when hovering over Input+ controls.");
+						if(Client()->State() == IClient::STATE_OFFLINE)
+						{
+							auto &Test = EroInput::g_Tester;
+							Test.m_Visible = true;
+							const auto TesterTime = time_get_nanoseconds().count();
+							const char *apActions[] = {"Hook", "Jump", "Attack", "Left", "Right"};
+							for(int I = 0; I < EroInput::COUNT; ++I)
+								if(Test.m_Keys[I] && !Input()->KeyIsPressed(Test.m_Keys[I]))
+									Test.m_Keys[I] = 0;
+							const int Dir = Test.m_State.Direction(Test.m_Keys[EroInput::LEFT], Test.m_Keys[EroInput::RIGHT], Options, TesterTime);
+							str_format(aBuf, sizeof(aBuf), "%s  /  %s", Localize("Offline Input Tester"), Localize(apModes[Mode]));
+							Label(aBuf);
+							if(Mode == EroInput::ADAPTIVE && g_Config.m_TcFastInput)
+								Label(Localize("Prediction Offset · Adaptive needs a connection"));
+							else
+							{
+								str_format(aBuf, sizeof(aBuf), Localize("%s · %d ms"), Localize("Prediction Offset"),
+									EroInput::OffsetMs(Mode, g_Config.m_TcFastInput, g_Config.m_TcFastInputAmount, 0, Options.m_CustomMs));
+								Label(aBuf);
+							}
+							PassiveHint(46, CUIRect{Body.x, Body.y - 40, Body.w, 40}, Localize("Try direct binds here. Offset changes prediction only."));
+							str_format(aBuf, sizeof(aBuf), "%s %d   %s %d   %s %d   %s %d   %s %d",
+								Localize("Hook"), int(Test.m_Keys[0] != 0), Localize("Jump"), int(Test.m_Keys[1] != 0),
+								Localize("Attack"), int(Test.m_Keys[2] != 0), Localize("Left"), int(Test.m_Keys[3] != 0), Localize("Right"), int(Test.m_Keys[4] != 0));
+							Label(aBuf);
+							str_format(aBuf, sizeof(aBuf), "%s · %s", Localize("Movement"), Localize(Dir < 0 ? "Left" : Dir > 0 ? "Right" : "Neutral"));
+							Label(aBuf);
+							if(Test.m_Last != EroInput::COUNT)
+							{
+								str_format(aBuf, sizeof(aBuf), "%s · %s · #%u", Localize(apActions[Test.m_Last]), Localize(Test.m_Down ? "Pressed" : "Released"), Test.m_State.m_Accepted);
+								Label(aBuf);
+								str_format(aBuf, sizeof(aBuf), Localize("Last UI dispatch: %.2f µs. Excludes device and display latency."), Test.m_DispatchNs / 1000.0);
+								Label(aBuf);
+							}
+						}
+					}
+					else if(View == OPTIMIZE)
+					{
+						Label("Smart Optimizer");
+						using EroLab::TGraphics;
+						static int Choice = EroMemory::Values[EroMemory::OPTIMIZER] ? EroMemory::Index(EroMemory::OPTIMIZER, 4) - 1 : 1;
+						static int Pending = 0;
+						static TGraphics Reviewed, Proposed;
+						const char *apModes[] = {Localize("Competitive"), Localize("Balanced"), Localize("Quality"), Localize("Low-End")};
+						auto Row = Line(Body, 23);
+						const float WidthPerMode = Row.w / 4;
+						CUIRect Btn;
+						for(int i = 0; i < 4; ++i)
+						{
+							Row.VSplitLeft(WidthPerMode, &Btn, &Row);
+							Btn.VMargin(1, &Btn);
+							if(Action(Btn, 11 + i, apModes[i], Choice == i))
+							{
+								Choice = i;
+								EroMemory::Values[EroMemory::OPTIMIZER] = i + 1;
+								Pending = 0;
+							}
+						}
+						auto &Backup = EroLab::Backup;
+						int *apFields[] = {&g_Config.m_GfxRefreshRate, &g_Config.m_GfxBackgroundRender, &g_Config.m_EroHomeDetail, &g_Config.m_EroHomeEffects};
+						const TGraphics Current{*apFields[0], *apFields[1], *apFields[2], *apFields[3]};
+						const bool Offline = Client()->State() == IClient::STATE_OFFLINE && !Bench.m_Active;
+						if(!Offline || Current != Reviewed)
+							Pending = 0;
+						auto Target = Pending == 2 ? Backup.Restore(Current) : EroLab::PROFILES[Choice];
+						if(Pending && Proposed != Target)
+						{
+							Pending = 0;
+							Target = EroLab::PROFILES[Choice];
+						}
+						Label(Pending == 2 ? Localize("Undo preview · manual edits are preserved") : Localize("Current → suggested · preview only"));
+						const char *apFieldsText[] = {Localize("Render limit (FPS)"), Localize("Background rendering"), Localize("Menu detail"), Localize("Menu effects")};
+						const char *apHints[] = {
+							Target[0] ? Localize("Cap GPU work; lower limits can reduce fluidity.") : Localize("0 removes the cap. GPU load may rise."),
+							Target[1] ? Localize("Keep rendering when minimized; uses more power.") : Localize("Pause hidden frames to save power."),
+							Localize("Interactive menus use more animation."),
+							Localize("Lower values draw fewer decorative particles.")};
+						for(int i = 0; i < 4; ++i)
+						{
+							Row = Line(Body, 21);
+							EroBrowserStyle::Divider(Row);
+							PassiveHint(19 + i, Row, apHints[i]);
+							Row.VSplitLeft(Row.w * .45f, &Btn, &Row);
+							Ui()->DoLabel(&Btn, apFieldsText[i], 11, TEXTALIGN_ML);
+							auto Format = [&](char *pOut, int Value) {
+								if(i == 0 && !Value)
+									str_copy(pOut, Localize("No limit"), 64);
+								else if(i == 1)
+									str_copy(pOut, Localize(Value ? "Rendering enabled" : "Rendering disabled"), 64);
+								else if(i == 2)
+									str_copy(pOut, Localize(Value == 0 ? "Minimal" : Value == 1 ? "Static" : "Interactive"), 64);
+								else
+									str_format(pOut, 64, i == 0 ? "%d FPS" : "%d%%", Value);
+							};
+							char aFrom[64], aTo[64];
+							Format(aFrom, Current[i]);
+							Format(aTo, Target[i]);
+							const bool Changed = Current[i] != Target[i];
+							str_format(aBuf, sizeof(aBuf), "%s%s%s", aFrom, Changed ? " → " : "", Changed ? aTo : "");
+							SLabelProperties Props;
+							Props.SetColor(Changed ? Highlight : Theme.m_Text);
+							Ui()->DoLabel(&Row, aBuf, 11, TEXTALIGN_MR, Props);
+						}
+						if(!Offline)
+							Label(Localize("Stop testing and disconnect before applying."));
+						else
+						{
+							Row = Line(Body, 23);
+							Row.VSplitLeft(Row.w * .5f, &Btn, &Row);
+							Btn.VMargin(2, &Btn);
+							if(Pending)
+							{
+								if(Action(Btn, 16, Pending == 2 ? Localize("Confirm undo") : Localize("Confirm changes"), true))
+								{
+									Backup = Pending == 2 ? EroLab::COptimizerBackup{} : EroLab::COptimizerBackup{Choice, Current};
+									for(int i = 0; i < 4; ++i)
+										if(Current[i] != Target[i])
+											*apFields[i] = Target[i];
+									Pending = 0;
+								}
+								if(Action(Row, 17, Localize("Cancel")))
+									Pending = 0;
+							}
+							else
+							{
+								if(Current == Target)
+									Ui()->DoLabel(&Btn, Localize("Already matches"), 11, TEXTALIGN_MC);
+								else if(Action(Btn, 15, Localize("Apply"), true))
+									Pending = 1;
+								if(Backup.Valid() && Action(Row, 18, Localize("Review undo")))
+									Pending = 2;
+								Reviewed = Current;
+								Proposed = Pending == 2 ? Backup.Restore(Current) : Target;
+							}
+							Label(Localize("One backup. Applying replaces the previous undo point."));
+						}
+						if(Bench.m_Done)
+						{
+							const auto &Last = Bench.m_aResults[Bench.m_Done - 1];
+							str_format(aBuf, sizeof(aBuf), Localize("UI 01    %.1f FPS    P99 %.2f ms"), Last.m_Fps, Last.m_P99);
+							Label(aBuf);
+						}
+						auto &Box = EroLab::Box;
+						if(Box.m_Enabled)
+							Label(Localize(Box.Advice(Box.Recent(EroLab::Clock() / 1000000, 30))));
+					}
+					else if(View == EVENTS)
+					{
+						auto &B = EroLab::Box;
+						const auto Stamp = EroLab::Clock() / 1000000;
+						auto Btn = Line(Body, 23);
+						if(Action(Btn, 5, "BlackBox", B.m_Enabled))
+						{
+							B.Reset();
+							Selected = -1;
+							B.m_Enabled = !B.m_Enabled;
+						}
+						SmartHint(5, Btn, "Off by default. Local memory only. Example: bind F8 ero_why_lag");
+						Btn = Line(Body, 23);
+						if(Action(Btn, 6, Localize("Alerts"), B.m_Alerts))
+							B.m_Alerts = !B.m_Alerts;
+						auto Row = Line(Body, 23);
+						if(Action(Row, 7, Localize("Why did I lag?"), true))
+						{
+							Selected = -1;
+							B.Notify(Stamp, B.Explain(Stamp));
+						}
+						if(B.m_Enabled)
+						{
+							char aLivePing[32] = "N/A";
+							if(B.HasPing(Stamp))
+								str_format(aLivePing, sizeof(aLivePing), Localize("%d ms"), B.m_Previous);
+							if(B.m_Current > 0 && Stamp - B.m_LastFrame < 1000)
+							{
+								str_format(aBuf, sizeof(aBuf), Localize("Now · %.0f FPS · %.1f ms/frame · Ping %s"), 1000. / B.m_Current, B.m_Current, aLivePing);
+								Label(aBuf);
+							}
+							SmartHint(7, Row, "Only changed ping values count. Old samples expire.");
+							Label(Localize("30 s analysis · 120 s history · Packet loss unavailable"));
+							if(const auto *pLast = B.Event(Stamp, B.Preferred(Stamp)); !pLast || Stamp - pLast->m_Time >= B.WINDOW)
+								Label(Localize(B.Explain(Stamp)));
+							if(!B.Event(Stamp, Selected))
+								Selected = -1;
+							auto Id = Selected < 0 ? (B.Event(Stamp, B.Preferred(Stamp)) ? B.Preferred(Stamp) : -1) : Selected;
+							if(Id >= 0)
+							{
+								Row = Line(Body, 23);
+								const float Third = Row.w / 3;
+								Row.VSplitLeft(Third, &Btn, &Row);
+								if(Action(Btn, 19, Localize("Older event")))
+								{
+									const auto Older = B.Find(Stamp, Id - 1);
+									if(Older >= 0)
+										Selected = Older;
+								}
+								Row.VSplitLeft(Third, &Btn, &Row);
+								if(Action(Btn, 20, Localize("Latest event"), Selected < 0))
+									Selected = -1;
+								if(Action(Row, 21, Localize("Newer event")))
+									Selected = B.Find(Stamp, Id + 1, 1);
+								if(Selected >= 0)
+									Id = Selected;
+								if(Split)
+									NextColumn();
+								const auto &S = *B.Event(Stamp, Id);
+								char aPing[64] = "N/A", aStability[64] = "N/A";
+								if(S.m_Ping >= 0)
+									str_format(aPing, sizeof(aPing), Localize("%d / %d / %+d ms"), S.m_Ping, S.m_Base, S.m_Ping - S.m_Base);
+								if(S.m_Jitter >= 0 && S.m_Change < 0)
+									str_format(aStability, sizeof(aStability), Localize("N/A / %d ms"), S.m_Jitter);
+								else if(S.m_Jitter >= 0)
+									str_format(aStability, sizeof(aStability), Localize("%d / %d ms"), S.m_Change, S.m_Jitter);
+								using BoxType = EroLab::CBlackBox;
+								auto Kind = [](int Flags) {
+									switch(Flags)
+									{
+									case BoxType::FRAME: return Localize("Local frame");
+									case BoxType::NETWORK: return Localize("Network");
+									case BoxType::FRAME | BoxType::NETWORK: return Localize("Mixed");
+									case BoxType::FOCUS: return Localize("Window focus");
+									case BoxType::CONNECT: return Localize("Connecting");
+									case BoxType::LOAD: return Localize("Map loading");
+									default: return Localize("Uncertain");
+									}
+								};
+								auto Heading = [&](const char *pTitle) {
+									auto TitleBar = Line(Body, 20);
+									EroBrowserStyle::Divider(TitleBar);
+									TitleBar.VMargin(5, &TitleBar);
+									TextRender()->TextColor(Theme.m_Text);
+									Ui()->DoLabel(&TitleBar, pTitle, 12, TEXTALIGN_ML);
+									TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+								};
+								const int Flags = S.m_Flags;
+								const bool Context = Flags == B.FOCUS || Flags == B.CONNECT || Flags == B.LOAD;
+								const bool Strong = Flags == B.FRAME && S.m_Count >= 5 && S.m_Spikes > 1 && S.m_Jitter < 10;
+								const char *pLevel = Context ? Localize("Observed transition") :
+									Strong ? Localize("High confidence") :
+									Flags == B.UNKNOWN || S.m_ReceiveAge >= 0 || S.m_Count < (Flags == 3 ? 10 : 5) ? Localize("Low confidence") : Localize("Medium confidence");
+								str_format(aBuf, sizeof(aBuf), "%s · %s", Selected < 0 ? Localize("Latest event") : Localize("Selected event"), Kind(Flags));
+								Heading(aBuf);
+								Label(pLevel);
+								Heading(Localize("Likely cause"));
+								Label(Localize(Context ? B.Reason(Flags) : B.Diagnosis(S)));
+								if(Context)
+									Label(Localize("Loading or switching windows can pause drawing."));
+								Heading(Localize("What to try"));
+								if(Context)
+									Label(Localize("Check again in play before changing settings."));
+								else
+								{
+									Label(Localize(B.Advice(Flags)));
+									if(S.m_Spikes && g_Config.m_GfxRefreshRate && 1000.f / g_Config.m_GfxRefreshRate >= S.m_Threshold)
+										Label(Localize("Set the threshold above that time to avoid false alerts."));
+									if(Flags & B.NETWORK)
+										Label(Localize("After the run compare ping on nearby servers."));
+								}
+								if(Expand(4, Localize("Technical measurements")))
+								{
+									if(S.m_Drop)
+										Label(Localize("FPS fell across several frames."));
+									if(S.m_ReceiveAge >= 0)
+									{
+										str_format(aBuf, sizeof(aBuf), Localize("Time since last receive · %d ms"), S.m_ReceiveAge);
+										Label(aBuf);
+									}
+									if(S.m_Spikes && S.m_Normal > 0)
+									{
+										str_format(aBuf, sizeof(aBuf), Localize("Frame time · usual %.2f ms · peak %.2f ms"), S.m_Normal, S.m_Peak);
+										Label(aBuf);
+									}
+									str_format(aBuf, sizeof(aBuf), Localize("%s: %.1f s    %s: %.2f ms    %s: %d / %d"), Localize("Age"), (Stamp - S.m_Time) / 1000., Localize("Peak"), S.m_Peak, Localize("Spikes / frames"), S.m_Spikes, S.m_Frames);
+									Label(aBuf);
+									str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Ping / baseline / deviation"), aPing);
+									Label(aBuf);
+									str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Absolute step / smoothed variation"), aStability);
+									Label(aBuf);
+									PassiveHint(46, CUIRect{Body.x, Body.y - 40, Body.w, 40}, Localize("Baseline is your usual ping. Variation tracks changes."));
+								}
+								Row = Line(Body, 23);
+								Row.w = std::min(Row.w, 210.f);
+								if(Action(Row, 22, Localize("Copy technical report")))
+								{
+									char aReport[768], aThreshold[24] = "N/A";
+									if(S.m_Threshold)
+										str_format(aThreshold, sizeof(aThreshold), "%d", S.m_Threshold);
+									str_format(aReport, sizeof(aReport), "BlackBox 120s | %s | normal_ms=%.2f fps_drop=%d receive_age_ms=%d loss=N/A age_ms=%lld peak_ms=%.2f frames=%d spikes=%d threshold_ms=%s ping/base/delta=%s step/variation=%s samples=%d",
+										B.Diagnosis(S), S.m_Normal, int(S.m_Drop), S.m_ReceiveAge, (long long)(Stamp - S.m_Time), S.m_Peak, S.m_Frames, S.m_Spikes, aThreshold, aPing, aStability, S.m_Count);
+									Input()->SetClipboardText(aReport);
+									B.Notify(Stamp, "Technical report copied.");
+								}
+								if(Split)
+									NextColumn();
+								Heading(Localize("120 s history · age / peak / type"));
+								auto Index = Id;
+								for(int i = 0; i < 4 && Index >= 0; ++i)
+								{
+									const auto &Entry = *B.Event(Stamp, Index);
+									auto History = Line(Body, 16);
+									EroBrowserStyle::Divider(History);
+									if(Ui()->DoButtonLogic(&Buttons[23 + i], Index == Id, &History, BUTTONFLAG_LEFT))
+										Selected = Index;
+									CUIRect Time, Peak;
+									History.VSplitLeft(History.w * .25f, &Time, &History);
+									History.VSplitLeft(History.w * .38f, &Peak, &History);
+									SLabelProperties Props;
+									Props.SetColor(Index == Id ? Highlight : Theme.m_Text);
+									str_format(aBuf, sizeof(aBuf), Localize("%.1f s"), (Stamp - Entry.m_Time) / 1000.);
+									Ui()->DoLabel(&Time, aBuf, 11, TEXTALIGN_ML, Props);
+									str_format(aBuf, sizeof(aBuf), Localize("%.1f ms"), Entry.m_Peak);
+									Ui()->DoLabel(&Peak, aBuf, 11, TEXTALIGN_ML, Props);
+									Ui()->DoLabel(&History, Kind(Entry.m_Flags), 11, TEXTALIGN_ML, Props);
+									Index = B.Find(Stamp, Index - 1);
+								}
+							}
+						}
+					}
+					else if(View == MEASURE)
+					{
+						Label(Localize("Benchmark"));
+						auto Row = Line(Body, 23);
+						CUIRect Btn;
+						Row.VSplitLeft(145, &Btn, &Row);
+						if(Client()->State() == IClient::STATE_OFFLINE && !Profile.m_Active)
+						{
+							if(Action(Btn, 9, Localize("Run benchmark"), true))
+								Bench.Start(Graphics()->ScreenWidth(), Graphics()->ScreenHeight(), g_Config.m_EroPerfThreshold);
+						}
+						else
+							{
+							Btn.Draw(Card, IGraphics::CORNER_ALL, 5);
+							Ui()->DoLabel(&Btn, Localize("Run benchmark"), 11, TEXTALIGN_MC);
+							Ui()->DoLabel(&Row, Client()->State() != IClient::STATE_OFFLINE ? Localize("Disconnect first") : Localize("Stop profiler first"), 11, TEXTALIGN_MC);
+						}
+						if(Profile.m_Active || Client()->State() != IClient::STATE_OFFLINE)
+						{ /* Show the block reason only. */ }
+						else if(Bench.m_Aborted)
+							Ui()->DoLabel(&Row, Localize("Test interrupted"), 11, TEXTALIGN_MC);
+						else if(Bench.m_Done)
+						{
+							str_format(aBuf, sizeof(aBuf), Localize("%d × %d   /   > %d ms"), Bench.m_Width, Bench.m_Height, Bench.m_Threshold);
+							Ui()->DoLabel(&Row, aBuf, 11, TEXTALIGN_MC);
+						}
+						const char *apHeader[] = {"#", "FPS", "1% low", "0.1% low", Localize("P95 ms"), Localize("P99 ms"), Localize("Spikes"), Localize("Frames")};
+						TableRow(-1, apHeader, 8);
+						for(int i = 0; i < Bench.m_Done; ++i)
+						{
+							const auto &R = Bench.m_aResults[i];
+							char aCells[8][24];
+							const char *apCells[8];
+							const double aFields[] = {double(i + 1), R.m_Fps, R.m_Low, R.m_Tail, R.m_P95, R.m_P99, double(R.m_Spikes), double(R.m_Count)};
+							for(int j = 0; j < 8; ++j)
+							{
+								str_format(aCells[j], sizeof(aCells[j]), j == 0 || j >= 6 ? "%.0f" : "%.2f", aFields[j]);
+								apCells[j] = aCells[j];
+							}
+							TableRow(i, apCells, 8);
+						}
+						if(Expand(5, Localize("About the test")))
+						{
+							Label(Localize("Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling."));
+							Label(Localize("Keep the window focused. Compare identical settings and resolution."));
+							Label(Localize("Low FPS uses mean duration of the slowest frames. Short samples are noisy."));
+							Label(Localize("UI workload only. VRAM and GPU time unavailable."));
+							Label(Localize("Check UI performance in Benchmark. Game FPS may differ."));
+						}
+						if(Expand(6, Localize("PC specifications")))
+						{
+							static const int Cores = SDL_GetCPUCount();
+							static const int Ram = SDL_GetSystemRAM();
+							char aCpu[24] = "N/A", aRam[24] = "N/A";
+							if(Cores > 0)
+								str_format(aCpu, sizeof(aCpu), "%d", Cores);
+							if(Ram > 0)
+								str_format(aRam, sizeof(aRam), "%.1f GiB", Ram / 1024.);
+							int Major, Minor, Patch;
+							const char *pApi = nullptr;
+							if(!Graphics()->GetDriverVersion(GRAPHICS_DRIVER_AGE_TYPE_DEFAULT, Major, Minor, Patch, pApi, BACKEND_TYPE_AUTO) || !pApi)
+								pApi = "N/A";
+							const char *pGpu = Graphics()->GetRendererString();
+							str_format(aBuf, sizeof(aBuf), "%s: %s    RAM: %s    %s    %d × %d", Localize("CPU threads"), aCpu, aRam, pApi, Graphics()->ScreenWidth(), Graphics()->ScreenHeight());
+							Label(aBuf);
+							str_format(aBuf, sizeof(aBuf), "GPU: %s", pGpu && *pGpu ? pGpu : "N/A");
+							Label(aBuf);
+						}
+					}
+					else
+					{
+						auto Row = Line(Body, 23);
+						CUIRect Btn;
+						Row.VSplitLeft(110, &Btn, &Row);
+						SmartHint(4, Btn, "U / R = Update / Render. Mean time per call and peak of either callback.");
+						if(Action(Btn, 4, Profile.m_Active ? Localize("Stop capture") : Localize("Start capture"), Profile.m_Active))
+						{
+							Profile.Set(!Profile.m_Active);
+							Page = Age = 0;
+						}
+						if(Profile.m_Active)
+							Age = 0;
+						if(Profile.m_Size)
+						{
+							const auto &Snap = Profile.Get(Age);
+							const int Pages = (Profile.m_Count + 6) / 7;
+							const double Seconds = Snap.m_Elapsed / 1e9;
+							auto Arrow = [&](int Id, const char *pLabel) {
+								Row.VSplitLeft(29, &Btn, &Row);
+								Btn.VMargin(2, &Btn);
+								return Action(Btn, Id, pLabel);
+							};
+							if(!Profile.m_Active)
+							{
+								if(Arrow(5, "−"))
+									Age = std::min(Age + 1, Profile.m_Size - 1);
+								if(Arrow(6, "+"))
+									Age = std::max(0, Age - 1);
+							}
+							str_format(aBuf, sizeof(aBuf), "%d / %d    ·    %.1f FPS    ·    %d / %d", Profile.m_Size - Age, Profile.m_Size, Snap.m_Frames / Seconds, Page + 1, Pages);
+							Row.VSplitRight(58, &Btn, &Row);
+							Ui()->DoLabel(&Row, aBuf, 10.5f, TEXTALIGN_MC);
+							Row = Btn;
+							if(Arrow(7, "<"))
+								Page = (Page + Pages - 1) % Pages;
+							if(Arrow(8, ">"))
+								Page = (Page + 1) % Pages;
+							const char *apHeader[] = {Localize("Component"), Localize("U µs"), Localize("R µs"), Localize("Peak µs"), Localize("U/s"), Localize("R/s"), "%"};
+							TableRow(-1, apHeader, 7);
+							PassiveHint(10, CUIRect{Body.x, Body.y - 25, Body.w, 25}, Localize("U/s and R/s are calls per second. Share includes waits."));
+							for(int i = Page * 7; i < std::min(Page * 7 + 7, Profile.m_Count); ++i)
+							{
+								int Id = Snap.m_Order[i];
+								const auto &R = Snap.m_Rows[Id];
+								char aCells[6][24];
+								const char *apCells[7] = {Localize(Profile.m_apNames[Id])};
+								const double aFields[] = {R.m_Update.MeanUs(), R.m_Render.MeanUs(), std::max(R.m_Update.m_Peak, R.m_Render.m_Peak) / 1000., R.m_Update.m_Calls / Seconds, R.m_Render.m_Calls / Seconds, R.Cost() * 100. / Snap.m_Elapsed};
+								for(int j = 0; j < 6; ++j)
+								{
+									str_format(aCells[j], sizeof(aCells[j]), j == 3 || j == 4 ? "%.0f" : "%.2f", aFields[j]);
+									apCells[j + 1] = aCells[j];
+								}
+								TableRow(i, apCells, 7);
+							}
+						}
+						Label(Localize("Stop to review up to eight 1 s windows. Capture adds overhead."));
+					}
+					TextRender()->TextColor(Old);
+				};
+				switch(Section)
+				{
+				case DIAGNOSTICS:
+					RenderPart(EVENTS);
+					if(EroBrowserStyle::Disclosure(Ui(), &ProfilerId, Line(Body), Profile.m_Active ? Localize("Component profiler · recording") : Localize("Component profiler"), ShowProfiler))
+						ShowProfiler = !ShowProfiler;
+					if(ShowProfiler)
+						RenderPart(PROFILER);
+					break;
+				case OPTIMIZATION:
+					RenderPart(MEASURE);
+					NextColumn();
+					RenderPart(OPTIMIZE);
+					break;
+				case INPUT_PAGE:
+					RenderPart(INPUT_SETTINGS);
+					break;
+				case NETWORK_PAGE:
+					RenderPart(ANTIPING);
+					NextColumn();
+					RenderPart(NET_STATS);
+					break;
+				}
+				Content.h = std::max(Body.y, Other.y) - Content.y + 6;
+				if(Split)
+					CUIRect{Content.x + Content.w / 2, Content.y, 1, Content.h}.Draw(ColorRGBA(1, 1, 1, .06f), 0, 0);
+				LabScroll.AddRect(Content);
+				Stream.y += Content.h + 6;
+			}
+			EroMemory::Set(6, ShowProfiler);
+			LabScroll.AddRect(CUIRect{MainView.x, MainView.y, MainView.w, Stream.y - MainView.y});
+			LabScroll.End();
+			ShowingLab = true;
+		}
+		if(ShowingLab)
+		{
+			// Keep the shared restart warning below the page.
+		}
+		else if(s_Section >= 6)
+		{
+			EroExperience::Draw(GameClient(), MainView, s_Section);
+			if(s_Section == 12)
+			{
+				s_Section = 11;
+				g_Config.m_UiToolboxPage = 2;
+				EroFriends::Reveal = true;
+				SetMenuPage(PAGE_INTERNET);
+				if(Client()->State() == IClient::STATE_ONLINE)
+					m_GamePage = PAGE_NETWORK;
+			}
+		}
+		else if(s_Section == 0)
+		{
+			const char *apEroTabs[] = {Localize("Theme"), Localize("Screen"), Localize("Interface")};
+			static CScrollRegion s_ContentScroll;
+			const auto Clip = MainView;
+			const auto StyleParams = EroBrowserStyle::ScrollStyle();
+			s_ContentScroll.Begin(&MainView, &StyleParams);
+			CUIRect Stream = MainView;
+			Stream.h = 8000;
+			for(int s_Subsection = 0; s_Subsection < 3; ++s_Subsection)
+			{
+				if(!Category(Stream, 16 + s_Subsection, apEroTabs[s_Subsection], apIcons[s_Subsection], !s_Subsection))
+					continue;
+				CUIRect Content = Stream;
+				const bool Stack = Content.w < 485;
+				const float GalleryWidth = Stack ? Content.w : Content.w - 10 - std::clamp(Content.w * .28f, 206.f, 265.f);
+				const int Cols = std::clamp(int((GalleryWidth - 14) / 102), 1, 4);
+				const float TileHeight = std::clamp((GalleryWidth - 14) / Cols * .75f, 77.f, 102.f);
+				bool s_Favs = EroMemory::Flag(20);
+				int Visible = 0;
+				if(!s_Subsection)
+					for(int i = 0; i < 23; i++)
+						if((!s_Favs || (g_Config.m_EroStars & (1 << i))) && EroThemes::Get(i).m_pName)
+							Visible++;
+				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
+				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
+																		     (Stack ? 398 : 214);
+				s_ContentScroll.AddRect(Content);
+				Stream.y += Content.h + 8;
+				CUIRect Style = Content, Appearance{};
+				if(!s_Subsection)
+				{
+					if(Stack)
+					{
+						Content.HSplitTop(GalleryHeight, &Style, &Appearance);
+						Appearance.HSplitTop(10, nullptr, &Appearance);
+					}
+					else
+					{
+						Content.VSplitLeft(GalleryWidth, &Style, &Appearance);
+						Appearance.VSplitLeft(10, nullptr, &Appearance);
+						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 340);
+						Appearance.h = 340;
+					}
+					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+				}
+				CUIRect Left = Content, Right;
+				if(s_Subsection != 0)
+				{
+					Left.w = std::min(Left.w, 760.f);
+					if(Stack)
+						Left.HSplitTop(s_Subsection == 1 ? 250 : 185, &Left, &Right);
+					else
+						Left.VSplitMid(&Left, &Right, 10);
+					if(Stack)
+						Right.HSplitTop(10, nullptr, &Right);
+				}
+				if(s_Subsection == 1)
+				{
+					int &Id = g_Config.m_TcWindowFormat;
+					const char *Labels[] = {Localize("Custom"), "4:3", "3:4", "16:9", "21:9", "32:9", Localize("Native")};
+					static CButtonContainer Ids[7];
+					Left.h = Id ? 146 : 234;
+					auto R = Group(Left, Localize("Game image stretch"));
+					Choices(R, Ids, Labels, 7, Id, 3);
+					if(!Id)
+					{
+						Control(R, Localize("Ratio width"), g_Config.m_TcWindowCustomWidth, 640, 7680);
+						Control(R, Localize("Ratio height"), g_Config.m_TcWindowCustomHeight, 480, 4320);
+					}
+					Right.h = 210;
+					R = Group(Right, Labels[Id]);
+					float Native = Graphics()->ScreenAspect();
+					float Ratios[] = {float(g_Config.m_TcWindowCustomWidth) / g_Config.m_TcWindowCustomHeight, 4.f / 3, 3.f / 4, 16.f / 9, 21.f / 9, 32.f / 9, Native};
+					float Ratio = Ratios[Id];
+					auto Frame = Line(R, 127);
+					auto Fit = [](CUIRect Area, float Aspect) {float W=std::min(Area.w,Area.h*Aspect);return CUIRect{Area.Center().x-W/2,Area.Center().y-W/Aspect/2,W,W/Aspect}; };
+					auto Outer = Fit(Frame, Native);
+					Outer.Draw(Live.m_Text.WithAlpha(.55f), 0, 0);
+					Outer.Margin(1, &Outer);
+					Outer.Draw(Back, 0, 0);
+					auto Inside = Fit(Outer, Ratio);
+					Inside.Draw(Highlight, 0, 0);
+					Inside.Margin(1, &Inside);
+					Inside.Draw(Panel, 0, 0);
+					for(int i = 1; i < 6; i++)
+					{
+						CUIRect{Inside.x + i * Inside.w / 6, Inside.y, .6f, Inside.h}.Draw(Live.m_Text.WithAlpha(.12f), 0, 0);
+						CUIRect{Inside.x, Inside.y + i * Inside.h / 6, Inside.w, .6f}.Draw(Live.m_Text.WithAlpha(.12f), 0, 0);
+					}
+					char Caption[96];
+					str_format(Caption, sizeof(Caption), "%s  ×%.2f", Localize("Horizontal scale"), Native / Ratio);
+					auto L = Line(R);
+					Ui()->DoLabel(&L, Caption, 12, TEXTALIGN_MC);
+				}
+				if(s_Subsection == 0)
+				{
+					using namespace EroThemes;
+
+					static int s_Edit = -1;
+					static unsigned s_Colors[4], s_Initial[4];
+					static ColorRGBA s_Original[4];
+					static CLineInputBuffered<49, 12> s_Name;
+					static CButtonContainer s_B[12], s_Stars[23], s_Choices[23], s_Reset[5];
+					static float s_Hover[23] = {};
+					int Id = g_Config.m_TcMenuTheme;
+					auto Target = Current();
+					auto Mini = [&](CUIRect R, Palette P, float Radius, float Alpha) {
+						R.Draw(P.m_Back, IGraphics::CORNER_ALL, Radius);
+						R.Margin(3, &R);
+						Graphics()->TextureClear();
+						Graphics()->QuadsBegin();
+						auto Block = [&](float X, float Y, float W, float H, ColorRGBA Color) {
+							Graphics()->SetColor(Color);
+							IGraphics::CQuadItem Quad(R.x + R.w * X, R.y + R.h * Y, R.w * W, R.h * H);
+							Graphics()->QuadsDrawTL(&Quad, 1);
+						};
+						const auto Muted = Blend(P.m_Panel, P.m_Text, .23f);
+						Block(0, 0, .25f, 1, P.m_Panel.WithAlpha(Alpha));
+						Block(.30f, .24f, .70f, .76f, P.m_Panel.WithAlpha(Alpha));
+						Block(.03f, .07f, .19f, .13f, P.m_Accent);
+						for(int J = 0; J < 4; J++)
+							Block(.04f, .29f + J * .18f, .16f, .065f, Muted);
+						Block(.31f, .03f, .18f, .13f, P.m_Accent);
+						Block(.53f, .03f, .18f, .13f, Muted);
+						Block(.35f, .47f, .60f, .04f, Muted);
+						Block(.35f, .47f, .33f, .04f, P.m_Accent);
+						Block(.66f, .425f, .04f, .13f, P.m_Text);
+						Block(.35f, .72f, .09f, .18f, P.m_Accent);
+						Block(.84f, .72f, .11f, .18f, Muted);
+						Graphics()->QuadsEnd();
+					};
+					Style.Draw(Panel, IGraphics::CORNER_ALL, 8);
+					Style.Margin(7, &Style);
+					CUIRect Row;
+					Style.HSplitTop(25, &Row, &Style);
+					Row.VSplitMid(&Button, &Row, 4);
+					if(Tab(&s_B[0], Button, Localize("All"), !s_Favs))
+						s_Favs = false;
+					if(Tab(&s_B[1], Row, Localize("Favorites"), s_Favs))
+						s_Favs = true;
+					Style.HSplitTop(5, nullptr, &Style);
+					const float W = Style.w / Cols;
+					int N = 0;
+					for(int i = 0; i < 23; i++)
+					{
+						auto P = i == Id ? Target : Get(i);
+						bool Star = g_Config.m_EroStars & (1 << i);
+						if(!P.m_pName || (s_Favs && !Star))
+							continue;
+						if(N++ % Cols == 0)
+							Style.HSplitTop(TileHeight, &Row, &Style);
+						Row.VSplitLeft(W, &Button, &Row);
+						Button.Margin(2, &Button);
+						if(s_ContentScroll.RectClipped(Button))
+							continue;
+						bool Hot = Ui()->MouseHovered(&Button);
+						float &H = s_Hover[i];
+						H = g_Config.m_EroTransitions ? std::clamp(H + (Hot ? 1 : -1) * Dt / (g_Config.m_EroTransitions == 1 ? .12f : .15f), 0.f, 1.f) : float(Hot);
+						Button.Draw(i == Id ? P.m_Accent : Blend(Card, P.m_Text, .07f + H * .22f), IGraphics::CORNER_ALL, 6);
+						CUIRect Inner, Label, Icon;
+						Button.Margin(i == Id ? 1.7f : 1, &Inner);
+						Inner.Draw(Card, IGraphics::CORNER_ALL, 5);
+						Inner.Margin(4, &Inner);
+						Inner.HSplitTop(18, &Label, &Inner);
+						Label.VSplitRight(18, &Label, &Icon);
+						Mini(Inner, P, 3, 1);
+						TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+						TextRender()->TextColor(Star ? Highlight : Live.m_Text.WithAlpha(.46f));
+						Ui()->DoLabel(&Icon, FontIcon::STAR, 11, TEXTALIGN_MC);
+						TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+						TextRender()->TextColor(Readable(Live.m_Text, Card));
+						Ui()->DoLabel(&Label, P.m_pName, 11, TEXTALIGN_ML);
+						if(Ui()->DoButtonLogic(&s_Stars[i], 0, &Icon, BUTTONFLAG_LEFT))
+							g_Config.m_EroStars ^= 1 << i;
+						if(!Ui()->MouseHovered(&Icon) && Ui()->DoButtonLogic(&s_Choices[i], 0, &Button, BUTTONFLAG_LEFT))
+						{
+							Select(i);
+							s_Edit = -1;
+						}
+					}
+					if(!N)
+					{
+						Style.HSplitTop(40, &Row, nullptr);
+						Ui()->DoLabel(&Row, Localize("No favorites yet"), 11, TEXTALIGN_MC);
+					}
+					Style = Appearance;
+					Style.Draw(Panel, IGraphics::CORNER_ALL, 8);
+					Style.Margin(10, &Style);
+					Style.HSplitTop(24, &Row, &Style);
+					if(s_Edit >= 0)
+						Ui()->DoEditBox(&s_Name, &Row, 12, IGraphics::CORNER_ALL, {}, &Card);
+					else
+						Ui()->DoLabel(&Row, Target.m_pName, 16, TEXTALIGN_ML);
+					Style.HSplitTop(5, nullptr, &Style);
+					Style.HSplitTop(63, &Row, &Style);
+					auto Draft = [&](int i) { return s_Colors[i] == s_Initial[i] ? s_Original[i] : color_cast<ColorRGBA>(ColorHSLA(s_Colors[i])); };
+					Palette Preview = Target;
+					if(s_Edit >= 0)
+						Preview = {s_Name.GetString(), Draft(0), Draft(1), Draft(2), Draft(3)};
+					Mini(Row, Preview, g_Config.m_EroPanelRadius * .65f, g_Config.m_EroPanelOpacity * .01f);
+					Style.HSplitTop(7, nullptr, &Style);
+					if(s_Edit >= 0)
+					{
+						const char *apLabels[] = {Localize("Background"), Localize("Panels"), Localize("Accent hue"), Localize("Text")};
+						ColorRGBA aDefaults[] = {Target.m_Back, Target.m_Panel, Target.m_Accent, Target.m_Text};
+						for(int i = 0; i < 4; i++)
+							DoLine_ColorPicker(&s_Reset[i], 22, 11, 4, &Style, apLabels[i], &s_Colors[i], aDefaults[i], false, nullptr, false);
+						Style.HSplitTop(26, &Row, &Style);
+						Row.VSplitMid(&Button, &Row, 5);
+						if(Tab(&s_B[2], Button, Localize("Cancel"), false))
+							s_Edit = -1;
+						else if(s_Name.GetString()[0] && Tab(&s_B[3], Row, Localize("Save"), true))
+						{
+							str_format(Slot(s_Edit), sizeof(g_Config.m_EroPalette0), "%06x%06x%06x%06x:%s", Draft(0).Pack(false), Draft(1).Pack(false), Draft(2).Pack(false), Draft(3).Pack(false), s_Name.GetString());
+							Select(s_Edit);
+							s_Edit = -1;
+							s_Favs = false;
+						}
+					}
+					else
+					{
+						DoLine_ColorPicker(&s_Reset[4], 22, 11, 4, &Style, Localize("Accent hue"), &g_Config.m_UiColor, Id < 7 ? ColorRGBA(.48f, .62f, .87f, .89f) : Get(Id).m_Accent.WithAlpha(.89f), false, nullptr, true);
+						Control(Style, Localize("Panel opacity"), g_Config.m_EroPanelOpacity, 25, 100, "%");
+						Control(Style, Localize("Corner radius"), g_Config.m_EroPanelRadius, 0, 18, " px");
+						Style.HSplitTop(25, &Row, &Style);
+						if(Tab(&s_B[4], Row, Localize("Random theme"), false))
+						{
+							int aIds[23], Count = 0;
+							for(int i = 0; i < 23; i++)
+								if(i != Id && Get(i).m_pName)
+									aIds[Count++] = i;
+							Select(aIds[std::rand() % Count]);
+						}
+						Style.HSplitTop(5, nullptr, &Style);
+						Style.HSplitTop(25, &Row, &Style);
+						int Free = 15;
+						while(Free < 23 && Get(Free).m_pName)
+							Free++;
+						auto Edit = [&](int SlotId) {
+							s_Edit = SlotId;
+							s_Name.Set(SlotId == Id ? Target.m_pName : Localize("My theme"));
+							int n = 0;
+							for(auto C : {Target.m_Back, Target.m_Panel, Target.m_Accent, Target.m_Text})
+							{
+								s_Original[n] = C;
+								s_Initial[n] = s_Colors[n] = color_cast<ColorHSLA>(C).Pack(false);
+								++n;
+							}
+						};
+						if(Free < 23)
+						{
+							if(Tab(&s_B[5], Row, Localize("Create copy"), true))
+								Edit(Free);
+						}
+						else
+							Ui()->DoLabel(&Row, Localize("Theme limit reached"), 11, TEXTALIGN_MC);
+						if(Id >= 15)
+						{
+							Style.HSplitTop(5, nullptr, &Style);
+							Style.HSplitTop(25, &Row, &Style);
+							Row.VSplitMid(&Button, &Row, 5);
+							if(Tab(&s_B[6], Button, Localize("Edit"), false))
+								Edit(Id);
+							if(Tab(&s_B[7], Row, Localize("Delete"), false))
+							{
+								*Slot(Id) = 0;
+								g_Config.m_EroStars &= ~(1 << Id);
+								Select(0);
+							}
+						}
+					}
+				}
+				TextRender()->TextColor(TextRender()->DefaultTextColor());
+				if(s_Subsection == 2)
+				{
+					Left.h = 185;
+					auto R = Group(Left, Localize("Layout"));
+					Control(R, Localize("Panel width"), g_Config.m_EroHomeWidth, 300, 540);
+					Control(R, Localize("Position"), g_Config.m_EroHomePosition, 0, 100, "%");
+					static CButtonContainer Reset, Detail[3], Animation[3];
+					auto L = Line(R);
+					L.w = std::min(185.f, L.w);
+					if(Tab(&Reset, L, Localize("Reset menu layout"), false))
+					{
+						g_Config.m_EroHomeWidth = 380;
+						g_Config.m_EroHomePosition = 50;
+					}
+					if(Client()->State() == IClient::STATE_OFFLINE)
+					{
+						static CButtonContainer s_Studio, s_Tutorial;
+						CUIRect Studio, Tutorial;
+						Line(R, 21).VSplitMid(&Studio, &Tutorial, 4);
+						if(Tab(&s_Studio, Studio, "Ero Studio", false))
+						{
+							EroStudioOpen(GameClient());
+							SetMenuPage(PAGE_ERO_MARKET);
+						}
+						if(Tab(&s_Tutorial, Tutorial, Localize("Tutorial"), false))
+							JoinTutorial();
+					}
+					const char *D[] = {Localize("Minimal"), Localize("Static"), Localize("Interactive")};
+					const char *A[] = {Localize("Off"), Localize("Balanced"), Localize("Enhanced")};
+					for(int i = 0; i < 2; i++)
+					{
+						auto Box = Line(Right, 98);
+						R = Group(Box, i ? Localize("Interface animations") : Localize("Home detail"));
+						Choices(R, i ? Animation : Detail, i ? A : D, 3, i ? g_Config.m_EroTransitions : g_Config.m_EroHomeDetail, 3);
+						L = Line(R, 16);
+						Ui()->DoLabel(&L, i ? Localize("Transitions in settings") : Localize("Scene and cursor response"), 10, TEXTALIGN_ML);
+					}
+				}
+				EroMemory::Set(20, s_Favs);
+			}
+			s_ContentScroll.AddRect(CUIRect{MainView.x, MainView.y, MainView.w, Stream.y - MainView.y});
+			s_ContentScroll.End();
+		}
+		else if(s_Section == 1)
+		{
+			static CScrollRegion Scroll;
+			static CButtonContainer FilterIds[4], Tiles[26], Stars[26], Modes[7], Cycle[4], PreviewId, Collapse, Fit[3], ImportId, DeleteId, ResetId;
+			int &Filter = EroMemory::Index(EroMemory::BACKGROUNDS, 2);
+			static bool Failed = false;
+			static CLineInputBuffered<1024> Path;
+			if(EroBg::ImportResult)
+			{
+				Failed = EroBg::ImportResult < 0;
+				EroBg::ImportResult = 0;
+				if(!Failed)
+				{
+					Path.Set("");
+					Filter = 2;
+					Scroll.Reset();
+				}
+			}
+			const char *Filters[] = {Localize("Built-in"), Localize("Favorites"), Localize("My backgrounds")};
+			int Count = 0, Free = -1, Ids[19];
+			for(int I = 0; I < 19; I++)
+			{
+				if(!EroBg::Available(I))
+				{
+					if(EroBg::PhotoSlot(I) && Free < 0)
+						Free = I - 15;
+					continue;
+				}
+				if((Filter == 0 && I >= 4) || (Filter == 1 && !(g_Config.m_EroBgFavorites & (1 << I))) || (Filter == 2 && I != 5 && !EroBg::PhotoSlot(I)))
+					continue;
+				Ids[Count++] = I;
+			}
+			CUIRect HeaderRow = Line(MainView), Import;
+			HeaderRow.VSplitRight(120, &HeaderRow, &Import);
+			HeaderRow.VSplitRight(8, &HeaderRow, nullptr);
+			if(Free >= 0)
+			{
+				if(Tab(&ImportId, Import, Localize("Import PNG"), true))
+				{
+					if(Client()->State() != IClient::STATE_OFFLINE && !Path.GetString()[0])
+					{
+						Filter = 2;
+						Scroll.Reset();
+					}
+					else
+					{
+						str_copy(EroBg::PendingPath, Path.GetString());
+						EroBg::PendingSlot = Free;
+						EroBg::Pending = EroBg::ETask::IMPORT;
+					}
+				}
+			}
+			else
+				Ui()->DoLabel(&Import, "4 / 4 PNG", 12, TEXTALIGN_MC);
+			CUIRect FilterBar = HeaderRow;
+			FilterBar.w = std::min(450.f, FilterBar.w);
+			int Before = Filter;
+			Choices(FilterBar, FilterIds, Filters, 3, Filter, 3);
+			if(Filter != Before)
+			{
+				Path.Set("");
+				Scroll.Reset();
+				Failed = false;
+			}
+			MainView.HSplitTop(8, nullptr, &MainView);
+			if(Filter == 2 || Failed)
+			{
+				auto Box = Line(MainView, 21);
+				Path.SetEmptyText(Localize("PNG path or use Import PNG"));
+				Ui()->DoEditBox(&Path, &Box, 11, IGraphics::CORNER_ALL, {}, &Card);
+				if(Failed)
+				{
+					auto Error = Line(MainView, 16);
+					Ui()->DoLabel(&Error, Localize("Invalid PNG or size above 12 MiB / 4 MP"), 11, TEXTALIGN_ML);
+				}
+			}
+			bool ResetAfterDraw = false;
+			bool Folded = EroMemory::Flag(21);
+			CUIRect Left = MainView, Right{};
+			auto Params = EroBrowserStyle::ScrollStyle();
+			Params.m_ScrollUnit = 48;
+			EroMemory::CScope::Select(Filter == 0 ? 17 : 53 + Filter);
+			Scroll.Begin(&Left, &Params);
+			const float Width = std::min(Left.w, 840.f);
+			Left.w = Width;
+			const int Columns = std::clamp(int(Width / 125), 1, 4);
+			const float Height = std::min(140.f, (Width / Columns - 14) * .5625f + 33);
+			const float GalleryH = Count ? ((Count + Columns - 1) / Columns) * Height : 30;
+			int Current = EroBg::Available(g_Config.m_EroHomeScene) ? g_Config.m_EroHomeScene : 0;
+			const bool Custom = EroBg::PhotoSlot(Current);
+			const bool Split = Custom && Width >= 565;
+			const bool WideEffects = !Split && Width >= 540;
+			const float SettingsH = WideEffects ? (Folded ? 134.f : 282.f) : (Folded ? 168.f : 366.f);
+			Left.h = GalleryH + 12 + SettingsH + (Custom && !Split ? 370 : 0) + (Split && Folded ? 200 : 0);
+			Scroll.AddRect(Left);
+			Left.HSplitTop(GalleryH, &Left, &Right);
+			Right.HSplitTop(12, nullptr, &Right);
+			CUIRect Row;
+			for(int n = 0; n < Count; n++)
+			{
+				int I = Ids[n];
+
+				if(n % Columns == 0)
+					Left.HSplitTop(Height, &Row, &Left);
+				Row.VSplitLeft(Width / Columns, &Button, &Row);
+				Button.Margin(3, &Button);
+				if(Scroll.RectClipped(Button))
+					continue;
+				bool Active = Current == I;
+				bool Hover = Ui()->MouseHovered(&Button);
+				Button.Draw(Active ? Highlight : Hover ? EroThemes::Blend(Card, Highlight, .24f) :
+									 Card,
+					IGraphics::CORNER_ALL, 6);
+				CUIRect Inner, Image, Label;
+				Button.Margin(Active ? 2.f : 1.f, &Inner);
+				Inner.Draw(Panel.WithAlpha(1), IGraphics::CORNER_ALL, 5);
+				Inner.Margin(3, &Inner);
+				Inner.HSplitBottom(19, &Image, &Label);
+				if(!Scroll.RectClipped(Image))
+				{
+					EroBg::Draw(GameClient(), Image, I, !(Active && EroBg::PhotoSlot(I)), true);
+				}
+				if(Active)
+				{
+					CUIRect Badge{Image.x + Image.w - 16, Image.y + 2, 14, 14};
+					Badge.Draw(Back.WithAlpha(.78f), IGraphics::CORNER_ALL, 4);
+					TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+					Ui()->DoLabel(&Badge, Active ? "\uF00C" : "\uF04B", 9, TEXTALIGN_MC);
+					TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+				}
+				CUIRect Star{Image.x + 2, Image.y + 2, 18, 18};
+				Star.Draw(Back.WithAlpha(.81f), IGraphics::CORNER_ALL, 5);
+				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+				TextRender()->TextColor((g_Config.m_EroBgFavorites & (1 << I)) ? ColorRGBA(1, .79f, .25f) : ColorRGBA(1, 1, 1, .48f));
+				Ui()->DoLabel(&Star, FontIcon::STAR, 11, TEXTALIGN_MC);
+				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+				TextRender()->TextColor(TextRender()->DefaultTextColor());
+				if(Ui()->DoButtonLogic(&Stars[I], 0, &Star, BUTTONFLAG_LEFT))
+					g_Config.m_EroBgFavorites ^= 1 << I;
+				Ui()->DoLabel(&Label, EroBg::Name(I), 11, TEXTALIGN_MC);
+				if(!Ui()->MouseHovered(&Star) && Ui()->DoButtonLogic(&Tiles[I], 0, &Button, BUTTONFLAG_LEFT) && !Active)
+				{
+					EroBg::Select(I);
+					if(EroBg::PhotoSlot(I))
+					{
+						Filter = 2;
+						ResetAfterDraw = true;
+					}
+
+				}
+			}
+			if(!Count)
+			{
+				auto Empty = Line(Left);
+				Ui()->DoLabel(&Empty, Filter == 1 ? Localize("No favorites yet") : Localize("Import PNG"), 12, TEXTALIGN_MC);
+			}
+			Current = EroBg::Available(g_Config.m_EroHomeScene) ? g_Config.m_EroHomeScene : 0;
+			CUIRect Settings;
+			if(Split)
+				Right.VSplitMid(&Settings, &Right, 10);
+			else
+				Right.HSplitTop(SettingsH, &Settings, &Right);
+			CUIRect Rotation;
+			if(WideEffects)
+				Settings.VSplitRight(Settings.w * .39f, &Settings, &Rotation);
+			auto Side = Group(Settings, Current == 4 ? Localize("Menu scenery") : EroBg::Name(Current));
+			static CButtonContainer s_Solid, s_SolidStar;
+			static int s_Previous = 0;
+			CUIRect Solid{Side.x + Side.w * .47f, Side.y - 25, Side.w * .53f, 20};
+			CUIRect Favorite;
+			Solid.VSplitRight(22, &Solid, &Favorite);
+			if(Tab(&s_Solid, Solid, Localize("Solid color"), Current == 4))
+			{
+				if(Current != 4)
+					s_Previous = Current;
+				EroBg::Select(Current == 4 ? (EroBg::Available(s_Previous) ? s_Previous : 0) : 4);
+			}
+			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			TextRender()->TextColor((g_Config.m_EroBgFavorites & (1 << 4)) ? Highlight : Live.m_Text.WithAlpha(.5f));
+			Ui()->DoLabel(&Favorite, FontIcon::STAR, 11, TEXTALIGN_MC);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			TextRender()->TextColor(OldInk);
+			if(Ui()->DoButtonLogic(&s_SolidStar, 0, &Favorite, BUTTONFLAG_LEFT))
+				g_Config.m_EroBgFavorites ^= 1 << 4;
+			Row = Line(Side);
+			Row.VSplitMid(&Button, &Row, 4);
+			if(Tab(&PreviewId, Button, Localize("Preview"), false))
+				EroBg::Fullscreen = true;
+			if(EroBrowserStyle::Disclosure(Ui(), &Collapse, Row, Localize("Effects"), !Folded))
+				EroMemory::Set(21, Folded = !Folded);
+			if(!Folded)
+			{
+				const char *Effects[] = {Localize("No effect"), Localize("Petals"), Localize("Snow"), Localize("Rain"), Localize("Fireflies"), Localize("Stars"), Localize("Leaves")};
+				for(int i = 0; i < 7; i++)
+				{
+					if(i % 3 == 0)
+						Row = Line(Side, 19);
+					Row.VSplitLeft(Side.w / 3, &Button, &Row);
+					Button.VMargin(1, &Button);
+					if(Tab(&Modes[i], Button, Effects[i], g_Config.m_EroBgEffect == i))
+						g_Config.m_EroBgEffect = i;
+				}
+				Control(Side, Localize("Home effects intensity"), g_Config.m_EroHomeEffects, 0, 100, "%");
+				Control(Side, Localize("Speed"), g_Config.m_EroBgSpeed, 10, 200, "%");
+				Control(Side, Localize("Effect opacity"), g_Config.m_EroBgAlpha, 0, 100, "%");
+				if(!g_Config.m_EroTransitions)
+				{
+					auto Info = Line(Side, 14);
+					Ui()->DoLabel(&Info, Localize("Interface animations disabled"), 10, TEXTALIGN_MC);
+				}
+			}
+			if(WideEffects)
+			{
+				Rotation.VSplitLeft(9, nullptr, &Rotation);
+				Side = Group(Rotation, Localize("Rotate favorites"));
+			}
+			else
+			{
+				auto Caption = Line(Side, 15);
+				Ui()->DoLabel(&Caption, Localize("Rotate favorites"), 11, TEXTALIGN_ML);
+			}
+			const char *Intervals[] = {Localize("Rotation off"), Localize("On startup"), Localize("15 min"), Localize("30 min")};
+			Choices(Side, Cycle, Intervals, 4, g_Config.m_EroBgCycle, 2);
+			if(Custom && EroBg::PhotoSlot(Current) && g_Config.m_EroHomeScene == Current)
+			{
+				Side = Group(Line(Right, 362), Localize("Image"));
+				const char *FitNames[] = {Localize("Fill"), Localize("Fit"), Localize("Stretch")};
+				int Old[] = {g_Config.m_EroBgFit, g_Config.m_EroBgLight, g_Config.m_EroBgShade, g_Config.m_EroBgOpacity, g_Config.m_EroBgZoom, g_Config.m_EroBgX, g_Config.m_EroBgY};
+				Choices(Side, Fit, FitNames, 3, g_Config.m_EroBgFit, 3);
+				Control(Side, Localize("Brightness"), g_Config.m_EroBgLight, 10, 150, "%");
+				Control(Side, Localize("Darkening"), g_Config.m_EroBgShade, 0, 100, "%");
+				Control(Side, Localize("Opacity"), g_Config.m_EroBgOpacity, 0, 100, "%");
+				Control(Side, Localize("Zoom"), g_Config.m_EroBgZoom, 50, 200, "%");
+				Control(Side, "X", g_Config.m_EroBgX, 0, 100, "%");
+				Control(Side, "Y", g_Config.m_EroBgY, 0, 100, "%");
+				Row = Line(Side);
+				Row.VSplitMid(&Button, &Row, 5);
+				if(Tab(&ResetId, Button, Localize("Reset"), false))
+				{
+					g_Config.m_EroBgFit = g_Config.m_EroBgShade = 0;
+					g_Config.m_EroBgLight = g_Config.m_EroBgOpacity = g_Config.m_EroBgZoom = 100;
+					g_Config.m_EroBgX = g_Config.m_EroBgY = 50;
+				}
+				if(Old[0] != g_Config.m_EroBgFit || Old[1] != g_Config.m_EroBgLight || Old[2] != g_Config.m_EroBgShade || Old[3] != g_Config.m_EroBgOpacity || Old[4] != g_Config.m_EroBgZoom || Old[5] != g_Config.m_EroBgX || Old[6] != g_Config.m_EroBgY)
+					EroBg::Save();
+				if(Tab(&DeleteId, Row, Localize("Delete"), false))
+				{
+					EroBg::PendingSlot = Current;
+					EroBg::Pending = EroBg::ETask::REMOVE;
+					ResetAfterDraw = true;
+				}
+			}
+			Scroll.End();
+			if(ResetAfterDraw)
+			{
+				Scroll.Reset();
+			}
+		}
+		else if(s_Section == 5)
+		{
+			using namespace EroSession;
+			const auto &History = *SavedRuns;
+			static CScrollRegion Scroll;
+			static CButtonContainer Buttons[16];
+			static float Hover[16]{};
+			static int Selected = -1;
+			int &Page = EroMemory::Index(EroMemory::SESSION_PAGE, 10000);
+			bool List = EroMemory::Flag(23);
+			static bool Confirm = false;
+			static double LastOpen = -1, Start = 0;
+			if(Now - LastOpen > .28)
+			{
+				Start = Now;
+				Confirm = false;
+			}
+			LastOpen = Now;
+			auto Action = [&](int Id, CUIRect R, const char *Label, bool Active = false) {
+				float Target = Ui()->MouseHovered(&R) ? 1.f : 0.f;
+				float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
+				Hover[Id] += std::clamp(Target - Hover[Id], -Step, Step);
+				if(Ui()->ActiveItem() == &Buttons[Id])
+					R.Margin(1, &R);
+				R.Draw(EroThemes::Blend(Card, Highlight, (Active ? .24f : .025f) + .14f * Hover[Id]), IGraphics::CORNER_ALL, 5);
+				if(Label)
+					Ui()->DoLabel(&R, Label, 11, TEXTALIGN_MC);
+				if(!Ui()->DoButtonLogic(&Buttons[Id], 0, &R, BUTTONFLAG_LEFT))
+					return false;
+				SessionSound(SOUND_CHAT_CLIENT);
+				Start = Now;
+				return true;
+			};
+			auto Duration = [](char *Out, int Size, int64_t Ms) {
+				int64_t S = Ms / 1000;
+				str_format(Out, Size, "%02d:%02d:%02d", int(S / 3600), int(S / 60 % 60), int(S % 60));
+			};
+			CUIRect Bounds = MainView;
+			const auto SessionStyle = EroBrowserStyle::ScrollStyle();
+			Scroll.Begin(&MainView, &SessionStyle);
+			CUIRect Body = MainView;
+			Body.w = std::min(Body.w, 810.f);
+			bool Small = Body.w < 475;
+			const float RegularHeight = Small ? 445 : 375;
+			Body.h = 2400;
+			static CButtonContainer Options[NUM_OPTIONS], Earlier, Later;
+			static int Offset = 0;
+			const char *apOptions[] = {"Run Review", "Finish summary", "Quick Return", "Session Recovery", "Map Vote Preview"};
+			const char *apHelp[] = {
+				"Local timer and observed freezes only. Missing data is marked with a dash.",
+				"Show a six-second summary after a server-confirmed finish.",
+				"Offer a manual return after connection loss. Position depends on the server.",
+				"Save an absolute checkpoint every 15 seconds. Offline time is excluded.",
+				"Show local visits and recorded results for recognized map votes."};
+			CUIRect OptionRow;
+			const int Columns = Small ? 1 : 2;
+			for(int I = 0; I < NUM_OPTIONS; ++I)
+			{
+				if(I % Columns == 0)
+					OptionRow = Line(Body, 21);
+				CUIRect Cell;
+				OptionRow.VSplitLeft(Body.w / Columns, &Cell, &OptionRow);
+				Cell.VMargin(4, &Cell);
+				EroBrowserStyle::SwitchRow(Ui(), Cell, Localize(apOptions[I]), Enabled[I], Theme);
+				if(Ui()->DoButtonLogic(&Options[I], 0, &Cell, BUTTONFLAG_LEFT))
+				{
+					Enabled[I] = !Enabled[I];
+					if(I == REVIEW && !Enabled[I])
+					{
+						Interrupt(false);
+						Tracker = {};
+						SummaryUntil = 0;
+					}
+					if(I == QUICK_RETURN && !Enabled[I])
+						Offer = false;
+					if(I == RECOVERY)
+						NextSave = EroSession::Now() + (Enabled[I] ? 15000 : 60000);
+					Save(Storage());
+				}
+				if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&Cell))
+					GameClient()->m_Tooltips.DoToolTip(&Options[I], &Cell, Localize(apHelp[I]), 265.f);
+			}
+			if(Restored)
+			{
+				auto Status = Line(Body, 17);
+				Ui()->DoLabel(&Status, Localize("Session restored from the last checkpoint."), 11, TEXTALIGN_ML);
+			}
+			if(Enabled[REVIEW])
+			{
+				const bool LiveAttempt = Tracker.Active();
+				const int TotalRuns = Reviews.m_Count + int(LiveAttempt);
+				auto HeaderRow = Line(Body, 21);
+				CUIRect Prev, Next;
+				HeaderRow.VSplitRight(28, &HeaderRow, &Next);
+				HeaderRow.VSplitRight(30, &HeaderRow, &Prev);
+				if(Offset > 0 && Tab(&Earlier, Prev, "‹", false))
+					--Offset;
+				if(Offset + 1 < TotalRuns && Tab(&Later, Next, "›", false))
+					++Offset;
+				Offset = std::clamp(Offset, 0, std::max(0, TotalRuns - 1));
+				if(!TotalRuns)
+					Ui()->DoLabel(&HeaderRow, Localize("Waiting for a race timer or finish."), 11, TEXTALIGN_ML);
+				else
+				{
+					const int Index = Offset - int(LiveAttempt);
+					const auto &A = Index < 0 ? Tracker.m_Run : Reviews.m_aRuns[Index];
+					char aLine[320], aElapsed[32] = "—", aFinish[32] = "—", aFrozen[64] = "—", aRestart[16] = "—";
+					if(A.m_Elapsed >= 0)
+						str_format(aElapsed, sizeof(aElapsed), Localize("%.2f s"), A.m_Elapsed / 1000.);
+					if(A.m_Finish)
+						str_format(aFinish, sizeof(aFinish), Localize("%.3f s"), A.m_Finish / 1000.);
+					if(A.m_Freezes >= 0)
+						str_format(aFrozen, sizeof(aFrozen), Localize("%d · %.2f s"), A.m_Freezes, A.m_FrozenMs / 1000.);
+					if(A.m_Restarts >= 0)
+						str_format(aRestart, sizeof(aRestart), "%d", A.m_Restarts);
+					str_format(aLine, sizeof(aLine), "%d/%d   %s · %s", Offset + 1, TotalRuns, A.m_aMap, Localize(Index < 0 ? "Active" : A.m_Finish ? "Finished" : "Interrupted"));
+					Ui()->DoLabel(&HeaderRow, aLine, 12, TEXTALIGN_ML);
+					auto Detail = [&](const char *pText) {
+						auto R = Line(Body, 16);
+						Ui()->DoLabel(&R, pText, 11, TEXTALIGN_ML);
+					};
+					str_format(aLine, sizeof(aLine), Localize("Attempt %s · Finish %s"), aElapsed, aFinish);
+					Detail(aLine);
+					str_format(aLine, sizeof(aLine), Localize("Freezes %s · Restarts %s"), aFrozen, aRestart);
+					Detail(aLine);
+					for(int I = Index + 1; I < Reviews.m_Count; ++I)
+					{
+						const auto &Previous = Reviews.m_aRuns[I];
+						if(str_comp(A.m_aMap, Previous.m_aMap) || (A.m_Finish && !Previous.m_Finish) || (!A.m_Finish && Previous.m_Elapsed < 0))
+							continue;
+						const int Delta = A.m_Finish ? A.m_Finish - Previous.m_Finish : A.m_Elapsed - Previous.m_Elapsed;
+						str_format(aLine, sizeof(aLine), Localize(A.m_Finish ? "Previous finish · %+.3f s" : "Previous attempt · %+.3f s"), Delta / 1000.);
+						Detail(aLine);
+						break;
+					}
+				}
+			}
+			Body.h = RegularHeight;
+			Scroll.AddRect(Body);
+			if(Recovered || Limited || EroSession::Error)
+			{
+				CUIRect Warning;
+				Body.HSplitTop(23, &Warning, &Body);
+				Ui()->DoLabel(&Warning, EroSession::Error ? Localize("History file error") : Limited ? Localize("History size limit reached. Older sessions may be omitted.") : Localize("Damaged history archived as .bad. Recording resumed."), 11, TEXTALIGN_ML);
+			}
+			const auto &Run = Selected < 0 ? Current : *History[Selected];
+			char Values[4][48]{}, Extra[4][80]{};
+			auto Total = Run.Duration();
+			Duration(Values[0], 48, Total);
+			str_format(Values[1], 48, "%d", int(Run.m_Totals.size()));
+			if(Run.m_Samples)
+				str_format(Values[2], 48, "%.0f ms", double(Run.m_Sum) / Run.m_Samples);
+			else
+				str_copy(Values[2], "—");
+			str_format(Values[3], 48, "%d", Run.m_Connections);
+			str_copy(Extra[0], Selected < 0 ? Localize("This session") : Run.m_Date);
+			const auto Wins = Run.m_Wins;
+			str_format(Extra[1], 80, Localize("Finishes: %lld"), (long long)Wins);
+			if(Run.m_Samples)
+				str_format(Extra[2], 80, Localize("Peak: %d ms"), Run.m_Max);
+			else
+				str_copy(Extra[2], Localize("No samples"));
+			str_format(Extra[3], 80, Localize("Reconnects: %d"), Run.m_Returns);
+			const char *Labels[] = {Localize("Online time"), Localize("Unique maps"), Localize("Average ping"), Localize("Connections")};
+			int Cols = Small ? 2 : 4;
+			float W = (Body.w + 6) / Cols;
+			CUIRect Row;
+			for(int i = 0; i < 4; i++)
+			{
+				if(i % Cols == 0)
+					Row = Line(Body, 65);
+				CUIRect Box{Row.x + W * (i % Cols), Row.y, W - 6, Row.h};
+				static char Previous[4][48]{};
+				static double Changed[4]{};
+				if(i && str_comp(Previous[i], Values[i]))
+				{
+					str_copy(Previous[i], Values[i]);
+					Changed[i] = Now;
+				}
+				float Pulse = g_Config.m_EroTransitions && i ? std::clamp(1.f - float((Now - Changed[i]) / .16), 0.f, 1.f) : 0.f;
+				Box.Draw(EroThemes::Blend(Panel, Highlight, .12f * Pulse), IGraphics::CORNER_ALL, 7);
+				Box.VMargin(9, &Box);
+				Box.HMargin(3, &Box);
+				CUIRect L;
+				Box.HSplitTop(16, &L, &Box);
+				Ui()->DoLabel(&L, Labels[i], 11, TEXTALIGN_ML);
+				Box.HSplitTop(26, &L, &Box);
+				auto Old = TextRender()->GetTextColor();
+				TextRender()->TextColor(EroThemes::Readable(Highlight, Panel));
+				Ui()->DoLabel(&L, Values[i], 18, TEXTALIGN_ML);
+				TextRender()->TextColor(Old);
+				Ui()->DoLabel(&Box, Extra[i], 10, TEXTALIGN_ML);
+			}
+			auto Bar = Line(Body, 26);
+			CUIRect Btn;
+			Bar.VSplitLeft(Bar.w * .31f, &Btn, &Bar);
+			if(Action(0, Btn, Localize("This session"), !List && Selected < 0))
+			{
+				Selected = -1;
+				List = false;
+				Page = 0;
+				Confirm = false;
+			}
+			Bar.VSplitLeft(5, nullptr, &Bar);
+			Bar.VSplitLeft(Bar.w * .49f, &Btn, &Bar);
+			if(Action(1, Btn, Localize("Last 20 sessions"), List))
+			{
+				List = true;
+				Page = 0;
+				Confirm = false;
+			}
+			Bar.VSplitLeft(5, nullptr, &Bar);
+			if(Action(2, Bar, Sounds ? Localize("Sound on") : Localize("Sound off"), Sounds))
+			{
+				Sounds = !Sounds;
+				Save(Storage());
+				if(Sounds)
+					SessionSound(SOUND_CHAT_SERVER);
+			}
+			bool Aggregate = EroMemory::Flag(24);
+			auto Area = Line(Body, 206);
+			auto Table = Group(Area, List ? Localize("Select a session") : Localize("Map history"));
+			if(!List)
+			{
+				CUIRect Mode{Area.x + Area.w - 95, Area.y + 5, 85, 23};
+				if(Action(13, Mode, Aggregate ? Localize("By map") : Localize("By visit"), Aggregate))
+				{
+					Aggregate = !Aggregate;
+					Page = 0;
+				}
+			}
+			const auto &Visits = Aggregate ? Run.m_Totals : Run.m_Maps;
+			int Count = List ? int(History.size()) : int(Visits.size());
+			int Pages = std::max(1, (Count + 4) / 5);
+			Page = std::min(Page, Pages - 1);
+
+			if(!Count)
+				Ui()->DoLabel(&Table, List ? Localize("No previous sessions") : Localize("Join a server to start"), 12, TEXTALIGN_MC);
+			for(int i = 0; i < 5 && Page * 5 + i < Count; i++)
+			{
+				int Id = Page * 5 + i;
+				auto Item = Line(Table, 27);
+				char Clock[40], Detail[64];
+				const char *Name;
+				if(List)
+				{
+					const auto &Past = *History[Id];
+					Name = Past.m_Date;
+					Duration(Clock, sizeof(Clock), Past.Duration());
+					str_format(Detail, sizeof(Detail), Localize("Visits: %d"), int(Past.m_Maps.size()));
+					if(Action(i + 3, Item, nullptr, Selected == Id))
+					{
+						Selected = Id;
+						List = false;
+						Page = 0;
+						Confirm = false;
+						break;
+					}
+				}
+				else
+				{
+					const auto &Visit = Visits[Count - 1 - Id];
+					Name = Visit.m_Name;
+					Duration(Clock, sizeof(Clock), Visit.m_Ms);
+					str_format(Detail, sizeof(Detail), Localize("Finishes: %lld"), (long long)Visit.m_Finishes);
+					float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
+					Hover[i + 3] += std::clamp((Ui()->MouseHovered(&Item) ? 1.f : 0.f) - Hover[i + 3], -Step, Step);
+					Item.Draw(EroThemes::Blend(Card, Highlight, .12f * Hover[i + 3]), IGraphics::CORNER_ALL, 5);
+					if(Total && Visit.m_Ms)
+						CUIRect{Item.x + 5, Item.y + 24, float((Item.w - 10) * double(Visit.m_Ms) / Total), 2}.Draw(Highlight, 0, 0);
+				}
+				Item.VMargin(8, &Item);
+				CUIRect Time, Stats;
+				Item.VSplitRight(73, &Item, &Time);
+				Item.VSplitRight(std::min(110.f, Item.w * .44f), &Item, &Stats);
+				Ui()->DoLabel(&Item, Name, 11, TEXTALIGN_ML);
+				Ui()->DoLabel(&Stats, Detail, 10, TEXTALIGN_MC);
+				Ui()->DoLabel(&Time, Clock, 11, TEXTALIGN_MR);
+			}
+			auto Footer = Line(Body, 25);
+			CUIRect Clear;
+			Footer.VSplitRight(std::min(178.f, Footer.w * .49f), &Footer, &Clear);
+			if(History.size() || Reviews.m_Count)
+			{
+				if(!Confirm)
+				{
+					if(Action(8, Clear, Localize("Clear past sessions")))
+						Confirm = true;
+				}
+				else
+				{
+					CUIRect Cancel;
+					Clear.VSplitMid(&Clear, &Cancel, 4);
+					if(Action(9, Clear, Localize("Delete")))
+					{
+						SavedRuns = std::make_shared<CRuns>();
+						Reviews = {};
+						SummaryUntil = 0;
+						Selected = -1;
+						List = false;
+						Page = 0;
+						Confirm = false;
+						Save(Storage());
+						SessionSound(SOUND_CHAT_HIGHLIGHT);
+					}
+					if(Action(10, Cancel, Localize("Cancel")))
+						Confirm = false;
+				}
+			}
+			if(Pages > 1)
+			{
+				Footer.VSplitLeft(26, &Btn, &Footer);
+				if(Action(11, Btn, "<"))
+					Page = std::max(0, Page - 1);
+				Footer.VSplitLeft(std::min(72.f, Footer.w - 26), &Btn, &Footer);
+				char Buf[32];
+				str_format(Buf, sizeof(Buf), "%d / %d", Page + 1, Pages);
+				Ui()->DoLabel(&Btn, Buf, 11, TEXTALIGN_MC);
+				Footer.VSplitLeft(26, &Btn, nullptr);
+				if(Action(12, Btn, ">"))
+					Page = std::min(Pages - 1, Page + 1);
+			}
+
+			if(g_Config.m_EroTransitions && Now - Start < .14)
+				Bounds.Draw(Back.WithAlpha(.55f * (1 - float((Now - Start) / .14))), 0, 0);
+			Scroll.End();
+			EroMemory::Set(23, List);
+			EroMemory::Set(24, Aggregate);
+		}
+		else if(s_Section == 4)
+		{
+			static CScrollRegion Scroll;
+			const auto Style = EroBrowserStyle::ScrollStyle();
+			Scroll.Begin(&MainView, &Style);
+			DrawHud(MainView, Scroll, true);
+			Scroll.End();
+		}
+		else
+		{
+			static CButtonContainer s_Mode, s_Reset, s_Aspect, s_aAnchors[4];
+			int &s_PreviewFormat = EroMemory::Index(EroMemory::CHAT_FORMAT, 5);
+			static int s_Drag = 0;
+			static vec2 s_MouseStart;
+			static CUIRect s_StartBox;
+			const char *apFormats[] = {Localize("Current"), "4:3", "5:4", "16:9", "21:9", "32:9"};
+			const float aAspects[] = {Graphics()->ScreenAspect(), 4.f / 3, 5.f / 4, 16.f / 9, 21.f / 9, 32.f / 9};
+
+			CUIRect Settings, PreviewPane, Row;
+			MainView.VSplitLeft(std::min(240.f, MainView.w * .43f), &Settings, &PreviewPane);
+			PreviewPane.VSplitLeft(12, nullptr, &PreviewPane);
+			Settings.Draw(Panel, IGraphics::CORNER_ALL, 8);
+			PreviewPane.Draw(Card, IGraphics::CORNER_ALL, 8);
+			Settings.Margin(10, &Settings);
+			PreviewPane.Margin(10, &PreviewPane);
+			auto CompactButton = [&](CButtonContainer *pId, const char *pText, bool Selected, CUIRect R) {
+				const bool Hover = Ui()->MouseHovered(&R);
+				R.Draw(Selected ? Highlight.WithAlpha(.30f) : Hover ? Highlight.WithAlpha(.16f) : Card, IGraphics::CORNER_ALL, 5);
+				Ui()->DoLabel(&R, pText, 12, TEXTALIGN_MC);
+				return Ui()->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
+			};
+			static CScrollRegion s_Scroll;
+			const auto Style = EroBrowserStyle::ScrollStyle();
+			s_Scroll.Begin(&Settings, &Style);
+			CUIRect Content = Settings;
+			auto NextRow = [&](float Height) {
+				CUIRect R{Content.x, Content.y, Content.w, Height};
+				Content.y += Height + 4;
+				s_Scroll.AddRect(R);
+				return R;
+			};
+			Row = NextRow(25);
+			CUIRect Classic, Modern;
+			Row.VSplitMid(&Classic, &Modern, 4);
+			static CButtonContainer s_Classic;
+			if(CompactButton(&s_Classic, Localize("Classic"), !g_Config.m_EroChat, Classic))
+				g_Config.m_EroChat = 0;
+			if(CompactButton(&s_Mode, "Ero Chat+", g_Config.m_EroChat, Modern))
+				g_Config.m_EroChat = 1;
+			auto &Translator = GameClient()->m_Translate;
+			static CButtonContainer s_TranslationPanel, s_Consent, s_Incoming, s_Outgoing;
+			bool s_TranslationOpen = EroMemory::Flag(22);
+			auto TranslationButton = [&](CButtonContainer &ButtonId, const char *pTitle, bool Active, const char *pHint) {
+				const auto ButtonRow = NextRow(25);
+				if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&ButtonRow))
+					GameClient()->m_Tooltips.DoToolTip(&ButtonId, &ButtonRow, Localize(pHint), 265.f);
+				return CompactButton(&ButtonId, Localize(pTitle), Active, ButtonRow);
+			};
+			if(TranslationButton(s_TranslationPanel, Translator.Enabled() ? "Chat translation · On" : "Chat translation · Off",
+				   s_TranslationOpen, "Open language and privacy settings for Classic and Ero Chat+."))
+				EroMemory::Set(22, s_TranslationOpen = !s_TranslationOpen);
+			if(s_TranslationOpen)
+			{
+				auto Note = [&](const char *pText) {
+					const float Height = TextRender()->TextBoundingBox(11.f, pText, -1, Content.w).m_H;
+					const auto TextRow = NextRow(Height + 3.f);
+					Ui()->DoLabel(&TextRow, pText, 11.f, TEXTALIGN_TL, {.m_MaxWidth = TextRow.w});
+				};
+				Note(Localize("Trusted LibreTranslate URL · no keys"));
+				static CLineInput s_Endpoint(g_Config.m_TcTranslateEndpoint, sizeof(g_Config.m_TcTranslateEndpoint));
+				s_Endpoint.SetEmptyText("http://127.0.0.1:5000/translate");
+				Row = NextRow(24);
+				if(Ui()->DoEditBox(&s_Endpoint, &Row, 11.f))
+					Translator.Disable();
+				if(!Translator.Enabled())
+				{
+					Note(Localize("The server operator sees your IP and the text sent for translation. Use a trusted server and keep secrets out of chat."));
+					Note(Localize("Public messages and your drafts, including team drafts, may be sent. Incoming team and private messages are excluded."));
+					if(ValidTranslationEndpoint(g_Config.m_TcTranslateEndpoint))
+					{
+						Note(g_Config.m_TcTranslateEndpoint);
+						if(TranslationButton(s_Consent, "Allow for this session", false, "Start in manual mode. Automatic translation and draft previews are separate options."))
+							Translator.Enable();
+					}
+					else
+						Note(Localize("Enter a full HTTPS URL ending in /translate. HTTP is allowed on 127.0.0.1."));
+				}
+				else
+				{
+					if(TranslationButton(s_Consent, "Disable translation", true, "Withdraw consent and cancel pending translations."))
+						Translator.Disable();
+					const auto &Languages = g_vTranslateLanguages;
+					static std::vector<const char *> s_vLanguageNames;
+					s_vLanguageNames.clear();
+					for(const auto &Language : Languages)
+						s_vLanguageNames.push_back(Localize(Language.m_pName));
+					static CUi::SDropDownState s_aTargets[2];
+					static CScrollRegion s_aTargetScroll[2];
+					auto SelectTarget = [&](int Idx, const char *pTitle, auto &aCode) {
+						Note(pTitle);
+						auto &DropDown = s_aTargets[Idx];
+						DropDown.m_SelectionPopupContext.m_pScrollRegion = &s_aTargetScroll[Idx];
+						Row = NextRow(23);
+						const int Current = TranslateLanguageIndex(Languages, aCode);
+						const int Choice = Ui()->DoDropDown(&Row, Current, s_vLanguageNames.data(), (int)s_vLanguageNames.size(), DropDown);
+						if(Choice != Current && Choice >= 0 && Choice < (int)Languages.size())
+							str_copy(aCode, Languages[Choice].m_pCode);
+					};
+					SelectTarget(0, Localize("Incoming language"), g_Config.m_TcTranslateTarget);
+					if(TranslationButton(s_Incoming, g_Config.m_TcTranslateAuto ? "Incoming · Automatic" : "Incoming · Manual",
+						   g_Config.m_TcTranslateAuto, "Automatic mode sends each eligible public message to the translation server."))
+						g_Config.m_TcTranslateAuto ^= 1;
+					Note(Localize("Ctrl+T in chat translates the latest public message. The original stays below it."));
+					SelectTarget(1, Localize("Outgoing language"), g_Config.m_TcTranslateOutgoingTarget);
+					if(TranslationButton(s_Outgoing, g_Config.m_TcTranslateOutgoing ? "Draft translation · On" : "Draft translation · Off",
+						   g_Config.m_TcTranslateOutgoing, "Enter sends the draft to the translation server for review before posting."))
+						g_Config.m_TcTranslateOutgoing ^= 1;
+					if(g_Config.m_TcTranslateOutgoing)
+						Note(Localize("Enter previews a translation. Ctrl+Enter posts it. Esc returns to the draft."));
+				}
+			}
+			auto Slider = [&](int *pValue, const char *pLabel, int Min, int Max) {
+				Row = NextRow(36);
+				Ui()->DoScrollbarOption(pValue, pValue, &Row, pLabel, Min, Max, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_MULTILINE);
+			};
+			Slider(&g_Config.m_EroChatFont, Localize("Chat text size"), 8, 24);
+			Slider(&g_Config.m_EroChatWidth, Localize("Width"), 120, 1200);
+			Slider(&g_Config.m_EroChatHeight, Localize("Height"), 90, 570);
+			// Edit the alpha of the existing message background color.
+			ColorHSLA Background(g_Config.m_ClChatBackgroundColor, true);
+			int Opacity = round_to_int(Background.a * 100);
+			Row = NextRow(36);
+			static int s_OpacityId;
+			if(Ui()->DoScrollbarOption(&s_OpacityId, &Opacity, &Row, Localize("Message opacity (shared with Classic)"), 0, 100, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_MULTILINE))
+			{
+				Background.a = Opacity / 100.f;
+				g_Config.m_ClChatBackgroundColor = Background.Pack(true);
+			}
+			const char *apAnchors[] = {Localize("Top left"), Localize("Top right"), Localize("Bottom left"), Localize("Bottom right")};
+			Row = NextRow(54);
+			for(int I = 0; I < 4; ++I)
+			{
+				CUIRect Anchor{Row.x + (I % 2) * (Row.w + 4) / 2, Row.y + (I / 2) * 29, (Row.w - 4) / 2, 25};
+				if(CompactButton(&s_aAnchors[I], apAnchors[I], g_Config.m_EroChatAnchor == I, Anchor))
+					g_Config.m_EroChatAnchor = I;
+			}
+			Slider(&g_Config.m_EroChatX, Localize("Horizontal offset"), 0, 4096);
+			Slider(&g_Config.m_EroChatY, Localize("Vertical offset"), 0, 600);
+			Row = NextRow(24);
+			Row.w = std::min(Row.w, 125.f);
+			if(CompactButton(&s_Reset, Localize("Default"), false, Row))
+			{
+				g_Config.m_EroChatAnchor = 2;
+				g_Config.m_EroChatX = 0;
+				g_Config.m_EroChatY = 28;
+				g_Config.m_EroChatWidth = 340;
+				g_Config.m_EroChatHeight = 180;
+				g_Config.m_EroChatFont = 12;
+			}
+			s_Scroll.End();
+			PreviewPane.HSplitTop(24, &Row, &PreviewPane);
+			CUIRect Format;
+			Row.VSplitRight(std::min(90.f, Row.w * .4f), &Row, &Format);
+			Ui()->DoLabel(&Row, Localize("Preview"), 14, TEXTALIGN_ML);
+			if(CompactButton(&s_Aspect, apFormats[s_PreviewFormat], false, Format))
+				s_PreviewFormat = (s_PreviewFormat + 1) % std::size(apFormats);
+			PreviewPane.HSplitTop(10, nullptr, &PreviewPane);
+			CUIRect Messages;
+			const float MessageHeight = std::min(190.f, PreviewPane.h * .57f);
+			PreviewPane.HSplitTop(MessageHeight, &Messages, &MainView);
+			Messages.Draw(Back, IGraphics::CORNER_ALL, 5);
+			Messages.Margin(9, &Messages);
+			Messages.h = std::min(Messages.h, float(g_Config.m_EroChatHeight));
+			Ui()->ClipEnable(&Messages);
+			const float TextSize = g_Config.m_EroChatFont;
+			const char *apMessages[] = {"Sakura: Ready?", "You: Let's go!", "KoG: Checkpoint reached.", "Ero: Have a good run!"};
+			const ColorRGBA aColors[] = {Highlight, Sakura::INK, Sakura::GREEN, Highlight};
+			CUIRect Sample = Messages;
+			Sample.w = std::min(Sample.w, float(g_Config.m_EroChatWidth));
+			for(int I = 0; I < 4; ++I)
+			{
+				CTextCursor Cursor;
+				Cursor.SetPosition(vec2(Sample.x + 5, Sample.y + 3));
+				Cursor.m_FontSize = TextSize;
+				Cursor.m_LineWidth = std::max(20.f, Sample.w - 10);
+				Cursor.m_Flags = 0;
+				TextRender()->TextEx(&Cursor, apMessages[I]);
+				const float H = Cursor.Height() + 6;
+				CUIRect{Sample.x, Sample.y, Sample.w, H}.Draw(color_cast<ColorRGBA>(Background), IGraphics::CORNER_ALL, 3);
+				Cursor.SetPosition(vec2(Sample.x + 5, Sample.y + 3));
+				Cursor.m_Flags = TEXTFLAG_RENDER;
+				TextRender()->TextColor(aColors[I]);
+				TextRender()->TextEx(&Cursor, apMessages[I]);
+				Sample.y += H + 4;
+			}
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			Ui()->ClipDisable();
+			MainView.HSplitTop(10, nullptr, &MainView);
+			const float Aspect = aAspects[s_PreviewFormat];
+			const float PreviewHeight = std::min(MainView.h, MainView.w / Aspect);
+			const float Scale = PreviewHeight / 600.f;
+			if(Scale > 0)
+			{
+				const CUIRect Preview = {MainView.Center().x - PreviewHeight * Aspect / 2, MainView.y, PreviewHeight * Aspect, PreviewHeight};
+				const CUIRect Safe = EroChat::SafeArea({0, 0, Aspect * 600, 600});
+				auto Transform = [&](CUIRect R) { return CUIRect{Preview.x + R.x * Scale, Preview.y + R.y * Scale, R.w * Scale, R.h * Scale}; };
+				Preview.Draw(Panel, IGraphics::CORNER_ALL, 4);
+				Transform(Safe).Draw(Back, IGraphics::CORNER_ALL, 3);
+				CUIRect Box = EroChat::Place(Safe);
+				CUIRect Draw = Transform(Box);
+				CUIRect Handle{Draw.x + Draw.w - 8, Draw.y + Draw.h - 8, 8, 8};
+				if(!Ui()->MouseButton(0))
+					s_Drag = 0;
+				if(Ui()->MouseButtonClicked(0) && Ui()->MouseHovered(&Draw))
+				{
+					s_Drag = Ui()->MouseHovered(&Handle) ? 2 : 1;
+					s_StartBox = Box;
+					s_MouseStart = Ui()->MousePos();
+				}
+				if(s_Drag)
+				{
+					const vec2 Delta = (Ui()->MousePos() - s_MouseStart) / Scale;
+					Box = s_StartBox;
+					if(s_Drag == 2)
+					{
+						Box.w = std::clamp(Box.w + Delta.x, 120.f, std::max(120.f, std::min(1200.f, Safe.x + Safe.w - Box.x)));
+						Box.h = std::clamp(Box.h + Delta.y, 90.f, std::max(90.f, std::min(570.f, Safe.y + Safe.h - Box.y)));
+						g_Config.m_EroChatWidth = round_to_int(Box.w);
+						g_Config.m_EroChatHeight = round_to_int(Box.h);
+					}
+					else
+					{
+						Box.x = std::clamp(Box.x + Delta.x, Safe.x, Safe.x + Safe.w - Box.w);
+						Box.y = std::clamp(Box.y + Delta.y, Safe.y, Safe.y + Safe.h - Box.h);
+					}
+					g_Config.m_EroChatX = std::max(0, round_to_int(g_Config.m_EroChatAnchor & 1 ? Safe.x + Safe.w - Box.x - Box.w : Box.x - Safe.x));
+					g_Config.m_EroChatY = std::max(0, round_to_int(g_Config.m_EroChatAnchor & 2 ? Safe.y + Safe.h - Box.y - Box.h : Box.y - Safe.y));
+					Draw = Transform(EroChat::Place(Safe));
+					Handle = {Draw.x + Draw.w - 8, Draw.y + Draw.h - 8, 8, 8};
+				}
+				Draw.Draw(Highlight.WithAlpha(.26f), IGraphics::CORNER_ALL, 3);
+				Ui()->ClipEnable(&Draw);
+				Draw.DrawOutline(Highlight.WithAlpha(.7f));
+				Handle.Draw(Highlight, IGraphics::CORNER_ALL, 2);
+				Ui()->ClipDisable();
+			}
+		}
+		TextRender()->TextOutlineColor(OldOutline);
+		TextRender()->TextColor(OldInk);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_PROFILES) // TClient
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GENERAL);
+		RenderSettingsTClientProfiles(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_CONFIGS) // TClient
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_PLAYER);
+		RenderSettingsTClientConfigs(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_CREDITS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CREDITS);
+		RenderSettingsCredits(MainView);
+	}
+	else
+	{
+		dbg_assert_failed("ui_settings_page invalid");
+	}
+
+	if(NeedRestart)
+	{
+		CUIRect RestartWarning, RestartButton;
+		RestartBar.VSplitRight(125.0f, &RestartWarning, &RestartButton);
+		RestartWarning.VSplitRight(10.0f, &RestartWarning, nullptr);
+		if(m_NeedRestartUpdate)
+		{
+			TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
+			Ui()->DoLabel(&RestartWarning, Localize("DDNet Client needs to be restarted to complete update!"), 14.0f, TEXTALIGN_ML);
+			TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
+		}
+		else
+		{
+			Ui()->DoLabel(&RestartWarning, Localize("You must restart the game for all settings to take effect."), 14.0f, TEXTALIGN_ML);
+		}
+
+		static CButtonContainer s_RestartButton;
+		if(DoButton_Menu(&s_RestartButton, Localize("Restart"), 0, &RestartButton))
+		{
+			if(Client()->State() == IClient::STATE_ONLINE || GameClient()->Editor()->HasUnsavedData())
+			{
+				m_Popup = POPUP_RESTART;
+			}
+			else
+			{
+				Client()->Restart();
+			}
+		}
+	}
+}
+
+bool CMenus::RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alpha, float DarkestLight)
+{
+	const unsigned PrevPackedColor = *pColor;
+	ColorHSLA Color(*pColor, Alpha);
+	const ColorHSLA OriginalColor = Color;
+	const char *apLabels[] = {Localize("Hue"), Localize("Sat."), Localize("Lht."), Localize("Alpha")};
+	const float SizePerEntry = 20.0f;
+	const float MarginPerEntry = 5.0f;
+	const float PreviewMargin = 2.5f;
+	const float PreviewHeight = 40.0f + 2 * PreviewMargin;
+	const float OffY = (SizePerEntry + MarginPerEntry) * (3 + (Alpha ? 1 : 0)) - PreviewHeight;
+
+	CUIRect Preview;
+	pRect->VSplitLeft(PreviewHeight, &Preview, pRect);
+	Preview.HSplitTop(OffY / 2.0f, nullptr, &Preview);
+	Preview.HSplitTop(PreviewHeight, &Preview, nullptr);
+
+	Preview.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f), IGraphics::CORNER_ALL, 4.0f + PreviewMargin);
+	Preview.Margin(PreviewMargin, &Preview);
+	Preview.Draw(color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight)), IGraphics::CORNER_ALL, 4.0f + PreviewMargin);
+
+	auto &&RenderHueRect = [&](CUIRect *pColorRect) {
+		float CurXOff = pColorRect->x;
+		const float SizeColor = pColorRect->w / 6;
+
+		// red to yellow
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(1, 0, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		// yellow to green
+		CurXOff += SizeColor;
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(1, 1, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// green to turquoise
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 1, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// turquoise to blue
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(0, 1, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// blue to purple
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(0, 0, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// purple to red
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 0, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+	};
+
+	auto &&RenderSaturationRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColor) {
+		ColorHSLA LeftColor = color_cast<ColorHSLA>(CurColor);
+		ColorHSLA RightColor = color_cast<ColorHSLA>(CurColor);
+
+		LeftColor.s = 0.0f;
+		RightColor.s = 1.0f;
+
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(LeftColor);
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(RightColor);
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	auto &&RenderLightingRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColor) {
+		ColorHSLA LeftColor = color_cast<ColorHSLA>(CurColor);
+		ColorHSLA RightColor = color_cast<ColorHSLA>(CurColor);
+
+		LeftColor.l = DarkestLight;
+		RightColor.l = 1.0f;
+
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(LeftColor);
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(RightColor);
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	auto &&RenderAlphaRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColorFull) {
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(color_cast<ColorHSLA>(CurColorFull).WithAlpha(0.0f));
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(color_cast<ColorHSLA>(CurColorFull).WithAlpha(1.0f));
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	for(int i = 0; i < 3 + Alpha; i++)
+	{
+		CUIRect Button, Label;
+		pRect->HSplitTop(SizePerEntry, &Button, pRect);
+		pRect->HSplitTop(MarginPerEntry, nullptr, pRect);
+		Button.VSplitLeft(140.0f, &Label, &Button);
+		Label.VMargin(10.0f, &Label);
+
+		Button.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f), IGraphics::CORNER_ALL, 1.0f);
+
+		CUIRect Rail;
+		Button.Margin(2.0f, &Rail);
+
+		char aBuf[32];
+
+		// Hue
+		if(i == 0)
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f° (%03d)", apLabels[i], Color[i] * 360.0f, round_to_int(Color[i] * 255.0f));
+		// Lht
+		else if(i == 2)
+		{
+			// handle internal light clamping, see `UnclampLighting`
+			float Lht = DarkestLight + Color[i] * (1.0f - DarkestLight);
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f%% (%03d)", apLabels[i], Lht * 100.0f, round_to_int(Color[i] * 255.0f));
+		}
+		// Sat and Alpha
+		else
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f%% (%03d)", apLabels[i], Color[i] * 100.0f, round_to_int(Color[i] * 255.0f));
+		Ui()->DoLabel(&Label, aBuf, 12.0f, TEXTALIGN_ML);
+
+		ColorRGBA HandleColor;
+		Graphics()->TextureClear();
+		Graphics()->TrianglesBegin();
+		if(i == 0)
+		{
+			RenderHueRect(&Rail);
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, 1.0f, 0.5f, 1.0f));
+		}
+		else if(i == 1)
+		{
+			RenderSaturationRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, 1.0f, 0.5f, 1.0f)));
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, 0.5f, 1.0f));
+		}
+		else if(i == 2)
+		{
+			RenderLightingRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, 0.5f, 1.0f)));
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, Color.l, 1.0f).UnclampLighting(DarkestLight));
+		}
+		else if(i == 3)
+		{
+			RenderAlphaRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, Color.l, 1.0f).UnclampLighting(DarkestLight)));
+			HandleColor = color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight));
+		}
+		Graphics()->TrianglesEnd();
+
+		Color[i] = Ui()->DoScrollbarH(&((char *)pColor)[i], &Button, Color[i], &HandleColor);
+	}
+
+	if(OriginalColor != Color)
+	{
+		*pColor = Color.Pack(Alpha);
+	}
+	return PrevPackedColor != *pColor;
+}
