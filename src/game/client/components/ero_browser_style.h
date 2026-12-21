@@ -9,7 +9,7 @@
 
 namespace EroBrowserStyle
 {
-	void DrawNavigationIcon(IGraphics *pGraphics, const CUIRect &R, const char *pIcon, ColorRGBA Color);
+	void DrawNavigationIcon(CUi *pUi, ITextRender *pText, const CUIRect &R, const char *pIcon, ColorRGBA Color);
 
 	// Neutral shell surfaces keep theme accents and text independent of the backdrop.
 	inline constexpr ColorRGBA Background(0x111115u);

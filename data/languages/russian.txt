@@ -6104,3 +6104,9 @@ Downloading update
 
 More
 == Ещё
+
+Color palette
+== Цветовая палитра
+
+Season
+== Сезон

@@ -3,6 +3,7 @@
 #include "ero_menu_style.h"
 
 #include <base/str.h>
+#include <base/time.h>
 
 #include <engine/shared/config.h>
 
@@ -34,10 +35,17 @@ namespace EroThemes
 		{"Crimson", ColorRGBA(0x160D14u), ColorRGBA(0x32151Fu), ColorRGBA(0xB64766u), ColorRGBA(0xF3D5DEu)},
 		{"Abyss", ColorRGBA(0x07141Cu), ColorRGBA(0x102A39u), ColorRGBA(0x24A8BAu), ColorRGBA(0xD1F3F4u)},
 		{"Neon", ColorRGBA(0x100A1Cu), ColorRGBA(0x241334u), ColorRGBA(0xA14DFFu), ColorRGBA(0xEACFFFu)},
-		{"Sakura", ColorRGBA(0x1B121Bu), ColorRGBA(0x392333u), ColorRGBA(0xDE8CACu), ColorRGBA(0xFFE4EDu)},
+		{"Sakura", ColorRGBA(0x15151Bu), ColorRGBA(0x272433u), ColorRGBA(0xDE8CACu), ColorRGBA(0xFFE4EDu)},
 		{"Royal", ColorRGBA(0x12110Eu), ColorRGBA(0x29251Bu), ColorRGBA(0xD5AE58u), ColorRGBA(0xF6E8C8u)},
 		{"Emerald", ColorRGBA(0x0C1715u), ColorRGBA(0x18332Du), ColorRGBA(0x4DBB92u), ColorRGBA(0xD8F4E7u)},
 		{"Sunset", ColorRGBA(0x20121Eu), ColorRGBA(0x44273Au), ColorRGBA(0xF18D68u), ColorRGBA(0xFFE0C8u)},
+	};
+	inline constexpr int ThemeCount = 26;
+	// IDs 15 through 22 are persisted user palettes.
+	inline const Palette Seasons[] = {
+		{"Summer", ColorRGBA(0x111819u), ColorRGBA(0x202D2Du), ColorRGBA(0x77D8B5u), ColorRGBA(0xE3FAF4u)},
+		{"Autumn", ColorRGBA(0x181416u), ColorRGBA(0x332329u), ColorRGBA(0xDE9874u), ColorRGBA(0xFFECE2u)},
+		{"Winter", ColorRGBA(0x12161Cu), ColorRGBA(0x222B37u), ColorRGBA(0xA3CEF1u), ColorRGBA(0xEDF6FFu)},
 	};
 	inline char *Slot(int I)
 	{
@@ -46,6 +54,10 @@ namespace EroThemes
 	}
 	inline Palette Get(int I)
 	{
+		if(I < 0 || I >= ThemeCount)
+			return {};
+		if(I >= 23)
+			return Seasons[I - 23];
 		if(I < 7)
 		{
 			const auto &T = ERO_MENU_THEMES[I];
@@ -100,7 +112,7 @@ namespace EroThemes
 			return L > .5f ? ColorRGBA(0, 0, 0) : ColorRGBA(1, 1, 1);
 		return Text;
 	}
-	inline Palette Current()
+	inline Palette Selected()
 	{
 		int I = g_Config.m_TcMenuTheme;
 		auto P = Get(I);
@@ -123,18 +135,28 @@ namespace EroThemes
 	inline Palette Transition(Palette Target, double Now)
 	{
 		static Palette From = Target, Last = Target;
-		static double Start = Now;
+		static double Start = Now - 1;
 		static int Id = g_Config.m_TcMenuTheme;
-		if(Id != g_Config.m_TcMenuTheme)
+		static unsigned AccentColor = g_Config.m_UiColor;
+		if(Id != g_Config.m_TcMenuTheme || AccentColor != g_Config.m_UiColor)
 		{
 			Id = g_Config.m_TcMenuTheme;
+			AccentColor = g_Config.m_UiColor;
 			From = Last;
 			Start = Now;
 		}
-		float T = g_Config.m_EroTransitions ? std::clamp(float((Now - Start) / (g_Config.m_EroTransitions == 1 ? .20 : .25)), 0.f, 1.f) : 1;
+		if(!g_Config.m_EroTransitions)
+			Start = Now - 1;
+		if(Now - Start >= .25)
+			return Last = Target;
+		float T = std::clamp(float((Now - Start) / (g_Config.m_EroTransitions == 1 ? .20 : .25)), 0.f, 1.f);
 		T = T * T * (3 - 2 * T);
 		Last = {Target.m_pName, Blend(From.m_Back, Target.m_Back, T), Blend(From.m_Panel, Target.m_Panel, T), Blend(From.m_Accent, Target.m_Accent, T), Blend(From.m_Text, Target.m_Text, T)};
 		return Last;
+	}
+	inline Palette Current()
+	{
+		return Transition(Selected(), double(time_get()) / time_freq());
 	}
 }
 #endif

@@ -154,7 +154,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			if(Main)
 				Ui()->DoLabel(&Glyph, pIcon, 20 * S, TEXTALIGN_MC);
 			else
-				EroBrowserStyle::DrawNavigationIcon(Graphics(), Glyph, pIcon, EroThemes::Blend(Ink, Theme.m_Accent, Light));
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), ColorRGBA(0xEA93B6u), Light));
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
 		if(Main || !pIcon)
@@ -588,11 +588,17 @@ namespace EroBg
 	static void Weather(IGraphics *G, CUIRect R, float T, bool Preview)
 	{
 		int Mode = g_Config.m_EroBgEffect;
+		// The petal layer follows the season. Explicit rain, stars etc. keep their own mode.
+		const int Theme = g_Config.m_TcMenuTheme;
+		const bool Seasonal = Mode == 1 && Theme >= 23 && Theme <= 25;
+		if(Seasonal)
+			Mode = Theme == 23 ? 4 : Theme == 24 ? 6 : 2;
 		if(!Mode || !g_Config.m_EroHomeEffects)
 			return;
 		G->TextureClear();
 		G->QuadsBegin();
 		constexpr unsigned Colors[] = {0, 0xffbbdc, 0xf5faff, 0xaccaff, 0xffe681, 0xf7ebff, 0xff993a};
+		const auto Tint = Seasonal ? EroThemes::Current().m_Accent : ColorRGBA(Colors[Mode]);
 		int Count = (Preview ? 19 : 68) * g_Config.m_EroHomeEffects / 100;
 		for(int I = 0; I < Count; I++)
 		{
@@ -611,8 +617,20 @@ namespace EroBg
 			X = R.x + X * R.w;
 			Y = R.y + Y * R.h;
 			float S = Depth * (Preview ? 2.3f : 5.f);
+			if(Seasonal && Theme == 24)
+				X += R.w * .026f * sinf(2 * P);
 			float Alpha = g_Config.m_EroBgAlpha * .01f * Depth * ((Mode == 4 || Mode == 5) ? .6f + .4f * sinf(P) : 1);
-			G->SetColor(ColorRGBA(Colors[Mode]).WithAlpha(Alpha));
+			G->SetColor(Tint.WithAlpha(Alpha));
+			if(Seasonal && Theme != 24)
+			{
+				// Silver snow crystals or gently rising mint seeds.
+				if(Theme == 23)
+					Y -= S * sinf(2 * P);
+				const float H = S * (Theme == 25 ? .65f : .32f);
+				IGraphics::CFreeformItem Spark(X - H, Y, X, Y - S, X, Y + S, X + H, Y);
+				G->QuadsDrawFreeform(&Spark, 1);
+				continue;
+			}
 			if(Mode == 1 || Mode == 6)
 			{
 				vec2 C(X, Y), U = vec2(cosf(P), sinf(P)) * S, V = vec2(-U.y, U.x) * (.46f + .2f * sinf(P * .7f));
@@ -646,7 +664,7 @@ namespace EroBg
 			{
 				IGraphics::CQuadItem Dot(X, Y, S * .68f, S * .68f);
 				G->QuadsDrawTL(&Dot, 1);
-				if(Mode == 4)
+				if(Mode == 4 && !Seasonal)
 				{
 					G->SetColor(1, .85f, .42f, Alpha * .19f);
 					IGraphics::CQuadItem Halo(X - S, Y - S, 2.7f * S, 2.7f * S);

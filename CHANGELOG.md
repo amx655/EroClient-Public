@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.8 — Visual Identity
+
+Seasonal themes and palette preview, shared color transitions, offline menu petal trail and loading logo motion. Compact vote panel and solid navigation icons. Existing user palette IDs and animation preferences are retained.
+
 # EroClient · 11.6.0-alpha.7 — Ero UI Evolution
 
 Fixed-size button feedback and toggle transitions, compact notices with duplicate suppression, updated spectator and vote panels, kill feed, dialogs and outline navigation. Uses existing animation preferences.

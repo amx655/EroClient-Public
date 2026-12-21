@@ -85,7 +85,7 @@ MACRO_CONFIG_INT(EroHomeWidth, ero_home_width, 380, 300, 540, CFGFLAG_CLIENT | C
 MACRO_CONFIG_INT(EroHomePosition, ero_home_position, 50, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Home panel horizontal position")
 MACRO_CONFIG_INT(EroPanelOpacity, ero_panel_opacity, 92, 25, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu panel opacity")
 MACRO_CONFIG_INT(EroPanelRadius, ero_panel_radius, 10, 0, 18, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu corner radius")
-MACRO_CONFIG_INT(TcMenuTheme, tc_menu_theme, 0, 0, 22, CFGFLAG_CLIENT | CFGFLAG_SAVE, "eroclient menu theme")
+MACRO_CONFIG_INT(TcMenuTheme, tc_menu_theme, 0, 0, 25, CFGFLAG_CLIENT | CFGFLAG_SAVE, "eroclient menu theme")
 MACRO_CONFIG_STR(EroPalette7, ero_palette_7, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_STR(EroPalette6, ero_palette_6, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_STR(EroPalette5, ero_palette_5, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
@@ -95,7 +95,7 @@ MACRO_CONFIG_STR(EroPalette2, ero_palette_2, 96, "", CFGFLAG_CLIENT | CFGFLAG_SA
 MACRO_CONFIG_STR(EroPalette1, ero_palette_1, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_STR(EroPalette0, ero_palette_0, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_INT(EroTransitions, ero_transitions, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Theme transitions")
-MACRO_CONFIG_INT(EroStars, ero_stars, 0, 0, 8388607, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Favorite themes")
+MACRO_CONFIG_INT(EroStars, ero_stars, 0, 0, 67108863, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Favorite themes")
 MACRO_CONFIG_INT(TcMenuAccent, tc_menu_accent, 0, 0, 7, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu accent color preset")
 
 MACRO_CONFIG_INT(TcShowChatClient, tc_show_chat_client, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show chat messages from the client such as echo")

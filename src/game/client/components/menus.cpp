@@ -389,164 +389,82 @@ int CMenus::DoButton_CheckBox_Number(const void *pId, const char *pText, int Che
 	return DoButton_CheckBox_Common(pId, pText, aBuf, pRect, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT);
 }
 
-// Outline variants for the solid menu glyphs, on a common 24-unit grid.
+// Font Awesome 6 Free Solid, Fonticons, Inc. (SIL OFL 1.1, see license.txt).
 namespace EroBrowserStyle
 {
-	static constexpr char Game[] = "game", Players[] = "players", Info[] = "info", Ghost[] = "ghost", Vote[] = "vote";
+	static constexpr char Game[] = "\uF11B", Players[] = "\uF0C0", Info[] = "\uF05A", Ghost[] = "\uF6E2", Vote[] = "\uF772";
+	static constexpr ColorRGBA ActiveIcon(0xEA93B6u);
 }
-void EroBrowserStyle::DrawNavigationIcon(IGraphics *pGraphics, const CUIRect &R, const char *pIcon, ColorRGBA Color)
+void EroBrowserStyle::DrawNavigationIcon(CUi *pUi, ITextRender *pText, const CUIRect &R, const char *pIcon, ColorRGBA Color)
 {
-	const float Scale = std::min(R.w, R.h) / 33.f;
-	const vec2 Origin(R.x + R.w * .5f - 12 * Scale, R.y + R.h * .5f - 13 * Scale);
-	IGraphics::CFreeformItem aStrokes[96];
-	int Count = 0;
-	auto Line = [&](vec2 A, vec2 B) {
-		const vec2 Along = normalize(B - A) * (.76f * Scale);
-		const vec2 Across(-Along.y, Along.x);
-		A = Origin + A * Scale - Along * .55f;
-		B = Origin + B * Scale + Along * .55f;
-		aStrokes[Count++] = {A - Across, B - Across, A + Across, B + Across};
-	};
-	auto Path = [&](std::initializer_list<vec2> Points) {
-		for(auto p = Points.begin() + 1; p != Points.end(); ++p)
-			Line(*(p - 1), *p);
-	};
-	auto Rect = [&](float X, float Y, float W, float H) {
-		Path({{X, Y}, {X+W, Y}, {X+W, Y+H}, {X, Y+H}, {X, Y}});
-	};
-	auto Ring = [&](float Radius, float Width, int Gap = 0) {
-		static const auto s_Directions = [] {
-			std::array<vec2, 33> Result;
-			for(int i = 0; i <= 32; ++i)
-				Result[i] = direction((i - 8) * (pi / 16.f));
-			return Result;
-		}();
-		auto Point = [&](int i) {
-			return vec2(12 + Width * s_Directions[i].x, 12 + Radius * s_Directions[i].y);
-		};
-		for(int i = Gap; i < 32 - Gap; ++i)
-			Line(Point(i), Point(i + 1));
-	};
+	const auto Ink = pText->GetTextColor();
+	const auto Outline = pText->GetTextOutlineColor();
+	const auto Flags = pText->GetRenderFlags();
+	pText->SetRenderFlags(0);
+	pText->SetFontPreset(EFontPreset::ICON_FONT);
+	pText->TextColor(Color);
+	pText->TextOutlineColor(0, 0, 0, 0);
+	pUi->DoLabel(&R, pIcon, std::min(16.f, std::min(R.w, R.h) * .66f), TEXTALIGN_MC);
+	pText->TextOutlineColor(Outline);
+	pText->TextColor(Ink);
+	pText->SetFontPreset(EFontPreset::DEFAULT_FONT);
+	pText->SetRenderFlags(Flags);
+}
 
-	if(!str_comp(pIcon, FontIcon::TERMINAL))
+static void RenderPetalTrail(IGraphics *pGraphics, vec2 Pos, bool Offline)
+{
+	struct CPetal
 	{
-		Path({{3,5},{10,12},{3,19}});
-		Line({12,19},{21,19});
+		vec2 m_Pos;
+		double m_Start = -1;
+	};
+	static CPetal s_aPetals[12];
+	static int s_Next = 0;
+	static double s_Last = -1;
+	static vec2 s_Pos;
+	if(!Offline || !g_Config.m_EroTransitions || !g_Config.m_EroHomeDetail || !g_Config.m_EroHomeEffects || !g_Config.m_EroBgEffect)
+	{
+		s_Last = -1;
+		return;
 	}
-	else if(!str_comp(pIcon, FontIcon::XMARK))
+	const double Now = double(time_get()) / time_freq();
+	if(s_Last < 0)
 	{
-		Line({5,5},{19,19});
-		Line({5,19},{19,5});
+		for(auto &Petal : s_aPetals)
+			Petal.m_Start = -1;
+		s_Last = Now;
+		s_Pos = Pos;
 	}
-	else if(!str_comp(pIcon, FontIcon::MINUS))
-		Line({4,12},{20,12});
-	else if(pIcon == FontIcon::CHEVRON_LEFT)
-		Path({{15,4},{7,12},{15,20}});
-	else if(pIcon == FontIcon::ELLIPSIS)
+	if(Now - s_Last >= .06 / g_Config.m_EroHomeDetail && distance(s_Pos, Pos) > 7)
 	{
-		for(float X : {5.f, 12.f, 19.f})
-			Rect(X - 1, 11, 2, 2);
+		s_aPetals[s_Next] = {Pos, Now};
+		s_Next = (s_Next + 1) % 12;
+		s_Pos = Pos;
+		s_Last = Now;
 	}
-	else if(pIcon == Game)
+	bool Drawing = false;
+	for(const auto &Petal : s_aPetals)
 	{
-		Path({{1,18},{4,7},{7,5},{17,5},{20,7},{23,18},{21,20},{16,15},{8,15},{3,20},{1,18}});
-		Line({6,10},{10,10});
-		Line({8,8},{8,12});
-		Line({15,11},{16,11});
-		Line({18,9},{19,9});
-	}
-	else if(pIcon == Players)
-	{
-		Path({{4,20},{4,17},{6,14},{15,14},{17,17},{17,20}});
-		Path({{7,6},{9,4},{12,4},{14,6},{14,10},{12,12},{9,12},{7,10},{7,6}});
-		Path({{17,5},{19,7},{19,10},{17,12}});
-		Path({{19,14},{22,17},{22,20}});
-	}
-	else if(pIcon == Info)
-	{
-		Ring(10,10);
-		Line({12,6},{12,7});
-		Line({12,11},{12,17});
-	}
-	else if(pIcon == Ghost)
-	{
-		Path({{4,21},{4,10},{6,5},{10,3},{14,3},{18,5},{20,10},{20,21},{16,18},{12,21},{8,18},{4,21}});
-		Line({9,10},{9,12});
-		Line({15,10},{15,12});
-	}
-	else if(pIcon == Vote)
-	{
-		Rect(3,3,18,18);
-		Path({{7,12},{11,16},{17,8}});
-	}
-	else if(pIcon == FontIcon::NEWSPAPER)
-	{
-		Rect(3, 4, 20, 16);
-		Rect(6, 7, 6, 5);
-		Path({{3, 6}, {1, 6}, {1, 19}, {3, 19}});
-		for(int Y : {7, 10, 13, 16})
-			Line(vec2(Y == 16 ? 6 : 15, Y), vec2(20, Y));
-	}
-	else if(pIcon == FontIcon::HOUSE)
-		Path({{1, 11}, {12, 2}, {23, 11}, {20, 11}, {20, 22}, {14, 22}, {14, 15}, {10, 15}, {10, 22}, {4, 22}, {4, 11}, {1, 11}});
-	else if(pIcon == FontIcon::EARTH_AMERICAS)
-	{
-		Ring(10, 10);
-		Ring(10, 4.5f);
-		for(int Y : {7, 12, 17})
-			Line(vec2(3, Y), vec2(21, Y));
-	}
-	else if(pIcon == FontIcon::NETWORK_WIRED)
-	{
-		Rect(9, 2, 6, 6);
-		Path({{2, 16}, {2, 12}, {22, 12}, {22, 16}});
-		Line({12, 8}, {12, 16});
-		for(int X : {2, 12, 22})
-			Rect(X - 2.5f, 16, 5, 5);
-	}
-	else if(pIcon == FontIcon::STAR)
-		Path({{12, 2}, {15, 9}, {23, 10}, {17, 15}, {19, 22}, {12, 18}, {5, 22}, {7, 15}, {1, 10}, {9, 9}, {12, 2}});
-	else if(pIcon == FontIcon::CLAPPERBOARD)
-	{
-		Rect(2, 10, 20, 11);
-		Path({{2, 10}, {1, 6}, {21, 1}, {22, 5}, {2, 10}});
-		for(int i = 0; i < 3; ++i)
-			Line(vec2(5+6*i, 5-1.5f*i), vec2(8+6*i, 8-1.5f*i));
-	}
-	else if(pIcon == FontIcon::PEN_TO_SQUARE)
-	{
-		Path({{14, 3}, {3, 3}, {3, 21}, {21, 21}, {21, 11}});
-		Path({{9, 15}, {10, 11}, {19, 2}, {22, 5}, {13, 14}, {9, 15}});
-		Line({17, 4}, {20, 7});
-	}
-	else if(pIcon == FontIcon::GEAR)
-	{
-		Ring(4, 4);
-		vec2 A(10, 1), B(14, 1), C(15, 4), D(18, 5), E(21, 4), F(22, 7), G(20, 9);
-		for(int i = 0; i < 4; ++i)
+		const float T = float((Now - Petal.m_Start) / .36);
+		if(T >= 1)
+			continue;
+		if(!Drawing)
 		{
-			auto Rotate = [](vec2 V) { return vec2(24 - V.y, V.x); };
-			Path({A, B, C, D, E, F, G, Rotate(A)});
-			for(vec2 *p : {&A, &B, &C, &D, &E, &F, &G})
-				*p = Rotate(*p);
+			pGraphics->TextureClear();
+			pGraphics->QuadsBegin();
+			Drawing = true;
 		}
+		const float Angle = float(fmod(Petal.m_Start * 17, 6.28)) + 2 * T;
+		const vec2 C = Petal.m_Pos + vec2(6 * sinf(Angle), 12) * T;
+		const vec2 U = vec2(cosf(Angle), sinf(Angle)) * (3.5f - T);
+		const vec2 V = vec2(-U.y, U.x) * .54f;
+		IGraphics::CFreeformItem Lobes[] = {{C - U, C - V, C + U * .55f, C + U - V * .6f},
+			{C - U, C + V, C + U * .55f, C + U + V * .6f}};
+		pGraphics->SetColor(1.f, .68f, .81f, (1 - T) * .007f * g_Config.m_EroHomeEffects);
+		pGraphics->QuadsDrawFreeform(Lobes, 2);
 	}
-	else if(pIcon == FontIcon::LAYER_GROUP)
-	{
-		Path({{1, 7}, {12, 2}, {23, 7}, {12, 12}, {1, 7}});
-		for(int Y : {12, 17})
-			Path({{1, float(Y)}, {12, float(Y+5)}, {23, float(Y)}});
-	}
-	else if(pIcon == FontIcon::POWER_OFF)
-	{
-		Ring(10, 10, 3);
-		Line({12, 1}, {12, 12});
-	}
-	pGraphics->TextureClear();
-	pGraphics->QuadsBegin();
-	pGraphics->SetColor(Color);
-	pGraphics->QuadsDrawFreeform(aStrokes, Count);
-	pGraphics->QuadsEnd();
+	if(Drawing)
+		pGraphics->QuadsEnd();
 }
 
 void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
@@ -583,7 +501,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	const float Slot = std::min(36.f, (Box.w - 8.f) / (Browser ? 16.f : 14.f));
 	auto IconTab = [&](CButtonContainer *pId, const char *pIcon, bool Active, bool Alert = false) {
 		const float Light = EroBrowserStyle::Feedback(Ui(), pId, Button);
-		EroBrowserStyle::DrawNavigationIcon(Graphics(), Button, pIcon, Alert || Active ? Palette.m_Accent : EroThemes::Blend(Palette.m_Text.WithAlpha(.86f), Palette.m_Accent, Light));
+		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert || Active ? EroBrowserStyle::ActiveIcon : EroThemes::Blend(ColorRGBA(1, 1, 1), EroBrowserStyle::ActiveIcon, Light));
 		if(Active)
 			CUIRect{Button.x + Slot * .15f, Button.y + Button.h - 1.5f, Slot * .7f, 1.5f}.Draw(Palette.m_Accent, 0, 0);
 		const int Result = Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT);
@@ -786,14 +704,14 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 			if(Button.w < 80 || TextRender()->TextWidth(12, pLabel) > Button.w - 27)
 			{
 				GameClient()->m_Tooltips.DoToolTip(pId, &Button, pLabel);
-				EroBrowserStyle::DrawNavigationIcon(Graphics(), Button, pIcon, Active ? Palette.m_Accent : Palette.m_Text);
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Active ? EroBrowserStyle::ActiveIcon : ColorRGBA(1, 1, 1));
 				if(Active)
 					CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
 				return Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT) != 0;
 			}
 			CUIRect Icon, Label;
 			Button.VSplitLeft(24, &Icon, &Label);
-			EroBrowserStyle::DrawNavigationIcon(Graphics(), Icon, pIcon, Active ? Palette.m_Accent : Palette.m_Text);
+			EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Icon, pIcon, Active ? EroBrowserStyle::ActiveIcon : ColorRGBA(1, 1, 1));
 			Ui()->DoLabel(&Label, pLabel, 12, TEXTALIGN_MC);
 			if(Active)
 				CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
@@ -929,7 +847,10 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	const float W = std::min(376.f, Screen.w - 36);
 	const float X = Screen.x + (Screen.w - W) / 2;
 	const float Y = Screen.y + Screen.h / 2;
-	EroBg::DrawLogo(Graphics(), X + 66, Y - 87, 88);
+	static const auto Start = Now;
+	const float ProgressLogo = g_Config.m_EroTransitions ? std::clamp(std::chrono::duration<float>(Now - Start).count() / .24f, 0.f, 1.f) : 1.f;
+	const float Size = 88 - 12 * (1 - ProgressLogo) * (1 - ProgressLogo);
+	EroBg::DrawLogo(Graphics(), X + 66, Y - 43 - Size / 2, Size);
 	CUIRect Name{X + 128, Y - 80, W - 128, 55};
 	Ui()->DoLabel(&Name, "EroClient", 47, TEXTALIGN_ML);
 	SLabelProperties Props;
@@ -2783,6 +2704,7 @@ void CMenus::OnRender()
 	if(IsActive())
 	{
 		Ui()->RenderBackButton();
+		RenderPetalTrail(Graphics(), Ui()->MousePos(), Client()->State() == IClient::STATE_OFFLINE);
 		RenderTools()->RenderCursor(Ui()->MousePos(), 24.0f);
 	}
 

@@ -208,7 +208,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		static double s_Last = Now;
 		const float Dt = std::clamp(float(Now - s_Last), 0.f, .15f);
 		s_Last = Now;
-		auto Live = EroThemes::Transition(EroThemes::Current(), Now);
+		auto Live = EroThemes::Current();
 		const auto OldOutline = TextRender()->GetTextOutlineColor();
 		const auto OldInk = TextRender()->GetTextColor();
 		TextRender()->TextOutlineColor(0, 0, 0, 0);
@@ -1981,11 +1981,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 				bool s_Favs = EroMemory::Flag(20);
 				int Visible = 0;
 				if(!s_Subsection)
-					for(int i = 0; i < 23; i++)
+					for(int i = 0; i < EroThemes::ThemeCount; i++)
 						if((!s_Favs || (g_Config.m_EroStars & (1 << i))) && EroThemes::Get(i).m_pName)
 							Visible++;
 				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
-				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
+				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 406 : std::max(396.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
 																		     (Stack ? 398 : 214);
 				s_ContentScroll.AddRect(Content);
 				Stream.y += Content.h + 8;
@@ -2001,8 +2001,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 					{
 						Content.VSplitLeft(GalleryWidth, &Style, &Appearance);
 						Appearance.VSplitLeft(10, nullptr, &Appearance);
-						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 340);
-						Appearance.h = 340;
+						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 396);
+						Appearance.h = 396;
 					}
 					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
 				}
@@ -2063,10 +2063,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 					static unsigned s_Colors[4], s_Initial[4];
 					static ColorRGBA s_Original[4];
 					static CLineInputBuffered<49, 12> s_Name;
-					static CButtonContainer s_B[12], s_Stars[23], s_Choices[23], s_Reset[5];
-					static float s_Hover[23] = {};
+					static CButtonContainer s_B[12], s_Stars[ThemeCount], s_Choices[ThemeCount], s_Reset[5];
+					static float s_Hover[ThemeCount] = {};
 					int Id = g_Config.m_TcMenuTheme;
-					auto Target = Current();
+					auto Target = EroThemes::Selected();
+					static int s_Preview = -1, s_LastId = -1;
+					if(Id != s_LastId || s_Edit >= 0)
+						s_Preview = -1;
+					s_LastId = Id;
 					auto Mini = [&](CUIRect R, Palette P, float Radius, float Alpha) {
 						R.Draw(P.m_Back, IGraphics::CORNER_ALL, Radius);
 						R.Margin(3, &R);
@@ -2104,7 +2108,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Style.HSplitTop(5, nullptr, &Style);
 					const float W = Style.w / Cols;
 					int N = 0;
-					for(int i = 0; i < 23; i++)
+					for(int i = 0; i < EroThemes::ThemeCount; i++)
 					{
 						auto P = i == Id ? Target : Get(i);
 						bool Star = g_Config.m_EroStars & (1 << i);
@@ -2157,7 +2161,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Style.HSplitTop(5, nullptr, &Style);
 					Style.HSplitTop(63, &Row, &Style);
 					auto Draft = [&](int i) { return s_Colors[i] == s_Initial[i] ? s_Original[i] : color_cast<ColorRGBA>(ColorHSLA(s_Colors[i])); };
-					Palette Preview = Target;
+					Palette Preview = s_Preview < 0 ? Target : Get(s_Preview);
 					if(s_Edit >= 0)
 						Preview = {s_Name.GetString(), Draft(0), Draft(1), Draft(2), Draft(3)};
 					Mini(Row, Preview, g_Config.m_EroPanelRadius * .65f, g_Config.m_EroPanelOpacity * .01f);
@@ -2182,14 +2186,47 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					else
 					{
+						// Preview in the miniature only. Cancel never has to restore config values.
+						static CButtonContainer s_Swatches[4];
+						constexpr int Presets[] = {11, 23, 24, 25};
+						Style.HSplitTop(22, &Row, &Style);
+						const float Width = Row.w / 4;
+						for(int i = 0; i < 4; ++i)
+						{
+							Row.VSplitLeft(Width, &Button, &Row);
+							Button.Margin(2, &Button);
+							const auto P = Get(Presets[i]);
+							if(s_Preview == Presets[i])
+								Button.Draw(P.m_Text, IGraphics::CORNER_ALL, 4);
+							CUIRect Chip;
+							Button.Margin(2, &Chip);
+							Chip.Draw(P.m_Accent, IGraphics::CORNER_ALL, 3);
+							GameClient()->m_Tooltips.DoToolTip(&s_Swatches[i], &Button, P.m_pName);
+							if(Ui()->DoButtonLogic(&s_Swatches[i], 0, &Button, BUTTONFLAG_LEFT))
+								s_Preview = Presets[i];
+						}
+						Style.HSplitTop(26, &Row, &Style);
+						if(s_Preview >= 0)
+						{
+							Row.VSplitMid(&Button, &Row, 4);
+							if(Tab(&s_B[10], Button, Localize("Apply"), false))
+							{
+								Select(s_Preview);
+								s_Preview = -1;
+							}
+							if(Tab(&s_B[11], Row, Localize("Cancel"), false))
+								s_Preview = -1;
+						}
+						else
+							Ui()->DoLabel(&Row, Localize("Color palette"), 11, TEXTALIGN_MC);
 						DoLine_ColorPicker(&s_Reset[4], 22, 11, 4, &Style, Localize("Accent hue"), &g_Config.m_UiColor, Id < 7 ? ColorRGBA(.48f, .62f, .87f, .89f) : Get(Id).m_Accent.WithAlpha(.89f), false, nullptr, true);
 						Control(Style, Localize("Panel opacity"), g_Config.m_EroPanelOpacity, 25, 100, "%");
 						Control(Style, Localize("Corner radius"), g_Config.m_EroPanelRadius, 0, 18, " px");
 						Style.HSplitTop(25, &Row, &Style);
 						if(Tab(&s_B[4], Row, Localize("Random theme"), false))
 						{
-							int aIds[23], Count = 0;
-							for(int i = 0; i < 23; i++)
+							int aIds[ThemeCount], Count = 0;
+							for(int i = 0; i < EroThemes::ThemeCount; i++)
 								if(i != Id && Get(i).m_pName)
 									aIds[Count++] = i;
 							Select(aIds[std::rand() % Count]);
@@ -2217,7 +2254,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						}
 						else
 							Ui()->DoLabel(&Row, Localize("Theme limit reached"), 11, TEXTALIGN_MC);
-						if(Id >= 15)
+						if(Id >= 15 && Id < 23)
 						{
 							Style.HSplitTop(5, nullptr, &Style);
 							Style.HSplitTop(25, &Row, &Style);
@@ -2472,7 +2509,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				EroMemory::Set(21, Folded = !Folded);
 			if(!Folded)
 			{
-				const char *Effects[] = {Localize("No effect"), Localize("Petals"), Localize("Snow"), Localize("Rain"), Localize("Fireflies"), Localize("Stars"), Localize("Leaves")};
+				const char *Effects[] = {Localize("No effect"), g_Config.m_TcMenuTheme >= 23 ? Localize("Season") : Localize("Petals"), Localize("Snow"), Localize("Rain"), Localize("Fireflies"), Localize("Stars"), Localize("Leaves")};
 				for(int i = 0; i < 7; i++)
 				{
 					if(i % 3 == 0)

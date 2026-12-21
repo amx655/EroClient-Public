@@ -2927,7 +2927,7 @@ namespace
 			return false;
 		P.m_Theme = Number(*J, "theme");
 		P.m_Background = Field(*J, "background");
-		if(P.m_Theme < 0 || P.m_Theme > 22 || !SafeName(P.m_Background))
+		if(P.m_Theme < 0 || P.m_Theme > 25 || !SafeName(P.m_Background))
 			return false;
 		auto Color = Field(*J, "color");
 		if(Color.empty() || Color.size() > 10 || Color.find_first_not_of("0123456789") != std::string::npos)
