@@ -2833,6 +2833,7 @@ if(CLIENT)
     components/ero_backgrounds.h
     components/ero_browser_style.h
     components/ero_chat_layout.h
+    components/ero_credits.h
     components/ero_experience.cpp
     components/ero_experience.h
     components/ero_settings_memory.h

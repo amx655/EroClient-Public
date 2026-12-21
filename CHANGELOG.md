@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.4
+
+Ero Credits recognizes ASPO, founding tester #001. Settings folders now show section icons.
+
 # EroClient · 11.6.0-alpha.3
 
 Ero settings now use folder pages with Back navigation and separate scroll positions. Gameplay groups input and AntiPing controls. Existing configuration keys and bindings are retained.

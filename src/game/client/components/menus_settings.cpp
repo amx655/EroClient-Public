@@ -1,3 +1,5 @@
+#include "ero_credits.h"
+#include <game/client/animstate.h>
 #include "ero_settings_memory.h"
 #include "tclient/translate.h"
 #include "ero_network_settings.h"
@@ -81,10 +83,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 		TCLocalize("TClient"), // TClient
 		Localize("Profiles"), // TClient
 		Localize("Configs"), // TClient
-		Localize("Credits"), "eroclient"};
+		Localize("Credits"), "eroclient", "Ero Credits"};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 
-	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS};
+	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS, SETTINGS_ERO_CREDITS};
 	const auto NavTheme = EroBrowserStyle::Palette();
 	const ColorRGBA NavBackground = EroBrowserStyle::Secondary.WithAlpha(.94f);
 	const ColorRGBA NavSelected = NavTheme.m_Accent.WithAlpha(.36f);
@@ -403,10 +405,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Row.VSplitLeft(32, &Icon, &Label);
 				Label.VSplitRight(20, &Label, &Arrow);
 				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-				Ui()->DoLabel(&Icon, "\uF07B", 12, TEXTALIGN_MC);
+				Ui()->DoLabel(&Icon, apIcons[MainSection], 12, TEXTALIGN_MC);
+				Ui()->DoLabel(&Arrow, FontIcon::CHEVRON_RIGHT, 9, TEXTALIGN_MC);
 				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 				Ui()->DoLabel(&Label, Localize(apFolders[MainSection][i]), Narrow ? 11 : 13, TEXTALIGN_ML);
-				Ui()->DoLabel(&Arrow, "›", 15, TEXTALIGN_MC);
 				if(Ui()->DoButtonLogic(&s_aFolders[Key], 0, &Row, BUTTONFLAG_LEFT))
 				{
 					SavedFolder = Key;
@@ -3133,6 +3135,77 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CREDITS);
 		RenderSettingsCredits(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_ERO_CREDITS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CREDITS);
+		MainView.Margin(10, &MainView);
+		CUIRect Title;
+		MainView.HSplitTop(44, &Title, &MainView);
+		Ui()->DoLabel(&Title, "Ero Credits", 24, TEXTALIGN_ML);
+		static CScrollRegion Scroll;
+		const auto Style = EroBrowserStyle::ScrollStyle();
+		Scroll.Begin(&MainView, &Style);
+		const double Now = double(time_get()) / time_freq();
+		static double s_LastCry = -2;
+		static double s_aJumpStart[std::size(EroCredits::s_aContributors)]{};
+		for(size_t i = 0; i < std::size(EroCredits::s_aContributors); ++i)
+		{
+			const auto &Person = EroCredits::s_aContributors[i];
+			const bool Stacked = MainView.w < 390;
+			CUIRect Card, Portrait, Text, Row;
+			MainView.HSplitTop(Stacked ? 340 : 200, &Card, &MainView);
+			MainView.HSplitTop(8, nullptr, &MainView);
+			Card.w = std::min(Card.w, 700.f);
+			Scroll.AddRect(Card);
+			if(Scroll.RectClipped(Card))
+				continue;
+			Card.Draw(NavBackground, IGraphics::CORNER_ALL, 10);
+			Card.Margin(14, &Card);
+			if(Stacked)
+				Card.HSplitTop(138, &Portrait, &Text);
+			else
+				Card.VSplitLeft(std::min(172.f, Card.w * .32f), &Portrait, &Text);
+			Portrait.HSplitBottom(24, &Portrait, &Row);
+			TextRender()->TextColor(NavTheme.m_Text.WithAlpha(.72f));
+			Ui()->DoLabel(&Row, Localize("Click the tee"), 10, TEXTALIGN_MC);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			const float Size = std::min({105.f, Portrait.w * .78f, Portrait.h * .68f});
+			const vec2 Center = Portrait.Center() + vec2(0, 9);
+			CUIRect Hit{Center.x - Size / 2, Center.y - Size / 2, Size, Size};
+			const bool Hover = Ui()->MouseHovered(&Hit);
+			if(Ui()->DoButtonLogic(&s_aJumpStart[i], 0, &Hit, BUTTONFLAG_LEFT))
+			{
+				s_aJumpStart[i] = Now;
+				if(Now - s_LastCry >= 1.0 && g_Config.m_SndEnable && g_Config.m_SndGame && g_Config.m_SndVolume && g_Config.m_SndGameVolume)
+				{
+					GameClient()->m_Sounds.Play(CSounds::CHN_GLOBAL, SOUND_PLAYER_PAIN_LONG, .8f);
+					s_LastCry = Now;
+				}
+			}
+			const float Phase = s_aJumpStart[i] > 0 ? std::clamp(float((Now - s_aJumpStart[i]) / .42), 0.f, 1.f) : 1.f;
+			const vec2 Pos = Center - vec2(0, Size * .96f * Phase * (1 - Phase));
+			const vec2 Look = Ui()->MousePos() - Pos;
+			CTeeRenderInfo Info;
+			Info.Apply(GameClient()->m_Skins.CachedPreview(Person.m_pSkin));
+			Info.ApplyColors(Person.m_CustomColors, Person.m_Body, Person.m_Feet);
+			Info.m_Size = Size;
+			RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, Phase < 1 ? EMOTE_SURPRISE : Hover ? EMOTE_HAPPY : EMOTE_NORMAL, Look / std::max(length(Look), 1.f), Pos);
+
+			Text.VSplitLeft(Stacked ? 0 : 10, nullptr, &Text);
+			Text.HSplitTop(34, &Row, &Text);
+			Ui()->DoLabel(&Row, Person.m_pName, 21, TEXTALIGN_ML);
+			Text.HSplitTop(23, &Row, &Text);
+			TextRender()->TextColor(NavTheme.m_Accent);
+			Ui()->DoLabel(&Row, Person.m_pRole, 15, TEXTALIGN_ML);
+			Text.HSplitTop(20, &Row, &Text);
+			TextRender()->TextColor(NavTheme.m_Text.WithAlpha(.72f));
+			Ui()->DoLabel(&Row, Localize(Person.m_pDate), 11, TEXTALIGN_ML);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			Text.HSplitTop(9, nullptr, &Text);
+			Ui()->DoLabel(&Text, Localize(Person.m_pThanks), 13, TEXTALIGN_TL, {.m_MaxWidth = Text.w});
+		}
+		Scroll.End();
 	}
 	else
 	{

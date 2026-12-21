@@ -6053,3 +6053,12 @@ Open Performance → Network Monitor to see existing measurements.
 
 Not bound
 == Не назначено
+
+December 2026
+== Декабрь 2026
+
+Click the tee
+== Нажмите на персонажа
+
+EroClient’s first tester. Thank you for your support, feedback and contribution to the project.
+== Первый тестировщик EroClient. Спасибо за поддержку, обратную связь и вклад в развитие проекта.
