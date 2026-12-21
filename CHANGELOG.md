@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.6 — Settings navigation
+
+Based on feedback from ASPO, Ero settings expand one category at a time in place. Click its heading again to collapse. Category selection and independent scroll positions are remembered.
+
 # EroClient · 11.6.0-alpha.5 — Update Reliability
 
 Manual update checks, bounded retries for transient errors, GitHub rate-limit handling, RU/EN diagnostics and a local updater log. Installer and pinned key unchanged. Native Windows verification pending.

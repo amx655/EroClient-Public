@@ -53,6 +53,18 @@ namespace EroUpdates
 }
 #endif
 
+// Folder lists no longer scroll. Their unused last memory slot remembers
+// the section's selection without moving any existing content scroll keys.
+static int &LastCategory(int Section)
+{
+	return EroMemory::Values[EroMemory::SCROLL + (EroMemory::FOLDER_PAGE + Section * 10) * 6 + 5];
+}
+
+static int ToggleCategory(int Open, int Clicked)
+{
+	return Open == Clicked ? 0 : Clicked;
+}
+
 void CMenus::SetNeedSendInfo()
 {
 	if(m_Dummy)
@@ -233,7 +245,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Ui()->DoLabel(&Link, "Ero Guide  ?", 12, TEXTALIGN_MC);
 			if(Ui()->DoButtonLogic(&Guide, 0, &Link, BUTTONFLAG_LEFT))
 			{
-				SavedFolder = 0;
+				SavedFolder = LastCategory(11);
 				s_Section = 11;
 				EroExperience::Open(11);
 			}
@@ -304,7 +316,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					EroExperience::Open(I);
 					EroExperience::Cue(GameClient(), SOUND_CHAT_CLIENT);
 				}
-				SavedFolder = 0;
+				SavedFolder = LastCategory(I);
 				s_Section = I;
 			}
 		}
@@ -387,70 +399,70 @@ void CMenus::RenderSettings(CUIRect MainView)
 			SavedFolder = 0;
 		const int Folder = SavedFolder;
 		const int Subpage = Folder % 10;
-		static CButtonContainer s_aFolders[120], s_Back;
+		static CButtonContainer s_aFolders[120];
 		static int ResetFolder = 0;
 		static bool ConfirmHistoryDelete = false;
 		if(Folder != 52)
 			ConfirmHistoryDelete = false;
 		static double LastResetTime = 0;
-		if(!Folder)
-		{
+		if(ResetFolder != Folder)
 			ResetFolder = 0;
-			EroMemory::CScope::Select(EroMemory::FOLDER_PAGE + BaseKey);
+		LastCategory(MainSection) = Folder;
 #if defined(CONF_FAMILY_WINDOWS)
-			EroUpdates::Poll();
-			static CButtonContainer CheckUpdates;
-			CUIRect Check, Status;
-			auto Updates = Line(MainView, Narrow ? 44 : 24);
-			if(Narrow)
-				Updates.HSplitTop(22, &Check, &Status);
-			else
-				Updates.VSplitLeft(175, &Check, &Status);
-			Status.VMargin(5, &Status);
-			if(Tab(&CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
-				EroUpdates::Launch();
-			Ui()->DoLabel(&Status, EroUpdates::Status(), 11, TEXTALIGN_ML);
-#endif
-			static CScrollRegion FolderScroll;
-			const auto Style = EroBrowserStyle::ScrollStyle();
-			FolderScroll.Begin(&MainView, &Style);
-			MainView.w = std::min(MainView.w, 680.f);
-			for(int i = 0; i < 8 && apFolders[MainSection][i]; ++i)
-			{
-				const int Key = BaseKey + i + 1;
-				auto Row = Line(MainView, 32);
-				FolderScroll.AddRect(Row);
-				if(FolderScroll.RectClipped(Row))
-					continue;
-				if(Ui()->MouseHovered(&Row))
-					Row.Draw(Highlight.WithAlpha(.11f), IGraphics::CORNER_ALL, 5);
-				EroBrowserStyle::Divider(Row);
-				CUIRect Icon, Label, Arrow;
-				Row.VSplitLeft(32, &Icon, &Label);
-				Label.VSplitRight(20, &Label, &Arrow);
-				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-				Ui()->DoLabel(&Icon, apIcons[MainSection], 12, TEXTALIGN_MC);
-				Ui()->DoLabel(&Arrow, FontIcon::CHEVRON_RIGHT, 9, TEXTALIGN_MC);
-				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-				Ui()->DoLabel(&Label, Localize(apFolders[MainSection][i]), Narrow ? 11 : 13, TEXTALIGN_ML);
-				if(Ui()->DoButtonLogic(&s_aFolders[Key], 0, &Row, BUTTONFLAG_LEFT))
-				{
-					SavedFolder = Key;
-					EroExperience::Feedback(EroExperience::TAB);
-				}
-			}
-			FolderScroll.End();
-		}
+		EroUpdates::Poll();
+		static CButtonContainer CheckUpdates;
+		CUIRect Check, UpdateStatus;
+		auto Updates = Line(MainView, Narrow ? 44 : 24);
+		if(Narrow)
+			Updates.HSplitTop(22, &Check, &UpdateStatus);
 		else
+			Updates.VSplitLeft(175, &Check, &UpdateStatus);
+		UpdateStatus.VMargin(5, &UpdateStatus);
+		if(Tab(&CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
+			EroUpdates::Launch();
+		Ui()->DoLabel(&UpdateStatus, EroUpdates::Status(), 11, TEXTALIGN_ML);
+#endif
+		// Keep all headers in view. Only the active body owns a scrolling region.
+		int CategoryCount = 0;
+		while(CategoryCount < 8 && apFolders[MainSection][CategoryCount])
+			++CategoryCount;
+		const float CategoryHeight = std::clamp(MainView.h * .42f / CategoryCount, 18.f, 25.f);
+		const float BodyHeight = std::max(0.f, MainView.h - CategoryCount * CategoryHeight);
+		CUIRect Remaining = MainView;
+		for(int i = 0; i < CategoryCount; ++i)
+		{
+			const int Key = BaseKey + i + 1;
+			const bool Active = Key == Folder;
+			CUIRect Row, Icon, Label, Arrow;
+			Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
+			if(Active || Ui()->MouseHovered(&Row))
+				Row.Draw(Highlight.WithAlpha(Active ? .12f : .06f), IGraphics::CORNER_ALL, 4);
+			EroBrowserStyle::Divider(Row);
+			Row.VSplitLeft(26, &Icon, &Label);
+			Label.VSplitRight(24, &Label, &Arrow);
+			TextRender()->TextColor(Active ? Highlight : Live.m_Text.WithAlpha(.75f));
+			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Ui()->DoLabel(&Icon, apIcons[MainSection], 11, TEXTALIGN_MC);
+			Ui()->DoLabel(&Arrow, Active ? FontIcon::CHEVRON_DOWN : FontIcon::CHEVRON_RIGHT, 9, TEXTALIGN_MC);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			TextRender()->TextColor(Live.m_Text);
+			Ui()->DoLabel(&Label, Localize(apFolders[MainSection][i]), Narrow ? 11 : 12, TEXTALIGN_ML);
+			if(Ui()->DoButtonLogic(&s_aFolders[Key], 0, &Row, BUTTONFLAG_LEFT))
+			{
+				SavedFolder = LastCategory(MainSection) = ToggleCategory(Folder, Key);
+				ResetFolder = 0;
+				ConfirmHistoryDelete = false;
+				EroExperience::Feedback(EroExperience::TAB);
+			}
+			if(Active)
+			{
+				Remaining.HSplitTop(BodyHeight, &MainView, &Remaining);
+				MainView.HMargin(3, &MainView);
+			}
+		}
+		if(Folder)
 		{
 		EroMemory::CScope::Select(EroMemory::FOLDER_PAGE + Folder);
-		auto Breadcrumb = Line(MainView, 23);
-		CUIRect BackButton;
-		Breadcrumb.VSplitLeft(68, &BackButton, &Breadcrumb);
-		if(Tab(&s_Back, BackButton, Localize("Back"), false))
-			SavedFolder = 0;
-		Breadcrumb.VSplitLeft(8, nullptr, &Breadcrumb);
-		Ui()->DoLabel(&Breadcrumb, Localize(apFolders[MainSection][FolderIndex]), Narrow ? 11 : 13, TEXTALIGN_ML);
 		if(MainSection == 1)
 			s_Section = 3;
 		else if(Folder == 2)

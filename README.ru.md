@@ -1,6 +1,6 @@
 <p align="center"><img src="data/ero_flow.png" width="90" alt="Ero Flow"></p>
 <h1 align="center">EroClient</h1>
-<p align="center">Windows x64 · OpenGL / Vulkan · 11.6.0-alpha.5</p>
+<p align="center">Windows x64 · OpenGL / Vulkan · 11.6.0-alpha.6</p>
 <p align="center"><a href="README.md">English</a> · <a href="CHANGELOG.md">Изменения</a> · <a href="SECURITY.md">Безопасность</a> · <a href="THIRD_PARTY_NOTICES.md">Авторы</a></p>
 
 EroClient — независимая модификация [TClient](https://github.com/TaterClient/TClient) и [DDNet](https://github.com/ddnet/ddnet) на основе [Teeworlds](https://github.com/teeworlds/teeworlds) для игроков [King of Gores](https://kog.tw/). Официального одобрения KoG нет. Перед включением дополнительных режимов ввода проверьте правила сервера.

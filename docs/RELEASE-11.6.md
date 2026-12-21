@@ -1,11 +1,11 @@
-## Update Reliability · Windows x64 · OpenGL / Vulkan
+## Settings navigation · Windows x64 · OpenGL / Vulkan
 
-Open Settings → EroClient and return to a folder list to check for updates. The helper retries temporary check failures twice and respects GitHub rate limits. The client distinguishes network failures, missing EroUpdater.exe, signature errors and an up-to-date installation.
+Thanks to ASPO for the feedback. Click a category heading to expand it in place. Click it again to close it, or choose another heading to switch. Performance and Gameplay remain separate. Each section remembers its selection. Scrolling and reset controls stay local to the selected category.
 
-Keep EroUpdater.exe beside EroClient.exe. Diagnostics are stored locally in `%LOCALAPPDATA%\EroClient\updater.log`. Older versions still use their original checker. If automatic detection fails, extract the signed Windows ZIP to a new folder. Native Windows testing of the full update cycle is pending.
+This is a prerelease. Layout and mouse interaction still need native Windows testing. Please include the section, resolution and UI language in reports.
 
-## Проверка обновлений
+## Навигация настроек
 
-Откройте настройки EroClient и перейдите к списку папок. Кнопка «Проверить обновления» запускает проверку вручную. При временной ошибке помощник повторит запрос дважды. При ограничении GitHub клиент покажет время ожидания. Отдельные сообщения объясняют ошибку сети, отсутствие EroUpdater.exe и проблему с подписью.
+Спасибо ASPO за обратную связь. Нажмите на заголовок категории, чтобы раскрыть её на месте. Повторное нажатие сворачивает категорию. При выборе другой предыдущая закрывается. Производительность и игровой процесс остались отдельными разделами. Выбор категории и положение прокрутки запоминаются. Сброс действует в пределах выбранной категории.
 
-Храните EroUpdater.exe рядом с EroClient.exe. Локальный журнал находится в `%LOCALAPPDATA%\EroClient\updater.log`. Старые версии используют прежний механизм проверки. Если обновление не обнаружено, распакуйте подписанный Windows ZIP в новую папку. Полный цикл обновления на Windows ещё предстоит проверить.
+Предварительная версия. Вёрстку и работу мыши ещё предстоит проверить на Windows. При сообщении об ошибке укажите раздел, разрешение и язык интерфейса.
