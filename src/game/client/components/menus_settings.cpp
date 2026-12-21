@@ -377,6 +377,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const int Subpage = Folder % 10;
 		static CButtonContainer s_aFolders[120], s_Back;
 		static int ResetFolder = 0;
+		static bool ConfirmHistoryDelete = false;
+		if(Folder != 52)
+			ConfirmHistoryDelete = false;
 		static double LastResetTime = 0;
 		if(!Folder)
 		{
@@ -545,7 +548,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Pins += EroMemory::Values[EroMemory::PINS + Q.m_Id] != 0;
 			}
 		bool ResetNow = false;
-		const bool CanReset = Folder == 33 || Folder == 35 || Folder == 51 || Folder == 52 || Folder == 53 ||
+		// Statistics and map history have no local defaults. Clearing history is a separate action.
+		const bool CanReset = Folder == 33 || Folder == 35 || Folder == 53 ||
 			Folder == 82 || Folder == 91 || QuickCount || Folder == 3 || Folder == 12 || Folder == 13 ||
 			Folder == 22 || Folder == 32 || Folder == 64 || Folder == 81 || Folder == 83;
 		if(CanReset)
@@ -630,14 +634,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 						str_copy(g_Config.m_TcTranslateOutgoingTarget, "en");
 						break;
 					case 35: EroMemory::Values[EroMemory::REGION] = 0; break;
-					case 51:
-					case 52:
-						EroSession::Sounds = false;
-						EroSession::Save(Storage());
-						EroMemory::Values[EroMemory::SESSION_PAGE] = 0;
-						EroMemory::Set(23, false);
-						EroMemory::Set(24, false);
-						break;
 					case 53:
 						EroSession::Enabled[EroSession::REVIEW] = false;
 						EroSession::Enabled[EroSession::SUMMARY] = true;
@@ -2512,16 +2508,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static CButtonContainer Buttons[16];
 			static float Hover[16]{};
 			static int Selected = -1;
-			if(ResetNow && Subpage != 3)
-				Selected = -1;
 			int &Page = EroMemory::Index(EroMemory::SESSION_PAGE, 10000);
 			bool List = EroMemory::Flag(23);
-			static bool Confirm = false;
 			static double LastOpen = -1, Start = 0;
 			if(Now - LastOpen > .28)
 			{
 				Start = Now;
-				Confirm = false;
+				ConfirmHistoryDelete = false;
 			}
 			LastOpen = Now;
 			auto Action = [&](int Id, CUIRect R, const char *Label, bool Active = false) {
@@ -2714,7 +2707,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Selected = -1;
 				List = false;
 				Page = 0;
-				Confirm = false;
+				ConfirmHistoryDelete = false;
 			}
 			Bar.VSplitLeft(5, nullptr, &Bar);
 			Bar.VSplitLeft(Bar.w * .49f, &Btn, &Bar);
@@ -2722,7 +2715,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{
 				List = true;
 				Page = 0;
-				Confirm = false;
+				ConfirmHistoryDelete = false;
 			}
 			Bar.VSplitLeft(5, nullptr, &Bar);
 			if(Action(2, Bar, Sounds ? Localize("Sound on") : Localize("Sound off"), Sounds))
@@ -2770,7 +2763,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Selected = Id;
 						List = false;
 						Page = 0;
-						Confirm = false;
+						ConfirmHistoryDelete = false;
 						break;
 					}
 				}
@@ -2799,10 +2792,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Footer.VSplitRight(std::min(178.f, Footer.w * .49f), &Footer, &Clear);
 			if(History.size() || Reviews.m_Count)
 			{
-				if(!Confirm)
+				if(!ConfirmHistoryDelete)
 				{
 					if(Action(8, Clear, Localize("Clear past sessions")))
-						Confirm = true;
+						ConfirmHistoryDelete = true;
 				}
 				else
 				{
@@ -2816,12 +2809,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Selected = -1;
 						List = false;
 						Page = 0;
-						Confirm = false;
+						ConfirmHistoryDelete = false;
 						Save(Storage());
 						SessionSound(SOUND_CHAT_HIGHLIGHT);
 					}
 					if(Action(10, Cancel, Localize("Cancel")))
-						Confirm = false;
+						ConfirmHistoryDelete = false;
 				}
 			}
 			if(Pages > 1)
