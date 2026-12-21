@@ -6101,3 +6101,6 @@ Update available in main menu
 
 Downloading update
 == Загрузка обновления
+
+More
+== Ещё

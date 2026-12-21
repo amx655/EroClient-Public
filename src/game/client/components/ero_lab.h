@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 namespace EroLab
 {
@@ -202,7 +203,9 @@ namespace EroLab
 		int m_Previous = -1, m_Count = 0, m_Context = 0;
 		float m_Base = 0, m_Jitter = 0;
 		bool m_Unstable = false, m_Background = false, m_Detail = false, m_Vsync = false;
-		const char *m_pNotice = "";
+		// Callers supply static localization keys.
+		const char *m_apNotices[4]{};
+		int m_NumNotices = 0;
 		bool m_Enabled = false, m_Alerts = false;
 
 		const char *Reason(int Flags) const
@@ -292,8 +295,28 @@ namespace EroLab
 		}
 		void Notify(int64_t Now, const char *pText)
 		{
-			m_pNotice = pText;
-			m_Until = Now + 4000;
+			AdvanceNotice(Now);
+			for(int i = 0; i < m_NumNotices; ++i)
+				if(std::strcmp(m_apNotices[i], pText) == 0)
+					return;
+			if(!m_NumNotices)
+				m_Until = Now + 4000;
+			if(m_NumNotices == 4)
+			{
+				m_apNotices[1] = m_apNotices[2];
+				m_apNotices[2] = m_apNotices[3];
+				--m_NumNotices;
+			}
+			m_apNotices[m_NumNotices++] = pText;
+		}
+		void AdvanceNotice(int64_t Now)
+		{
+			if(!m_NumNotices || Now < m_Until)
+				return;
+			--m_NumNotices;
+			for(int i = 0; i < m_NumNotices; ++i)
+				m_apNotices[i] = m_apNotices[i + 1];
+			m_Until = m_NumNotices ? Now + 4000 : 0;
 		}
 		void Reset()
 		{

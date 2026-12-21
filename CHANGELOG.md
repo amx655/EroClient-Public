@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.7 — Ero UI Evolution
+
+Fixed-size button feedback and toggle transitions, compact notices with duplicate suppression, updated spectator and vote panels, kill feed, dialogs and outline navigation. Uses existing animation preferences.
+
 # EroClient · 11.6.0-alpha.6 — Settings navigation
 
 Based on feedback from ASPO, Ero settings expand one category at a time in place. Click its heading again to collapse. Category selection and independent scroll positions are remembered.

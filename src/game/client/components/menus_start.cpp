@@ -6,6 +6,7 @@
 #include "ero_backgrounds.h"
 #include "ero_sakura.h"
 #include "ero_themes.h"
+#include "ero_browser_style.h"
 
 #include <base/time.h>
 #include <future>
@@ -132,9 +133,10 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 		const CUIRect Hit = R;
 		const bool Hover = Ui()->MouseHovered(&R);
 		const bool Main = Id == 1 || Id == 4 || Id == 5 || Id == 9;
-		const auto Fill = EroThemes::Blend((Id == 4 || Id == 9) ? Theme.m_Accent : Tile, Theme.m_Text, Hover ? .15f : 0.f);
-		if(Main || Hover)
-			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * S));
+		const float Light = EroBrowserStyle::Feedback(Ui(), &s_Buttons[Id], R);
+		const auto Fill = EroThemes::Blend((Id == 4 || Id == 9) ? Theme.m_Accent : Tile, Theme.m_Text, Light * .24f);
+		if(Main || Light > 0)
+			R.Draw(Main ? Fill : Fill.WithAlpha(std::min(1.f, Light * 2)), IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * S));
 		TextRender()->TextColor(Main || Hover ? EroThemes::Readable(Theme.m_Text, Fill) : Id == 7 && g_Config.m_UiUnreadNews ? Theme.m_Accent : Ink);
 		if(pIcon)
 		{
@@ -149,7 +151,10 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			else if(Hover)
 				GameClient()->m_Tooltips.DoToolTip(&s_Buttons[Id], &R, pLabel);
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-			Ui()->DoLabel(&Glyph, pIcon, (Main ? 20 : 16) * S, TEXTALIGN_MC);
+			if(Main)
+				Ui()->DoLabel(&Glyph, pIcon, 20 * S, TEXTALIGN_MC);
+			else
+				EroBrowserStyle::DrawNavigationIcon(Graphics(), Glyph, pIcon, EroThemes::Blend(Ink, Theme.m_Accent, Light));
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
 		if(Main || !pIcon)

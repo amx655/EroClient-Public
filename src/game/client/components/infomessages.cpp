@@ -19,6 +19,9 @@
 #include <game/localization.h>
 
 static constexpr float ROW_HEIGHT = 46.0f;
+static constexpr float FEED_HEIGHT = 1800.f;
+static constexpr float KILL_HEIGHT = 42.f;
+static constexpr float KILL_FONT = 30.f;
 static constexpr float FONT_SIZE = 36.0f;
 static constexpr float RACE_FLAG_SIZE = 52.0f;
 
@@ -127,7 +130,7 @@ void CInfoMessages::AddInfoMsg(const CInfoMsg &InfoMsg)
 		dbg_assert(InfoMsg.m_aVictimIds[i] >= 0 && InfoMsg.m_apVictimManagedTeeRenderInfos[i] != nullptr, "Info message victim invalid");
 	}
 
-	const float Height = 1.5f * 400.0f * 3.0f;
+	const float Height = FEED_HEIGHT;
 	const float Width = Height * Graphics()->ScreenAspect();
 
 	CScreenRect ScreenRect = Graphics()->GetScreen();
@@ -159,7 +162,7 @@ void CInfoMessages::CreateTextContainersIfNotCreated(CInfoMsg &InfoMsg)
 	if(!InfoMsg.m_VictimTextContainerIndex.Valid() && InfoMsg.m_aVictimName[0] != '\0')
 	{
 		CTextCursor Cursor;
-		Cursor.m_FontSize = FONT_SIZE;
+		Cursor.m_FontSize = InfoMsg.m_Type == EType::TYPE_KILL ? KILL_FONT : FONT_SIZE;
 		TextRender()->TextColor(NameColor(InfoMsg.m_aVictimIds[0]));
 		TextRender()->CreateTextContainer(InfoMsg.m_VictimTextContainerIndex, &Cursor, InfoMsg.m_aVictimName);
 	}
@@ -167,7 +170,7 @@ void CInfoMessages::CreateTextContainersIfNotCreated(CInfoMsg &InfoMsg)
 	if(!InfoMsg.m_KillerTextContainerIndex.Valid() && InfoMsg.m_aKillerName[0] != '\0')
 	{
 		CTextCursor Cursor;
-		Cursor.m_FontSize = FONT_SIZE;
+		Cursor.m_FontSize = InfoMsg.m_Type == EType::TYPE_KILL ? KILL_FONT : FONT_SIZE;
 		TextRender()->TextColor(NameColor(InfoMsg.m_KillerId));
 		TextRender()->CreateTextContainer(InfoMsg.m_KillerTextContainerIndex, &Cursor, InfoMsg.m_aKillerName);
 	}
@@ -309,6 +312,21 @@ void CInfoMessages::OnRaceFinishMessage(const CNetMsg_Sv_RaceFinish *pMsg)
 
 void CInfoMessages::RenderKillMsg(const CInfoMsg &InfoMsg, float x, float y)
 {
+	const float VictimWidth = InfoMsg.m_VictimTextContainerIndex.Valid() ? TextRender()->GetBoundingBoxTextContainer(InfoMsg.m_VictimTextContainerIndex).m_W : 0;
+	const float KillerWidth = InfoMsg.m_KillerTextContainerIndex.Valid() ? TextRender()->GetBoundingBoxTextContainer(InfoMsg.m_KillerTextContainerIndex).m_W : 0;
+	const bool HasKiller = InfoMsg.m_aVictimIds[0] != InfoMsg.m_KillerId;
+	const float Width = VictimWidth + 24 + 39 * InfoMsg.m_TeamSize + 27 + 42 + (HasKiller ? 51 + KillerWidth : 0);
+	// Fit very long team kills on portrait displays without dropping names.
+	const bool Fit = Width + 18 > x;
+	if(Fit)
+	{
+		const float Scale = (Width + 18) / x;
+		Graphics()->MapScreenToSize((x + 10) * Scale, FEED_HEIGHT * Scale);
+		x *= Scale;
+		y *= Scale;
+	}
+	Graphics()->DrawRect(x - Width - 14, y, Width + 14, KILL_HEIGHT, ColorRGBA(0x17171bu).WithAlpha(.62f), IGraphics::CORNER_ALL, 8);
+	x -= 7;
 	ColorRGBA TextColor;
 	if(InfoMsg.m_VictimDDTeam)
 		TextColor = GameClient()->GetDDTeamColor(InfoMsg.m_VictimDDTeam, 0.75f);
@@ -318,8 +336,8 @@ void CInfoMessages::RenderKillMsg(const CInfoMsg &InfoMsg, float x, float y)
 	// render victim name
 	if(InfoMsg.m_VictimTextContainerIndex.Valid())
 	{
-		x -= TextRender()->GetBoundingBoxTextContainer(InfoMsg.m_VictimTextContainerIndex).m_W;
-		TextRender()->RenderTextContainer(InfoMsg.m_VictimTextContainerIndex, TextColor, TextRender()->DefaultTextOutlineColor(), x, y + (ROW_HEIGHT - FONT_SIZE) / 2.0f);
+		x -= VictimWidth;
+		TextRender()->RenderTextContainer(InfoMsg.m_VictimTextContainerIndex, TextColor, TextRender()->DefaultTextOutlineColor(), x, y + (KILL_HEIGHT - KILL_FONT) / 2.0f);
 	}
 
 	// render victim flag
@@ -343,24 +361,26 @@ void CInfoMessages::RenderKillMsg(const CInfoMsg &InfoMsg, float x, float y)
 	// render victim tees
 	for(int j = (InfoMsg.m_TeamSize - 1); j >= 0; j--)
 	{
+		auto Tee = InfoMsg.m_apVictimManagedTeeRenderInfos[j]->TeeRenderInfo();
+		Tee.m_Size *= .82f;
 		vec2 OffsetToMid;
-		CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &InfoMsg.m_apVictimManagedTeeRenderInfos[j]->TeeRenderInfo(), OffsetToMid);
-		const vec2 TeeRenderPos = vec2(x, y + ROW_HEIGHT / 2.0f + OffsetToMid.y);
-		RenderTools()->RenderTee(CAnimState::GetIdle(), &InfoMsg.m_apVictimManagedTeeRenderInfos[j]->TeeRenderInfo(), EMOTE_PAIN, vec2(-1, 0), TeeRenderPos);
-		x -= 44.0f;
+		CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &Tee, OffsetToMid);
+		const vec2 TeeRenderPos = vec2(x, y + KILL_HEIGHT / 2.0f + OffsetToMid.y);
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_PAIN, vec2(-1, 0), TeeRenderPos);
+		x -= 39.f;
 	}
 
 	// render weapon
-	x -= 32.0f;
+	x -= 27.f;
 	if(InfoMsg.m_Weapon >= 0)
 	{
 		Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeapons[InfoMsg.m_Weapon]);
-		Graphics()->RenderQuadContainerAsSprite(m_SpriteQuadContainerIndex, 4 + InfoMsg.m_Weapon, x, y + 28);
+		Graphics()->RenderQuadContainerAsSprite(m_SpriteQuadContainerIndex, 4 + InfoMsg.m_Weapon, x, y + KILL_HEIGHT * .5f, .78f, .78f);
 	}
-	x -= 52.0f;
+	x -= 42.f;
 
 	// render killer (only if different from victim)
-	if(InfoMsg.m_aVictimIds[0] != InfoMsg.m_KillerId)
+	if(HasKiller)
 	{
 		// render killer flag
 		if(GameClient()->m_Snap.m_pGameInfoObj && (GameClient()->m_Snap.m_pGameInfoObj->m_GameFlags & GAMEFLAG_FLAGS) && (InfoMsg.m_ModeSpecial & 2))
@@ -383,20 +403,24 @@ void CInfoMessages::RenderKillMsg(const CInfoMsg &InfoMsg, float x, float y)
 		x -= 24.0f;
 		if(InfoMsg.m_pKillerManagedTeeRenderInfo != nullptr)
 		{
+			auto Tee = InfoMsg.m_pKillerManagedTeeRenderInfo->TeeRenderInfo();
+			Tee.m_Size *= .82f;
 			vec2 OffsetToMid;
-			CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &InfoMsg.m_pKillerManagedTeeRenderInfo->TeeRenderInfo(), OffsetToMid);
-			const vec2 TeeRenderPos = vec2(x, y + ROW_HEIGHT / 2.0f + OffsetToMid.y);
-			RenderTools()->RenderTee(CAnimState::GetIdle(), &InfoMsg.m_pKillerManagedTeeRenderInfo->TeeRenderInfo(), EMOTE_ANGRY, vec2(1, 0), TeeRenderPos);
+			CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &Tee, OffsetToMid);
+			const vec2 TeeRenderPos = vec2(x, y + KILL_HEIGHT / 2.0f + OffsetToMid.y);
+			RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_ANGRY, vec2(1, 0), TeeRenderPos);
 		}
-		x -= 32.0f;
+		x -= 27.f;
 
 		// render killer name
 		if(InfoMsg.m_KillerTextContainerIndex.Valid())
 		{
-			x -= TextRender()->GetBoundingBoxTextContainer(InfoMsg.m_KillerTextContainerIndex).m_W;
-			TextRender()->RenderTextContainer(InfoMsg.m_KillerTextContainerIndex, TextColor, TextRender()->DefaultTextOutlineColor(), x, y + (ROW_HEIGHT - FONT_SIZE) / 2.0f);
+			x -= KillerWidth;
+			TextRender()->RenderTextContainer(InfoMsg.m_KillerTextContainerIndex, TextColor, TextRender()->DefaultTextOutlineColor(), x, y + (KILL_HEIGHT - KILL_FONT) / 2.0f);
 		}
 	}
+	if(Fit)
+		Graphics()->MapScreenToSize(FEED_HEIGHT * Graphics()->ScreenAspect(), FEED_HEIGHT);
 }
 
 void CInfoMessages::RenderFinishMsg(const CInfoMsg &InfoMsg, float x, float y)
@@ -446,7 +470,7 @@ void CInfoMessages::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
-	const float Height = 1.5f * 400.0f * 3.0f;
+	const float Height = FEED_HEIGHT;
 	const float Width = Height * Graphics()->ScreenAspect();
 
 	Graphics()->MapScreenToSize(Width, Height);
@@ -479,7 +503,7 @@ void CInfoMessages::OnRender()
 		if(InfoMsg.m_Type == EType::TYPE_KILL && g_Config.m_ClShowKillMessages)
 		{
 			RenderKillMsg(InfoMsg, StartX, y);
-			y += ROW_HEIGHT;
+			y += KILL_HEIGHT + 2;
 		}
 		else if(InfoMsg.m_Type == EType::TYPE_FINISH && g_Config.m_ClShowFinishMessages)
 		{

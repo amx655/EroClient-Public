@@ -10,6 +10,20 @@
 
 namespace EroThemes
 {
+	inline float NoticeOpacity(float Age, float Duration)
+	{
+		if(Age < 0 || Age >= Duration)
+			return 0;
+		if(!g_Config.m_EroTransitions)
+			return 1;
+		return std::clamp(std::min(Age, Duration - Age) / (g_Config.m_EroTransitions == 1 ? .12f : .18f), 0.f, 1.f);
+	}
+
+	inline ColorRGBA NoticePanel(float Fade)
+	{
+		return ColorRGBA(0x17171bu).WithAlpha(.84f * Fade);
+	}
+
 	struct Palette
 	{
 		const char *m_pName;

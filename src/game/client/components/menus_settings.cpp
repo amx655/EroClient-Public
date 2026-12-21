@@ -254,8 +254,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const char *apSections[] = {Localize("Appearance"), Localize("Gameplay"), Localize("Chat"), "Performance", "Team", "Session", "Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
 		const char *apIcons[] = {FontIcon::BORDER_ALL, "\uF11B", FontIcon::COMMENT, "\uF201", "\uF0C0", "\uF017", "\uF06E", "\uF007", "\uF028", "\uF0B2", "\uF0AD", "\uF02D"};
 		auto Tab = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active) {
-			const bool Hot = Ui()->MouseHovered(&R);
-			const auto Fill = Active ? Highlight : Hot ? EroThemes::Blend(Card, Live.m_Text, .07f) : Card;
+			const float Light = EroBrowserStyle::Feedback(Ui(), pId, R);
+			const auto Fill = EroThemes::Blend(Active ? Highlight : Card, Active ? Live.m_Text : Highlight, Light * .22f);
 			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
 			const auto Old = TextRender()->GetTextColor();
 			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Fill));
@@ -774,7 +774,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Q.m_Bit || Q.m_Max == 1)
 				{
 					const int Mask = Q.m_Bit ? Q.m_Bit : 1;
-					EroBrowserStyle::SwitchRow(Ui(), Row, Localize(Q.m_pName), (V & Mask) != 0, Theme);
+					EroBrowserStyle::SwitchRow(Ui(), &ValueIds[Id], Row, Localize(Q.m_pName), (V & Mask) != 0, Theme);
 					if(Ui()->DoButtonLogic(&ValueIds[Id], 0, &Row, BUTTONFLAG_LEFT))
 						V ^= Mask;
 				}
@@ -827,8 +827,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				}
 				bool On = Setting & Bit;
 				float H = Slide(Hover[I], Hot ? 1.f : 0.f), K = Slide(Knob[I], On ? 1.f : 0.f), P = Slide(Press[I], Ui()->ActiveItem() == &Switches[I] ? 1.f : 0.f);
-				Cell.Margin(P, &Cell);
-				auto Surface = EroThemes::Blend(Card, Highlight, H * .14f + (I == 0 ? .12f * K : .0f));
+
+				auto Surface = EroThemes::Blend(Card, Highlight, H * .14f + .1f * P + (I == 0 ? .12f * K : .0f));
 				EroBrowserStyle::Divider(Cell);
 				Cell.VMargin(7, &Cell);
 				CUIRect Track;
@@ -1054,10 +1054,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Hover[Id] += std::clamp((Ui()->MouseHovered(&R) ? 1.f : 0.f) - Hover[Id], -Step, Step);
 						const bool IsSwitch = (View == INPUT_SETTINGS && (Id == 40 || (Id >= 33 && Id <= 36) || Id == 27 || Id == 41)) || Id == 43 || (View == EVENTS && (Id == 5 || Id == 6));
 						if(IsSwitch)
-							EroBrowserStyle::SwitchRow(Ui(), R, pTitle, Active, Theme);
+							EroBrowserStyle::SwitchRow(Ui(), &Buttons[Id], R, pTitle, Active, Theme);
 						else
 						{
-							const auto Surface = EroThemes::Blend(Card, Highlight, (Active ? .34f : 0.f) + Hover[Id] * .18f);
+							const auto Surface = EroThemes::Blend(Card, Highlight, (Active ? .34f : 0.f) + Hover[Id] * .10f + EroBrowserStyle::Feedback(Ui(), &Buttons[Id], R) * .15f);
 							R.Draw(Surface, IGraphics::CORNER_ALL, 4);
 							auto Old = TextRender()->GetTextColor();
 							TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
@@ -2559,9 +2559,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				float Target = Ui()->MouseHovered(&R) ? 1.f : 0.f;
 				float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
 				Hover[Id] += std::clamp(Target - Hover[Id], -Step, Step);
-				if(Ui()->ActiveItem() == &Buttons[Id])
-					R.Margin(1, &R);
-				R.Draw(EroThemes::Blend(Card, Highlight, (Active ? .24f : .025f) + .14f * Hover[Id]), IGraphics::CORNER_ALL, 5);
+				const float Press = EroBrowserStyle::Feedback(Ui(), &Buttons[Id], R);
+				R.Draw(EroThemes::Blend(Card, Highlight, (Active ? .24f : .025f) + .08f * Hover[Id] + .14f * Press), IGraphics::CORNER_ALL, 5);
 				if(Label)
 					Ui()->DoLabel(&R, Label, 11, TEXTALIGN_MC);
 				if(!Ui()->DoButtonLogic(&Buttons[Id], 0, &R, BUTTONFLAG_LEFT))
@@ -2602,7 +2601,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				CUIRect Cell;
 				OptionRow.VSplitLeft(Body.w / Columns, &Cell, &OptionRow);
 				Cell.VMargin(4, &Cell);
-				EroBrowserStyle::SwitchRow(Ui(), Cell, Localize(apOptions[I]), Enabled[I], Theme);
+				EroBrowserStyle::SwitchRow(Ui(), &Options[I], Cell, Localize(apOptions[I]), Enabled[I], Theme);
 				if(Ui()->DoButtonLogic(&Options[I], 0, &Cell, BUTTONFLAG_LEFT))
 				{
 					Enabled[I] = !Enabled[I];
@@ -2893,7 +2892,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				{
 					auto Row = Line(Notifications);
 					Scroll.AddRect(Row);
-					EroBrowserStyle::SwitchRow(Ui(), Row, Localize(apNames[i]), *apValues[i] != 0, Theme);
+					EroBrowserStyle::SwitchRow(Ui(), apValues[i], Row, Localize(apNames[i]), *apValues[i] != 0, Theme);
 					if(Ui()->DoButtonLogic(apValues[i], 0, &Row, BUTTONFLAG_LEFT))
 						*apValues[i] ^= 1;
 				}

@@ -1,6 +1,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_BROWSER_STYLE_H
 #define GAME_CLIENT_COMPONENTS_ERO_BROWSER_STYLE_H
 #include "ero_themes.h"
+#include <base/time.h>
 
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
@@ -8,6 +9,8 @@
 
 namespace EroBrowserStyle
 {
+	void DrawNavigationIcon(IGraphics *pGraphics, const CUIRect &R, const char *pIcon, ColorRGBA Color);
+
 	// Neutral shell surfaces keep theme accents and text independent of the backdrop.
 	inline constexpr ColorRGBA Background(0x111115u);
 	inline constexpr ColorRGBA Panel(0x17171Bu);
@@ -70,22 +73,65 @@ namespace EroBrowserStyle
 		return Click;
 	}
 
-	inline void SwitchRow(CUi *pUi, CUIRect R, const char *pLabel, bool On, const EroThemes::Palette &T)
+	// Short-lived visual state only. The control's binding is never interpolated.
+	inline float Motion(const void *pId, float Target, bool Toggle = false)
+	{
+		struct CState
+		{
+			const void *m_pId;
+			int64_t m_Last;
+			float m_Value;
+		};
+		static CState s_aState[2][512]{};
+		const auto Hash = reinterpret_cast<uintptr_t>(pId) * uintptr_t(2654435761u);
+		const auto Now = time_get();
+		auto *pState = &s_aState[Toggle][(Hash >> 16) & 511];
+		for(unsigned i = 0; i < 4; ++i)
+		{
+			auto &Entry = s_aState[Toggle][((Hash >> 16) + i) & 511];
+			if(Entry.m_pId == pId)
+			{
+				pState = &Entry;
+				break;
+			}
+			if(Entry.m_Last < pState->m_Last)
+				pState = &Entry;
+		}
+		const float Dt = float(Now - pState->m_Last) / time_freq();
+		if(!g_Config.m_EroTransitions || pState->m_pId != pId || Dt > .25f)
+			pState->m_Value = Target;
+		else
+		{
+			const float Step = Dt / (g_Config.m_EroTransitions == 1 ? .085f : .125f);
+			pState->m_Value += std::clamp(Target - pState->m_Value, -Step, Step);
+		}
+		pState->m_pId = pId;
+		pState->m_Last = Now;
+		return pState->m_Value;
+	}
+
+	inline float Feedback(CUi *pUi, const void *pId, const CUIRect &R)
+	{
+		return Motion(pId, pUi->ActiveItem() == pId ? 1.f : pUi->MouseHovered(&R) ? .5f : 0.f);
+	}
+
+	inline void SwitchRow(CUi *pUi, const void *pId, CUIRect R, const char *pLabel, bool On, const EroThemes::Palette &T)
 	{
 		Divider(R);
 		CUIRect Track;
 		R.VSplitRight(27, &R, &Track);
 		pUi->DoLabel(&R, pLabel, 12, TEXTALIGN_ML);
 		Track.HMargin((Track.h - 13) / 2, &Track);
-		Track.Draw(On ? T.m_Accent : ColorRGBA(1, 1, 1, .19f), IGraphics::CORNER_ALL, 6.5f);
-		CUIRect{Track.x + (On ? 16 : 2), Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+		const float Phase = Motion(pId, On ? 1.f : 0.f, true);
+		Track.Draw(EroThemes::Blend(ColorRGBA(1, 1, 1, .19f), T.m_Accent, Phase), IGraphics::CORNER_ALL, 6.5f);
+		CUIRect{Track.x + 2 + 14 * Phase, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
 	}
 
 	inline bool Tab(CUi *pUi, const void *pId, const char *pLabel, bool Active, const CUIRect *pRect, const EroThemes::Palette &T, float Size)
 	{
 		const CUIRect &R = *pRect;
-		if(pUi->MouseHovered(&R))
-			R.Draw(ColorRGBA(1, 1, 1, .04f), 0, 0);
+		if(const float Hot = Feedback(pUi, pId, R); Hot > 0)
+			R.Draw(T.m_Accent.WithAlpha(.15f * Hot), 0, 0);
 		if(Active)
 			CUIRect{R.x + 4, R.y + R.h - 2, R.w - 8, 2}.Draw(T.m_Accent, 0, 0);
 		SLabelProperties Props;

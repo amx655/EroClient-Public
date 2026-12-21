@@ -4,6 +4,7 @@
 #include <engine/shared/ero_antiping.h>
 #include "components/ero_themes.h"
 #include "components/ero_lab.h"
+#include "components/ero_performance.h"
 #include "components/ero_input.h"
 #include "components/ero_gores.h"
 #include "components/ero_optimizer.h"
@@ -1205,21 +1206,36 @@ void CGameClient::OnRender()
 			Box.Push(Now, Client()->RenderFrameTime() * 1000.f, Box.FreshPing(
 				Client()->GameTick(g_Config.m_ClDummy), m_Snap.m_pLocalInfo ? m_Snap.m_pLocalInfo->m_Latency : -1,
 				g_Config.m_ClDummy), g_Config.m_EroPerfThreshold, Client()->ReceiveAgeMs());
-		if(Now < Box.m_Until)
+		Box.AdvanceNotice(Now);
+		if(Box.m_NumNotices && !m_Scoreboard.IsActive())
 		{
-			auto Old = Graphics()->GetScreen();
+			const auto Old = Graphics()->GetScreen();
 			Ui()->MapScreen();
-			auto R = *Ui()->Screen();
-			R.x += (R.w - 390) / 2;
-			R.y += 72;
-			R.w = 390;
-			R.h = 26;
-			R.Draw(EroThemes::Current().m_Panel, IGraphics::CORNER_ALL, 6);
-			Ui()->DoLabel(&R, Localize(Box.m_pNotice), 12, TEXTALIGN_MC);
+			const auto Screen = *Ui()->Screen();
+			const float Fade = EroThemes::NoticeOpacity(4.f - (Box.m_Until - Now) * .001f, 4.f);
+			const char *pNotice = Localize(Box.m_apNotices[0]);
+			const float Width = std::min(Screen.w - 18, TextRender()->TextWidth(11, pNotice) + 24);
+			CUIRect R{Screen.Center().x - Width / 2, Screen.y + (m_Menus.IsActive() ? 30.f : Screen.h * .15f), Width, 23};
+			if(!m_Menus.IsActive())
+			{
+				const auto Intersects = [&](const CUIRect &B) {
+					return B.w > 0 && R.x < B.x + B.w + 3 && R.x + R.w + 3 > B.x &&
+						R.y < B.y + B.h + 3 && R.y + R.h + 3 > B.y;
+				};
+				const CUIRect Vote{0, 116, m_Voting.IsVoting() ? 270.f : 0.f, 140};
+				for(float Y : {90.f, 62.f, 124.f, 153.f, 182.f, 211.f, 240.f, 375.f, 407.f})
+				{
+					R.y = Y;
+					if(!Intersects(EroPerf::s_TeamBounds) && !Intersects(EroPerf::s_PerfBounds) && !Intersects(Vote))
+						break;
+				}
+			}
+			R.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 5);
+			SLabelProperties Props;
+			Props.SetColor(ColorRGBA(1, 1, 1, Fade));
+			Ui()->DoLabel(&R, pNotice, 11, TEXTALIGN_MC, Props);
 			Graphics()->MapScreen(Old);
 		}
-		else
-			Box.m_Until = 0;
 	}
 }
 

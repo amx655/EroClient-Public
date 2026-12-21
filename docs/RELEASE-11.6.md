@@ -1,11 +1,11 @@
-## Settings navigation · Windows x64 · OpenGL / Vulkan
+## Ero UI Evolution · Windows x64 · OpenGL / Vulkan
 
-Thanks to ASPO for the feedback. Click a category heading to expand it in place. Click it again to close it, or choose another heading to switch. Performance and Gameplay remain separate. Each section remembers its selection. Scrolling and reset controls stay local to the selected category.
+Buttons keep their size on press. Switches use the existing animation preference. Diagnostic messages queue locally and repeated notices are suppressed. The spectator HUD shows the followed player’s skin and available details. The vote panel shows server counts when available and keeps your key bindings. Updated kill feed, dialogs and outline navigation.
 
-This is a prerelease. Layout and mouse interaction still need native Windows testing. Please include the section, resolution and UI language in reports.
+This prerelease still needs native Windows testing. Please include your resolution, UI language, renderer and HUD layout when reporting visual issues. Custom HUD positions may still overlap.
 
-## Навигация настроек
+## Обновление интерфейса
 
-Спасибо ASPO за обратную связь. Нажмите на заголовок категории, чтобы раскрыть её на месте. Повторное нажатие сворачивает категорию. При выборе другой предыдущая закрывается. Производительность и игровой процесс остались отдельными разделами. Выбор категории и положение прокрутки запоминаются. Сброс действует в пределах выбранной категории.
+При нажатии кнопки сохраняют размер. Переключатели учитывают настройку анимаций. Диагностические сообщения показываются по очереди, повторы отфильтровываются. При наблюдении видны скин и доступные сведения об игроке. Голосование показывает присланные сервером результаты и назначенные клавиши. Обновлены лента смертей, диалоги и контурные иконки навигации.
 
-Предварительная версия. Вёрстку и работу мыши ещё предстоит проверить на Windows. При сообщении об ошибке укажите раздел, разрешение и язык интерфейса.
+Предварительная версия. Проверка на Windows ещё предстоит. При нестандартном размещении HUD возможны пересечения. В отчёте об ошибке укажите разрешение, язык, графический движок и расположение HUD.

@@ -81,6 +81,9 @@ namespace EroTeam
 			if(!g_Config.m_EroTeamNotices || (Minor && !g_Config.m_EroTeamSecondary))
 				return;
 			auto &S = s_State;
+			for(const auto &Note : S.m_Notes)
+				if(Now - Note.m_Start < 3.2 && !str_comp(Note.m_Message, Message))
+					return;
 			S.m_Notes[1] = S.m_Notes[0];
 			str_copy(S.m_Notes[0].m_Message, Message);
 			S.m_Notes[0].m_Start = Now;
@@ -240,9 +243,9 @@ namespace EroTeam
 				double Age = Now - Note.m_Start;
 				if(!Example && (!Note.m_Message[0] || Age >= 3.2 || (Note.m_Minor && !g_Config.m_EroTeamSecondary)))
 					continue;
-				float A = Example || !g_Config.m_EroTransitions ? 1.f : std::clamp(float(std::min(Age, 3.2 - Age) / .15), 0.f, 1.f);
+				float A = Example ? 1.f : EroThemes::NoticeOpacity(Age, 3.2f);
 				float B = H + 3 + N++ * 20;
-				R(0, B, W, 18).Draw(Theme.m_Panel.WithAlpha(Opacity * A), IGraphics::CORNER_ALL, 4 * Scale);
+				R(0, B, W, 18).Draw(EroThemes::NoticePanel(Opacity * A), IGraphics::CORNER_ALL, 4 * Scale);
 				if(Example)
 					str_format(Buf, sizeof(Buf), Localize("%s joined the team"), Names[1]);
 				Label(R(7, B, W - 14, 18), Example ? Buf : Note.m_Message, 10, Accent, A);
@@ -2312,28 +2315,47 @@ void CHud::RenderSpectatorHud()
 
 	// TClient
 	float AdjustedHeight = m_Height - (g_Config.m_TcStatusBar ? g_Config.m_TcStatusBarHeight : 0.0f);
-	// draw the box
-	Graphics()->DrawRect(m_Width - 180.0f, AdjustedHeight - 15.0f, 180.0f, 15.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_TL, 5.0f);
-
-	// draw the text
-	char aBuf[128];
-	if(GameClient()->m_MultiViewActivated)
+	const int Id = GameClient()->m_Snap.m_SpecInfo.m_SpectatorId;
+	const bool Following = !GameClient()->m_MultiViewActivated && Id >= 0 && Id < MAX_CLIENTS && GameClient()->m_aClients[Id].m_Active;
+	const float Width = std::min(m_Width - 6, Following ? 176.f : 112.f);
+	CUIRect Panel{m_Width - Width - 3, AdjustedHeight - 21, Width, 19};
+	Panel.Draw(EroThemes::NoticePanel(.9f), IGraphics::CORNER_ALL, 4);
+	CUIRect Label = Panel;
+	Label.VSplitRight(37, &Label, nullptr);
+	Label.VSplitLeft(4, nullptr, &Label);
+	if(Following)
 	{
-		str_copy(aBuf, Localize("Multi-View"));
-	}
-	else if(GameClient()->m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW)
-	{
-		const auto &Player = GameClient()->m_aClients[GameClient()->m_Snap.m_SpecInfo.m_SpectatorId];
+		const auto &Player = GameClient()->m_aClients[Id];
+		auto Tee = Player.m_RenderInfo;
+		Tee.m_Size = 15;
+		CUIRect Avatar;
+		Label.VSplitLeft(19, &Avatar, &Label);
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_NORMAL, vec2(1, 0), Avatar.Center() + vec2(0, 1));
+		char aName[128];
 		if(g_Config.m_ClShowIds)
-			str_format(aBuf, sizeof(aBuf), Localize("Following %d: %s", "Spectating"), Player.ClientId(), Player.m_aName);
+			str_format(aName, sizeof(aName), Localize("Following %d: %s", "Spectating"), Id, Player.m_aName);
 		else
-			str_format(aBuf, sizeof(aBuf), Localize("Following %s", "Spectating"), Player.m_aName);
+			str_format(aName, sizeof(aName), Localize("Following %s", "Spectating"), Player.m_aName);
+		const auto *pInfo = GameClient()->m_Snap.m_apPlayerInfos[Id];
+		CUIRect Name, Detail;
+		Label.HSplitTop(10, &Name, &Detail);
+		SLabelProperties Props;
+		Props.m_EllipsisAtEnd = true;
+		Props.m_MaxWidth = Label.w;
+		Ui()->DoLabel(&Name, aName, 7, TEXTALIGN_ML, Props);
+		char aDetail[96];
+		str_copy(aDetail, Player.m_aClan);
+		if(pInfo && pInfo->m_Latency >= 0 && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+		{
+			char aPing[32];
+			str_format(aPing, sizeof(aPing), Localize("%d ms"), pInfo->m_Latency);
+			str_format(aDetail, sizeof(aDetail), "%s%s%s", Player.m_aClan, Player.m_aClan[0] ? " · " : "", aPing);
+		}
+		Props.SetColor(ColorRGBA(.81f, .81f, .84f, 1));
+		Ui()->DoLabel(&Detail, aDetail, 6, TEXTALIGN_ML, Props);
 	}
 	else
-	{
-		str_copy(aBuf, Localize("Free-View"));
-	}
-	TextRender()->Text(m_Width - 174.0f, AdjustedHeight - 15.0f + (15.f - 8.f) / 2.f, 8.0f, aBuf, -1.0f);
+		Ui()->DoLabel(&Label, GameClient()->m_MultiViewActivated ? Localize("Multi-View") : Localize("Free-View"), 7, TEXTALIGN_ML);
 
 	// draw the camera info
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK && GameClient()->m_Camera.SpectatingPlayer() && GameClient()->m_Camera.CanUseAutoSpecCamera() && g_Config.m_ClSpecAutoSync)
@@ -2346,13 +2368,13 @@ void CHud::RenderSpectatorHud()
 		constexpr float IconWidth = 6.0f;
 		constexpr float Padding = 3.0f;
 		const float TagWidth = IconWidth + TextWidth + Padding * 3.0f;
-		const float TagX = m_Width - RightMargin - TagWidth;
-		Graphics()->DrawRect(TagX, m_Height - 12.0f, TagWidth, 10.0f, ColorRGBA(1.0f, 1.0f, 1.0f, AutoSpecCameraEnabled ? 0.50f : 0.10f), IGraphics::CORNER_ALL, 2.5f);
+		const float TagX = Panel.x + Panel.w - RightMargin - TagWidth;
+		Graphics()->DrawRect(TagX, AdjustedHeight - 16.5f, TagWidth, 10.0f, EroThemes::Current().m_Accent.WithAlpha(AutoSpecCameraEnabled ? .42f : .1f), IGraphics::CORNER_ALL, 2.5f);
 		TextRender()->TextColor(1, 1, 1, AutoSpecCameraEnabled ? 1.0f : 0.65f);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		TextRender()->Text(TagX + Padding, m_Height - 10.0f, 6.0f, FontIcon::CAMERA, -1.0f);
+		TextRender()->Text(TagX + Padding, AdjustedHeight - 14.5f, 6.0f, FontIcon::CAMERA, -1.0f);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-		TextRender()->Text(TagX + Padding + IconWidth + Padding, m_Height - 10.0f, 6.0f, pLabelText, -1.0f);
+		TextRender()->Text(TagX + Padding + IconWidth + Padding, AdjustedHeight - 14.5f, 6.0f, pLabelText, -1.0f);
 		TextRender()->TextColor(1, 1, 1, 1);
 	}
 }
@@ -2502,22 +2524,23 @@ void CHud::OnRender()
 			str_format(aLine, sizeof(aLine), Localize("Finish %.3f s · Freezes %s"), A.m_Finish / 1000., aFrozen);
 			const float Width = std::min(178.f, m_Width - 10);
 			CUIRect Summary{(m_Width - Width) / 2, 224, Width, 13};
-			const auto Theme = EroThemes::Current();
-			Summary.Draw(Theme.m_Panel.WithAlpha(.92f), IGraphics::CORNER_ALL, 3);
+			const float Fade = EroThemes::NoticeOpacity(6.f - float(EroSession::SummaryUntil - time_get()) / time_freq(), 6.f);
+			Summary.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 3);
 			SLabelProperties Props;
-			Props.SetColor(EroThemes::Readable(Theme.m_Text, Theme.m_Panel));
+			Props.SetColor(ColorRGBA(1, 1, 1, Fade));
 			Ui()->DoLabel(&Summary, aLine, 6, TEXTALIGN_MC, Props);
 		}
 		if(g_Config.m_ClShowRecord)
 			RenderRecord();
+		EroPerf::s_TeamBounds = EroPerf::s_PerfBounds = {};
 		if((EroPerf::s_Active || g_Config.m_EroTeamHud) && g_Config.m_ClShowhud)
 		{
 			auto Previous = Graphics()->GetScreen();
 			Graphics()->MapScreenToSize(m_Width * 2, m_Height * 2);
 			if(g_Config.m_EroTeamHud)
-				EroTeam::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false);
+				EroTeam::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, nullptr, &EroPerf::s_TeamBounds);
 			if(EroPerf::s_Active && !GameClient()->m_Scoreboard.IsActive())
-				EroPerf::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, EroPerf::s_Fade);
+				EroPerf::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, EroPerf::s_Fade, nullptr, &EroPerf::s_PerfBounds);
 			Graphics()->MapScreen(Previous);
 		}
 	}

@@ -532,8 +532,7 @@ namespace EroExperience
 			float K = Ease(On[Id], Active, .15f);
 			float P = Ease(Press[Id], U->ActiveItem() == &Keys[Id], .08f);
 			bool Click = U->DoButtonLogic(&Keys[Id], 0, &L, BUTTONFLAG_LEFT);
-			L.Margin(P, &L);
-			auto Fill = EroThemes::Blend(Raised, T.m_Accent, .30f * K + .10f * H);
+			auto Fill = EroThemes::Blend(Raised, T.m_Accent, .30f * K + .10f * H + .15f * P);
 			if(S)
 				L.Draw(Fill, IGraphics::CORNER_ALL, 4);
 			else
