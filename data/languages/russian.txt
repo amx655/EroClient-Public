@@ -5969,3 +5969,87 @@ Restarting client
 
 Update failed
 == Ошибка обновления
+
+Themes
+== Темы
+
+Input and Fast Input
+== Ввод и Fast Input
+
+AntiPing and Auto Margin
+== AntiPing и автозапас
+
+Snap Tap and debounce
+== Snap Tap и фильтр повторов
+
+Chat interaction
+== Взаимодействие с чатом
+
+Monitoring HUD
+== Мониторинг HUD
+
+Diagnostics and BlackBox
+== Диагностика и BlackBox
+
+Benchmark and profiler
+== Тест и профайлер
+
+Network Monitor
+== Мониторинг сети
+
+Notifications
+== Уведомления
+
+Statistics
+== Статистика
+
+Profiles
+== Профили
+
+Import settings
+== Импорт настроек
+
+Backups
+== Резервные копии
+
+Volume
+== Громкость
+
+Audio Studio
+== Аудиостудия
+
+Background music
+== Фоновая музыка
+
+HUD elements
+== Элементы HUD
+
+Recovery
+== Восстановление
+
+Error diagnostics
+== Диагностика ошибок
+
+Feature guides
+== Руководства по функциям
+
+Performance
+== Производительность
+
+Market
+== Маркет
+
+Chat cursor · Controls
+== Курсор чата · Управление
+
+Cycle built-in, favorite and imported backgrounds.
+== Переключение встроенных, избранных и импортированных фонов.
+
+Search guides
+== Поиск по руководствам
+
+Open Performance → Network Monitor to see existing measurements.
+== Замеры доступны в разделе «Производительность → Мониторинг сети».
+
+Not bound
+== Не назначено

@@ -300,7 +300,7 @@ void CScrollRegion::DoScrollInput()
 			const bool IsPageScroll = Input()->AltIsPressed();
 			float ScrollUnit = IsPageScroll && !ProgrammaticScroll ? ContentAreaSize() : m_Params.m_ScrollUnit;
 			if(!ProgrammaticScroll && !IsPageScroll && EroMemory::CScope::Page >= 0)
-				ScrollUnit *= 1.5f;
+				ScrollUnit *= EroMemory::CScope::Page >= EroMemory::FOLDER_PAGE ? 1.875f : 1.5f;
 
 			m_AnimTimeMax = g_Config.m_UiSmoothScrollTime / 1000.0f;
 			m_AnimTime = m_AnimTimeMax;

@@ -11,8 +11,8 @@ namespace EroMemory
 		SECTION, APPEARANCE, ASSETS, TCLIENT, BACKGROUNDS, CHAT_FORMAT,
 		MARKET_VIEW, MARKET_KIND, STUDIO_KIND, STUDIO_ZOOM, STUDIO_MODE,
 		HUD_TARGET, REGION, OPTIMIZER, SESSION_PAGE, MARKET_LOCAL, STUDIO_LOCAL, MARKET_PAGE, MARKET_FILTER, MARKET_SOURCE, MARKET_ORDER,
-		TAB_CLASSIC, TAB_ALPHA, TAB_SCALE, TAB_NO_CLANS, TAB_NO_FLAGS, TAB_OPEN,
-		FLAGS = 32, PINS = 96, SCROLL = 192, COUNT = SCROLL + 96 * 6
+		TAB_CLASSIC, TAB_ALPHA, TAB_SCALE, TAB_NO_CLANS, TAB_NO_FLAGS, TAB_OPEN, FOLDER,
+		FLAGS = 32, PINS = 96, SCROLL = 192, FOLDER_PAGE = 96, PAGE_COUNT = FOLDER_PAGE + 120, COUNT = SCROLL + PAGE_COUNT * 6
 	};
 	inline std::array<int, COUNT> Values{};
 
@@ -59,7 +59,7 @@ namespace EroMemory
 		static void Select(int Key) { Page = Key; Next = 0; }
 		static int Slot()
 		{
-			return Page < 0 || Page >= 96 || Next >= 6 ? -1 : SCROLL + Page * 6 + Next++;
+			return Page < 0 || Page >= PAGE_COUNT || Next >= 6 ? -1 : SCROLL + Page * 6 + Next++;
 		}
 	};
 }

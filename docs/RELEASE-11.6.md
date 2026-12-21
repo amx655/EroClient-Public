@@ -1,7 +1,11 @@
-# EroClient 11.6.0-alpha.2 · Windows x64 · OpenGL / Vulkan
+## Settings Architecture · Windows x64 (OpenGL / Vulkan)
 
-This test build validates Seamless Update from 11.6.0-alpha.1. Only the version and documentation changed. No gameplay or settings changes. Back up your installation and user data before testing. After updating, check the displayed version, binds, profiles and custom assets. Native Windows restart and recovery still need confirmation.
+EroClient settings now open as compact folders. Use Back to return to the folder list. Find Input, AntiPing, Subtick, Gores and Snap Tap under Gameplay. Performance keeps HUD monitoring, diagnostics, optimization, profiling and network measurements.
 
-Тест перехода с 11.6.0-alpha.1 через Seamless Update. Изменены только версия и документация. Перед тестом сохраните копию установки и пользовательских данных. После обновления проверьте номер версии, бинды, профили и свои ресурсы. Перезапуск и восстановление на Windows ещё требуют проверки.
+This is a prerelease. Back up your settings before testing. Native Windows layout and scroll restoration across resolutions still need verification. Report the affected folder, language and resolution with any layout issue.
 
-[Signature verification / Проверка подписи](https://github.com/amx655/EroClient-Public/blob/main/SECURITY.md)
+## Настройки EroClient
+
+Выберите папку, чтобы открыть параметры. Кнопка «Назад» возвращает к списку. Ввод, AntiPing, Subtick, Gores и Snap Tap перенесены в «Игровой процесс». Мониторинг HUD, диагностика, оптимизация, профайлер и сетевые замеры остались в разделе производительности.
+
+Тестовая версия. Перед проверкой сохраните копию настроек. Вёрстку и восстановление прокрутки при смене разрешения предстоит проверить на Windows. В сообщении об ошибке укажите папку, язык и разрешение.

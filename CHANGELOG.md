@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.3
+
+Ero settings now use folder pages with Back navigation and separate scroll positions. Gameplay groups input and AntiPing controls. Existing configuration keys and bindings are retained.
+
 # EroClient · 11.6.0-alpha.2
 
 Seamless Update validation from alpha.1. Version and documentation only.

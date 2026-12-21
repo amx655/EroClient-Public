@@ -442,7 +442,7 @@ namespace EroExperience
 
 	namespace
 	{
-		const char *Titles[] = {"Visual+", "Profiles+", "Audio+", "HUD Studio", "Stability+", "Ero Guide"};
+		const char *Titles[] = {"Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
 		const char *Summary[] = {"Preview map details, labels and effects before applying.", "Compare and save visual, HUD and sound settings.",
 			"Adjust game and interface sounds separately.", "Drag the panels to arrange your game screen.",
 			"Check local files and back up supported settings.", "Search for a setting and open its module."};
@@ -468,10 +468,13 @@ namespace EroExperience
 		const char *ProfileNames[] = {"KoG Competitive", "Comfort", "Visual", "DDNet / Ero"};
 		const char *VisualNames[] = {"Competitive", "Balanced", "Beautiful", "Custom"};
 	}
-	void Draw(CGameClient *G, CUIRect R, int &Section)
+	void Draw(CGameClient *G, CUIRect R, int &Section, int Folder, bool ResetNow)
 	{
-		if(Section != Page)
+		static int PreviousFolder = 0;
+		if(Section != Page || PreviousFolder != Folder)
 			Open(Section);
+		PreviousFolder = Folder;
+		const int Part = Folder % 10;
 		const int M = Page - 6;
 		auto &Scroll = aScroll[M];
 		Target = EroMemory::Index(EroMemory::HUD_TARGET, 1);
@@ -638,12 +641,12 @@ namespace EroExperience
 		Scroll.Begin(&R, &ScrollStyle);
 		R.w = std::min(R.w, 850.f);
 		CUIRect Body = R;
-		Body.h = 4000;
-		auto Banner = Card(Line(Body, 38, 4));
+		Body.h = 8000;
+		auto Banner = Line(Body, 23, 4);
 		CUIRect More;
 		Banner.VSplitRight(106, &Banner, &More);
 		Banner.VSplitRight(6, &Banner, nullptr);
-		Label(Banner, Localize(Summary[M]), 11, Ink);
+		Hint(More, Summary[M]);
 		if(Button(0, More,
 			   Help   ? Localize("Back") :
 			   M == 3 ? Localize("How to use") :
@@ -712,13 +715,9 @@ namespace EroExperience
 		}
 		else if(M == 0)
 		{
+			if(Part == 4)
 			{
 				using namespace EroMemory;
-				static CButtonContainer s_Tab;
-				auto Header = Line(Body, 23, 3);
-				if(EroBrowserStyle::Disclosure(U, &s_Tab, Header, EroTab() ? "TAB · Ero" : Localize("TAB · Classic"), EroMemory::Values[TAB_OPEN] != 0))
-					EroMemory::Values[TAB_OPEN] = !EroMemory::Values[TAB_OPEN];
-				if(EroMemory::Values[TAB_OPEN])
 				{
 					auto Mode = Line(Body, 23);
 					if(Button(91, Cell(Mode, 0, 2), Localize("Classic"), !EroTab()))
@@ -740,10 +739,10 @@ namespace EroExperience
 						if(Switch(96, Line(Body, 22, 1), Flags, Localize("Show flags"), nullptr))
 							EroMemory::Values[TAB_NO_FLAGS] = !Flags;
 					}
-					if(Button(97, Line(Body, 22), Localize("Reset TAB")))
-						std::fill(EroMemory::Values.begin() + TAB_CLASSIC, EroMemory::Values.begin() + TAB_OPEN, 0);
 				}
 			}
+			else
+			{
 			if(VisualIndex == -1)
 			{
 				VisualIndex = 3;
@@ -791,8 +790,11 @@ namespace EroExperience
 			}
 			else
 				A.VSplitMid(&Left, &Right, 9);
-			Slider(10, Line(Left, 49), Draft[0], 0, 100, Localize(Fields[0].Title), Hints[0]);
-			for(int i = 1; i < 8; i++)
+			const int First = Part == 1 ? 0 : Part == 2 ? 6 : 4;
+			const int LastField = Part == 1 ? 4 : Part == 2 ? 8 : 6;
+			if(First == 0)
+				Slider(10, Line(Left, 49), Draft[0], 0, 100, Localize(Fields[0].Title), Hints[0]);
+			for(int i = std::max(First, 1); i < LastField; i++)
 				Switch(10 + i, Line(Left, 24, 3), Draft[i], Localize(Fields[i].Title), Hints[i]);
 			if(VisualIndex >= 0 && VisualIndex < 3)
 			{
@@ -848,7 +850,8 @@ namespace EroExperience
 			auto Footer = Line(Body, 29);
 			if(Button(20, Cell(Footer, 0, 3), Localize("DDNet defaults")))
 			{
-				Draft = Snapshot(true);
+				const auto Defaults = Snapshot(true);
+				std::copy(Defaults.begin() + First, Defaults.begin() + LastField, Draft.begin() + First);
 				VisualIndex = -2;
 			}
 			if(Button(21, Cell(Footer, 1, 3), Localize("Cancel"), false, SOUND_PICKUP_HEALTH))
@@ -863,14 +866,14 @@ namespace EroExperience
 					Pending = Task::SaveVisual;
 				Status = "Applied";
 			}
+			}
 		}
 		else if(M == 1)
 		{
-			static bool s_Migrate = false;
-			if(EroBrowserStyle::Disclosure(U, &s_Migrate, Line(Body, 23), "Ero Migration", s_Migrate))
-				s_Migrate = !s_Migrate;
-			if(s_Migrate)
+			if(Part == 2)
 				EroMigration::Draw(G, Line(Body, 260), false);
+			else
+			{
 			const auto Live = Snapshot();
 			auto Get = [](int I) {
 				return I < 4 ? Preset(I) : Profiles.Items[I - 4].Data;
@@ -1037,6 +1040,7 @@ namespace EroExperience
 			}
 			Label(Line(Body, 22), Localize("What changes?"), 13, Ink);
 			Diff(Body, Get(Selected), -1);
+			}
 		}
 		else if(M == 2)
 		{
@@ -1049,8 +1053,8 @@ namespace EroExperience
 				"Weapon spawn / tele-gun", "No ammo", "Hit", "", "", "", "Flag drop", "Flag return",
 				"Friendly flag grab", "Enemy flag grab", "Flag capture"};
 			static_assert(std::size(s_apEvents) == EroAudio::Count);
-			static CButtonContainer s_Studio, s_Groups[5];
-			static bool s_Open = false, s_aExpanded[] = {false, false, false, false, false};
+			static CButtonContainer s_Groups[5];
+			static bool s_aExpanded[] = {false, false, false, false, false};
 			static int s_Event = 0, s_Slot = 1;
 			static CLineInputBuffered<48> s_Name;
 			static CLineInputBuffered<40> s_File;
@@ -1062,15 +1066,13 @@ namespace EroExperience
 				s_First = false;
 			}
 			auto &Mix = EroAudio::Mixes[0];
+			if(Part == 3)
+			{
 			if(Switch(120, Line(Body, 24), g_Config.m_SndMusic, Localize("Sakura Lo-Fi"), "Local menu music. Fades when connecting."))
 				G->m_Menus.UpdateMusicState();
 			Slider(121, Line(Body, 49), g_Config.m_SndBackgroundMusicVolume, 0, 100, Localize("Background music volume"), nullptr);
-			auto StudioRow = Line(Body, 25);
-			Hint(StudioRow, "Packs apply after loading. Classic restores DDNet samples. Preview uses game volume.");
-			StudioRow.VSplitRight(20, &StudioRow, nullptr);
-			if(EroBrowserStyle::Disclosure(U, &s_Studio, StudioRow, "Ero Audio Studio", s_Open))
-				s_Open = !s_Open;
-			if(s_Open)
+			}
+			if(Part == 2)
 			{
 				EroAudio::KeepPreview();
 				auto Changed = [&]() {
@@ -1097,14 +1099,14 @@ namespace EroExperience
 				}
 				L = Line(Body, 23);
 				const bool Playing = EroAudio::PlayingSequence();
-				if(Button(70, Cell(L, 0, 2), Playing ? Localize("Stop") : Localize("Preview pack"), Playing, -1))
+				if(Button(70, L, Playing ? Localize("Stop") : Localize("Preview pack"), Playing, -1))
 				{
 					if(Playing)
 						EroAudio::StopPreview(G);
 					else
 						EroAudio::Preview(G, 0, true);
 				}
-				if(Button(71, Cell(L, 1, 2), Localize("Restore Classic"), false, -1))
+				if(ResetNow)
 				{
 					Mix.Select(0);
 					Changed();
@@ -1200,13 +1202,13 @@ namespace EroExperience
 						if(i != s_Event)
 							continue;
 						L = Line(Body, 22);
-						CUIRect Import, Folder;
+						CUIRect Import, FolderButton;
 						L.VSplitRight(L.w * .26f, &L, &Import);
-						L.VSplitLeft(L.w * .32f, &Folder, &L);
+						L.VSplitLeft(L.w * .32f, &FolderButton, &L);
 						L.VMargin(4, &L);
 						s_File.SetEmptyText("sound.opus");
 						U->DoEditBox(&s_File, &L, 11, IGraphics::CORNER_ALL, {}, &Raised);
-						if(Button(84, Folder, Localize("Folder")))
+						if(Button(84, FolderButton, Localize("Folder")))
 							EroAudio::OpenFolder(G);
 						if(Button(85, Import, Localize("Import")))
 						{
@@ -1223,6 +1225,13 @@ namespace EroExperience
 					}
 				}
 			}
+			if(Part == 1)
+			{
+				for(int i = 8; i <= 9; ++i)
+						Slider(i, Line(Body, 62), *Fields[i].Ptr, 0, 100, Localize(Fields[i].Title), Hints[i]);
+			}
+			if(Part == 4)
+			{
 			bool Off = !g_Config.m_SndEnable || !g_Config.m_SndVolume || !g_Config.m_EroUiVolume || g_Config.m_EroUiMute || Quiet;
 			auto Row = Line(Body, 26);
 			CUIRect Test;
@@ -1235,8 +1244,7 @@ namespace EroExperience
 				else
 					Cue(G, SOUND_CHAT_CLIENT, false, true);
 			}
-			for(int i = 8; i <= 10; i++)
-				Slider(i, Line(Body, 62), *Fields[i].Ptr, 0, 100, Localize(Fields[i].Title), Hints[i]);
+				Slider(10, Line(Body, 62), *Fields[10].Ptr, 0, 100, Localize(Fields[10].Title), Hints[10]);
 			for(int i = 11; i <= 13; i++)
 				Switch(i, Line(Body, 25, 3), *Fields[i].Ptr, Localize(Fields[i].Title), Hints[i]);
 			Switch(14, Line(Body, 25, 3), g_Config.m_EroPerfSounds, Localize("Performance+ sounds"), "Play feedback when adjusting Performance+ controls.");
@@ -1265,17 +1273,24 @@ namespace EroExperience
 						Preview = i;
 				}
 			}
+			}
 		}
 		else if(M == 3)
 		{
+			if(Part == 1)
+			{
+				Switch(4, Line(Body, 25), g_Config.m_EroPerfEnabled, "Performance HUD", nullptr);
+				Switch(5, Line(Body, 25), g_Config.m_EroTeamHud, "Team HUD", nullptr);
+			}
+			else
+			{
 			auto Row = Line(Body, 26);
-			const int Columns = Row.w < 390 ? 2 : 4;
-			if(Button(4, Cell(Row, 0, Columns), "Performance+", Target == 0))
-				Target = 0;
-			if(Button(5, Cell(Row, 1, Columns), "Team+", Target == 1))
-				Target = 1;
-			if(Columns == 2)
-				Row = Line(Body, 26);
+			if(Button(4, Row, Target ? "Team HUD" : "Performance HUD"))
+				Target ^= 1;
+			const int Columns = 2;
+			if(Part == 2)
+			{
+			Row = Line(Body, 26);
 			int Snap = Grid;
 			if(Switch(6, Cell(Row, Columns - 2, Columns), Snap, Localize("Grid"), "Snap positions to 5% steps. Turn off for free movement."))
 				Grid = Snap;
@@ -1284,6 +1299,7 @@ namespace EroExperience
 				int *P = &Draft[14 + Target * 4];
 				P[0] = P[0] >= 50 ? 100 : 0;
 				P[1] = P[1] >= 50 ? 100 : 0;
+			}
 			}
 			float Ratio = G->Graphics()->ScreenAspect();
 			float Height = std::min(204.f, Body.w / Ratio);
@@ -1306,7 +1322,7 @@ namespace EroExperience
 			EroPerf::Draw(G, Work, true, 1, &Draft[14], &Hit[0]);
 			EroTeam::Draw(G, Work, true, &Draft[18], &Hit[1]);
 			static vec2 Grab;
-			for(int k = 0; k < 2; k++)
+			for(int k = 0; Part == 2 && k < 2; k++)
 			{
 				int Id = k ? Target : 1 - Target;
 				if(Hit[Id].w > 0 && U->MouseHovered(&Hit[Id]))
@@ -1325,7 +1341,7 @@ namespace EroExperience
 			int *P = &Draft[14 + Target * 4];
 			if(Box.w > 0)
 			{
-				if(U->CheckActiveItem(&Keys[12 + Target]))
+				if(Part == 2 && U->CheckActiveItem(&Keys[12 + Target]))
 				{
 					if(!U->MouseButton(0))
 						U->SetActiveItem(nullptr);
@@ -1351,12 +1367,22 @@ namespace EroExperience
 			}
 			else
 				Label(Work, Localize("Enable at least one Performance+ metric"), 11, Ink, TEXTALIGN_MC);
+			if(Part == 3)
+			{
 			Row = Line(Body, 49);
 			Slider(20 + Target * 2, Cell(Row, 0, 2), P[2], 70, 160, Localize("Scale"), "Resize the selected panel within the screen.");
 			Slider(21 + Target * 2, Cell(Row, 1, 2), P[3], 15, 100, Localize("Panel opacity"), "Adjust panel fill without fading labels.");
+			}
 			Row = Line(Body, 27);
 			if(Button(8, Cell(Row, 0, 3), Localize("Reset")))
-				Draft = Snapshot(true);
+			{
+				const auto Defaults = Snapshot(true);
+				for(int i = 14 + (Part == 3 ? 2 : 0); i < 22; i += 4)
+				{
+					Draft[i] = Defaults[i];
+					Draft[i + 1] = Defaults[i + 1];
+				}
+			}
 			if(Button(9, Cell(Row, 1, 3), Localize("Cancel"), false, SOUND_PICKUP_HEALTH))
 				Draft = Snapshot();
 			if(Button(10, Cell(Row, 2, 3), Localize("Save"), true, SOUND_CHAT_SERVER))
@@ -1365,31 +1391,42 @@ namespace EroExperience
 				Status = "Layout saved";
 			}
 			char Position[128];
-			str_format(Position, sizeof(Position), "%s   ·   X %d%%    Y %d%%   ·   %s", Target ? "Team+" : "Performance+", P[0], P[1],
+			str_format(Position, sizeof(Position), "%s   ·   X %d%%    Y %d%%   ·   %s", Target ? "Team" : "Performance", P[0], P[1],
 				(Target ? g_Config.m_EroTeamHud : g_Config.m_EroPerfEnabled) ? Localize("HUD enabled") : Localize("Preview only"));
 			Label(Line(Body, 20), Position, 11, Muted);
+			}
 		}
 		else if(M == 4)
 		{
-			auto L = Line(Body, 29);
-			if(Button(4, Cell(L, 0, 3), Localize("Run check"), true))
+			CUIRect L;
+			if(Folder == 102)
+			{
+				L = Line(Body, 29);
+			if(Button(4, L, Localize("Run check"), true))
 			{
 				Checked = false;
 				Pending = Task::Check;
 				ConfirmAction = 0;
 				BackupReady = false;
 			}
-			if(Button(5, Cell(L, 1, 3), Localize("Back up")))
+			}
+			if(Folder == 73)
+			{
+				L = Line(Body, 29);
+			if(Button(5, Cell(L, 0, 2), Localize("Back up")))
 			{
 				ConfirmAction = 1;
 				BackupReady = false;
 			}
-			if(Button(6, Cell(L, 2, 3), Localize("Restore")))
+			if(Button(6, Cell(L, 1, 2), Localize("Restore")))
 			{
 				ConfirmAction = 0;
 				Pending = Task::ReadBackup;
 			}
 			Label(Line(Body, 19), Localize("Backup covers Visual+, audio, layout and selected interface settings."), 10.5f, Muted);
+			}
+			if(Folder == 102)
+			{
 			if(Checked)
 			{
 				auto Result = Card(Line(Body, 40));
@@ -1416,6 +1453,9 @@ namespace EroExperience
 			}
 			else
 				Label(Line(Body, 26), Localize("No checks have run yet"), 12, Muted);
+			}
+			if(Folder == 101)
+			{
 			Label(Line(Body, 22), Localize("Reset one module"), 13, Ink);
 			L = Line(Body, 28);
 			for(int i = 0; i < 3; i++)
@@ -1425,6 +1465,7 @@ namespace EroExperience
 					ConfirmAction = 2;
 					BackupReady = false;
 				}
+			}
 			if(BackupReady || ConfirmAction)
 			{
 				Label(Line(Body, 22),
@@ -1470,11 +1511,14 @@ namespace EroExperience
 		}
 		else
 		{
-			auto L = Line(Body, 28);
-			Search.SetEmptyText(Localize("Search settings"));
-			U->DoClearableEditBox(&Search, &L, 12);
-			const char *Q = str_utf8_skip_whitespaces(Search.GetString());
+			const char *Q = "";
 			int Hits = 0;
+			if(Part == 1)
+			{
+			auto L = Line(Body, 28);
+			Search.SetEmptyText(Localize("Search guides"));
+			U->DoClearableEditBox(&Search, &L, 12);
+			Q = str_utf8_skip_whitespaces(Search.GetString());
 			if(!*Q || str_utf8_find_nocase("Ero Audio Studio Opus", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q))
 			{
 				++Hits;
@@ -1544,14 +1588,9 @@ namespace EroExperience
 				Label(Line(Row, 16), Titles[i], 12, Accent);
 				Label(Row, Detail, 10.5f, Ink);
 			}
-			auto Topic = [&](int Id, const char *pName) {
-				if(*Q)
-					return true;
-				static CButtonContainer Topics[7];
-				bool Visible = EroMemory::Flag(57 + Id);
-				if(EroBrowserStyle::Disclosure(U, &Topics[Id], Line(Body, 23), pName, Visible))
-					EroMemory::Set(57 + Id, Visible = !Visible);
-				return Visible;
+			}
+			auto Topic = [&](int Id, const char *) {
+				return Part == Id + 2 || (Part == 1 && *Q);
 			};
 			if(!*Q || str_utf8_find_nocase(Localize("Search all players by nickname"), Q) || str_utf8_find_nocase("Ero Friends", Q) || str_utf8_find_nocase(Localize("All friends"), Q) || str_utf8_find_nocase(Localize("Recent players"), Q) || str_utf8_find_nocase(Localize("Favorites"), Q))
 			{
@@ -1575,7 +1614,7 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase(Localize("Ero Gores Mode"), Q) || str_utf8_find_nocase(Localize("Wheel: hammer / gun · 90 ms guard"), Q) || str_utf8_find_nocase("Ero Gores Mode Gores 2.2 Performance+ Benchmark Profiler Diagnostics+ BlackBox Smart Advisor Smart Optimizer ero_why_lag", Q) || str_utf8_find_nocase(Localize("Optimizer"), Q) || str_utf8_find_nocase(Localize("Benchmark"), Q) || str_utf8_find_nocase(Localize("Profiler"), Q))
 			{
 				++Hits;
-				if(Topic(1, "Performance+"))
+				if(Topic(1, "Performance"))
 				{
 					auto Row = Line(Body, 286);
 					if(Button(16, Row, nullptr))
@@ -1584,7 +1623,7 @@ namespace EroExperience
 						Page = -1;
 					}
 					Row.Margin(7, &Row);
-					Label(Line(Row, 16), "Performance+", 12, Accent);
+					Label(Line(Row, 16), "Performance", 12, Accent);
 					Label(Line(Row, 15), Localize("Input · Gores 2.2: left click hits once with the hammer, then selects the gun."), 10, Ink);
 					Label(Line(Row, 15), Localize("Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off."), 10, Muted);
 					Label(Line(Row, 15), Localize("Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling."), 10.5f, Ink);
@@ -1644,7 +1683,7 @@ namespace EroExperience
 					auto Row = Line(Body, 122);
 					Row.Margin(6, &Row);
 					Label(Line(Row, 17), "Network Monitor 2.0  /  Latency Benchmark", 12, Accent);
-					Label(Line(Row, 16), Localize("Open Network in Performance+ to see existing measurements."), 10, Ink);
+					Label(Line(Row, 16), Localize("Open Performance → Network Monitor to see existing measurements."), 10, Ink);
 					Label(Line(Row, 16), Localize("RTT uses a verified reply. Jitter tracks changes in reported ping."), 10, Ink);
 					Label(Line(Row, 16), Localize("Run each profile for 30 s. Compare average and peak packet age under similar conditions."), 10, Ink);
 					Label(Line(Row, 16), Localize("The table shows mean jitter and margin. Prediction does not measure input latency."), 10, Ink);
@@ -1654,11 +1693,11 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase("AntiPing Evolution Auto Margin Smart Smoothing Jitter Control Prediction Recovery Hook Stability Responsive Adaptive RTT", Q) || str_utf8_find_nocase(Localize("RTT is round-trip time. Jitter describes its variation."), Q))
 			{
 				++Hits;
-				if(Topic(5, "Performance+  /  AntiPing"))
+				if(Topic(5, "Gameplay  /  AntiPing"))
 				{
 					auto Row = Line(Body, 178);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Performance+  /  AntiPing", 12, Accent);
+					Label(Line(Row, 17), "Gameplay  /  AntiPing", 12, Accent);
 					Label(Line(Row, 16), Localize("Responsive: up to 16 units and 40 ms. Large corrections can look sharper."), 10, Ink);
 					Label(Line(Row, 16), Localize("Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing."), 10, Ink);
 					Label(Line(Row, 16), Localize("Smart Smoothing affects other players only. The hook follows the rendered tee."), 10, Ink);
@@ -1672,11 +1711,11 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase("Input+ Offline Input Tester Debounce Smart Tooltips Fast Smooth Adaptive Custom Snap Tap Subtick Aiming Prediction Offset", Q) || str_utf8_find_nocase(Localize("Offline Input Tester"), Q) || str_utf8_find_nocase(Localize("Smart Tooltips"), Q) || str_utf8_find_nocase(Localize("Movement"), Q))
 			{
 				++Hits;
-				if(Topic(6, "Performance+  /  Input+"))
+				if(Topic(6, "Gameplay  /  Input"))
 				{
 					auto Row = Line(Body, 140);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Performance+  /  Input+", 12, Accent);
+					Label(Line(Row, 17), "Gameplay  /  Input", 12, Accent);
 					Label(Line(Row, 16), Localize("Profiles set the Fast Input offset. Classic uses the original setting."), 10, Ink);
 					Label(Line(Row, 16), Localize("Filter held-key repeats only. A release always permits a new press."), 10, Ink);
 					Label(Line(Row, 16), Localize("Subtick 2.0 captures manual aim. Snap Tap delay applies only while both directions are held."), 10, Ink);
