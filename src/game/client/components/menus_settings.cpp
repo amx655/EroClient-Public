@@ -43,6 +43,16 @@
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
 
+#if defined(CONF_FAMILY_WINDOWS)
+namespace EroUpdates
+{
+	void Launch();
+	void Poll();
+	bool CanCheck();
+	const char *Status();
+}
+#endif
+
 void CMenus::SetNeedSendInfo()
 {
 	if(m_Dummy)
@@ -387,6 +397,20 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			ResetFolder = 0;
 			EroMemory::CScope::Select(EroMemory::FOLDER_PAGE + BaseKey);
+#if defined(CONF_FAMILY_WINDOWS)
+			EroUpdates::Poll();
+			static CButtonContainer CheckUpdates;
+			CUIRect Check, Status;
+			auto Updates = Line(MainView, Narrow ? 44 : 24);
+			if(Narrow)
+				Updates.HSplitTop(22, &Check, &Status);
+			else
+				Updates.VSplitLeft(175, &Check, &Status);
+			Status.VMargin(5, &Status);
+			if(Tab(&CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
+				EroUpdates::Launch();
+			Ui()->DoLabel(&Status, EroUpdates::Status(), 11, TEXTALIGN_ML);
+#endif
 			static CScrollRegion FolderScroll;
 			const auto Style = EroBrowserStyle::ScrollStyle();
 			FolderScroll.Begin(&MainView, &Style);

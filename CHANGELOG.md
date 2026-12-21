@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.5 — Update Reliability
+
+Manual update checks, bounded retries for transient errors, GitHub rate-limit handling, RU/EN diagnostics and a local updater log. Installer and pinned key unchanged. Native Windows verification pending.
+
 # EroClient · 11.6.0-alpha.4
 
 Ero Credits recognizes ASPO, founding tester #001. Settings folders now show section icons.

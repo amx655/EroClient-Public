@@ -8,6 +8,9 @@
 #include "ero_themes.h"
 
 #include <base/time.h>
+#include <future>
+#include <ctime>
+#include <base/log.h>
 
 #include <engine/client/updater.h>
 #include <engine/font_icons.h>
@@ -45,12 +48,52 @@ void EroBg::DrawLogo(IGraphics *pGraphics, float CenterX, float Y, float Size)
 #if defined(CONF_FAMILY_WINDOWS)
 namespace EroUpdates
 {
-	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED };
+	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED, CHECKING, RETRYING, CURRENT_VERSION, MISSING_HELPER, BAD_SIGNATURE, NO_NETWORK, RATE_LIMIT, BAD_METADATA, ACCESS_DENIED, START_FAILED };
 	static EState s_State;
 	static char s_aVersion[32];
 	static int s_Percent;
 	void Launch();
 	void Poll();
+	static long long s_Reset;
+	static unsigned s_Length;
+	static std::future<EState> s_Start;
+
+	bool CanCheck()
+	{
+		return !s_Start.valid() && s_State != CHECKING && s_State != RETRYING && s_State != FETCHING &&
+			s_State != VERIFYING && s_State != READY && (s_State != RATE_LIMIT || std::time(nullptr) >= s_Reset);
+	}
+
+	const char *Status()
+	{
+		switch(s_State)
+		{
+		case CHECKING: return Localize("Checking for updates…");
+		case RETRYING: return Localize("Network error. Retrying…");
+		case CURRENT_VERSION: return Localize("No updates available");
+		case MISSING_HELPER: return Localize("EroUpdater.exe missing");
+		case START_FAILED: return Localize("Cannot start updater");
+		case NO_NETWORK: return Localize("Update network error");
+		case ACCESS_DENIED: return Localize("GitHub access denied");
+		case BAD_SIGNATURE: return Localize("Update signature invalid or missing");
+		case BAD_METADATA: return Localize("Invalid release data");
+		case RATE_LIMIT:
+		{
+			static char aWait[128];
+			const auto Seconds = s_Reset - std::time(nullptr);
+			if(Seconds <= 0)
+				return Localize("Ready to check again");
+			str_format(aWait, sizeof(aWait), Localize("GitHub limit · retry in %lld s"), Seconds);
+			return aWait;
+		}
+		case OFFER: return Localize("Update available in main menu");
+		case LOCKED: return Localize("Signing key required");
+		case FETCHING: return Localize("Downloading update");
+		case VERIFYING: return Localize("Verifying update");
+		case READY: return Localize("Restarting client");
+		default: return Localize("Update failed");
+		}
+	}
 	bool Send(char Code);
 }
 #endif
@@ -126,7 +169,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	{
 		using namespace EroUpdates;
 		Poll();
-		if(s_State != HIDDEN)
+		if(s_State != HIDDEN && s_State != CURRENT_VERSION)
 		{
 			CUIRect Panel = Row(564, std::min(410 * S, Screen.w - 16 * S), 30);
 			Panel.Draw(Tile, IGraphics::CORNER_ALL, 4 * S);
@@ -135,16 +178,17 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			Panel.VSplitRight(170 * S, &Panel, &Right);
 			char aLabel[128];
 			str_format(aLabel, sizeof(aLabel), "%s  %s", Localize("Update available"), s_aVersion);
-			if(s_State == FAILED)
-				str_copy(aLabel, Localize("Update failed"));
+			const bool StatusOnly = s_State >= FAILED;
+			if(StatusOnly)
+				str_copy(aLabel, Status());
 			else if(s_State == FETCHING)
 				str_format(aLabel, sizeof(aLabel), "%s   %d%%", s_aVersion, s_Percent);
 			Ui()->DoLabel(&Panel, aLabel, 12 * S, TEXTALIGN_MC);
-			if(s_State == OFFER || s_State == FAILED)
+			if(s_State == OFFER || StatusOnly)
 			{
-				if(Action(9, Right, s_State == OFFER ? Localize("Update client") : Localize("Retry")))
+				if(CanCheck() && Action(9, Right, s_State == OFFER ? Localize("Update client") : Localize("Retry")))
 				{
-					if(s_State == FAILED)
+					if(StatusOnly)
 						Launch();
 					else if(Send('D'))
 					{
@@ -708,17 +752,40 @@ namespace EroUpdates
 		s_Read = s_Write = nullptr;
 	}
 
-	void Launch()
+	// If the helper cannot start, it cannot write its own diagnostics.
+	static void LogLaunchFailure(DWORD Error)
 	{
-		Close();
-		s_State = HIDDEN;
+		log_error("ero-updater", "Cannot start EroUpdater.exe (Windows error %lu)", Error);
+		wchar_t aLog[4096];
+		const DWORD Length = GetEnvironmentVariableW(L"LOCALAPPDATA", aLog, std::size(aLog));
+		if(!Length || Length > std::size(aLog) - 32)
+			return;
+		wcscat(aLog, L"\\EroClient");
+		CreateDirectoryW(aLog, nullptr);
+		wcscat(aLog, L"\\updater.log");
+		HANDLE File = CreateFileW(aLog, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if(File == INVALID_HANDLE_VALUE)
+			return;
+		LARGE_INTEGER Size;
+		if(GetFileSizeEx(File, &Size) && Size.QuadPart < 65536)
+		{
+			char aLine[96];
+			str_format(aLine, sizeof(aLine), "%lld START_FAILED win32=%lu\n", (long long)time_timestamp(), Error);
+			DWORD Written;
+			WriteFile(File, aLine, str_length(aLine), &Written, nullptr);
+		}
+		CloseHandle(File);
+	}
+
+	static EState StartHelper()
+	{
 		wchar_t aPath[4096];
 		const DWORD Length = GetModuleFileNameW(nullptr, aPath, std::size(aPath));
 		if(!Length || Length >= std::size(aPath))
-			return;
+			return START_FAILED;
 		auto *pSlash = wcsrchr(aPath, L'\\');
 		if(!pSlash || pSlash - aPath + 18 >= (int)std::size(aPath))
-			return;
+			return START_FAILED;
 		wcscpy(pSlash + 1, L"EroUpdater.exe");
 		wchar_t aArgs[256];
 		swprintf(aArgs, std::size(aArgs), L"EroUpdater.exe %lu %hs", GetCurrentProcessId(), CLIENT_RELEASE_VERSION);
@@ -727,6 +794,7 @@ namespace EroUpdates
 		SECURITY_ATTRIBUTES Security{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
 		HANDLE aChild[2]{};
 		bool Started = false;
+		DWORD Error = 0;
 		if(CreatePipe(&aChild[0], &s_Write, &Security, 0) &&
 			CreatePipe(&s_Read, &aChild[1], &Security, 0) &&
 			SetHandleInformation(s_Read, HANDLE_FLAG_INHERIT, 0) &&
@@ -751,6 +819,8 @@ namespace EroUpdates
 					CloseHandle(Process.hProcess);
 					Started = true;
 				}
+				if(!Started)
+					Error = GetLastError();
 				DeleteProcThreadAttributeList(Startup.lpAttributeList);
 			}
 			if(Startup.lpAttributeList)
@@ -759,8 +829,28 @@ namespace EroUpdates
 		for(auto Handle : aChild)
 			if(Handle)
 				CloseHandle(Handle);
-		if(!Started)
-			Close();
+		if(Started)
+			return CHECKING;
+		Close();
+		LogLaunchFailure(Error);
+		return Error == ERROR_FILE_NOT_FOUND || Error == ERROR_PATH_NOT_FOUND ? MISSING_HELPER : START_FAILED;
+	}
+
+	void Launch()
+	{
+		if(!CanCheck())
+			return;
+		Close();
+		s_Length = 0;
+		s_State = CHECKING;
+		try
+		{
+			s_Start = std::async(std::launch::async, StartHelper);
+		}
+		catch(const std::system_error &)
+		{
+			s_State = START_FAILED;
+		}
 	}
 
 	bool Send(char Code)
@@ -775,12 +865,19 @@ namespace EroUpdates
 
 	void Poll()
 	{
+		// The worker owns both pipe handles until get() synchronizes with it.
+		if(s_Start.valid())
+		{
+			if(s_Start.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+				return;
+			s_State = s_Start.get();
+		}
 		if(!s_Read)
 			return;
 		DWORD Available;
 		if(!PeekNamedPipe(s_Read, nullptr, 0, nullptr, &Available, nullptr))
 		{
-			if(s_State != LOCKED && s_State != HIDDEN)
+			if(s_State == CHECKING || s_State == RETRYING || s_State == OFFER || s_State == FETCHING || s_State == VERIFYING || s_State == READY)
 				s_State = FAILED;
 			Close();
 			return;
@@ -792,7 +889,6 @@ namespace EroUpdates
 		if(!ReadFile(s_Read, aData, std::min<DWORD>(Available, sizeof(aData)), &Read, nullptr))
 			return;
 		static char s_aLine[80];
-		static unsigned s_Length;
 		for(DWORD i = 0; i < Read; ++i)
 		{
 			if(aData[i] != '\n')
@@ -807,6 +903,23 @@ namespace EroUpdates
 			{
 				s_State = s_aLine[0] == 'L' ? LOCKED : OFFER;
 				str_copy(s_aVersion, s_aLine + (s_State == LOCKED ? 5 : 6));
+			}
+			else if(!str_comp(s_aLine, "CURRENT"))
+				s_State = CURRENT_VERSION;
+			else if(!str_comp(s_aLine, "RETRY"))
+				s_State = RETRYING;
+			else if(!str_comp(s_aLine, "NETWORK"))
+				s_State = NO_NETWORK;
+			else if(!str_comp(s_aLine, "SIGNATURE"))
+				s_State = BAD_SIGNATURE;
+			else if(!str_comp(s_aLine, "METADATA"))
+				s_State = BAD_METADATA;
+			else if(!str_comp(s_aLine, "DENIED"))
+				s_State = ACCESS_DENIED;
+			else if(str_startswith(s_aLine, "LIMIT "))
+			{
+				s_Reset = std::strtoll(s_aLine + 6, nullptr, 10);
+				s_State = RATE_LIMIT;
 			}
 			else if(!str_comp(s_aLine, "ERROR"))
 				s_State = FAILED;

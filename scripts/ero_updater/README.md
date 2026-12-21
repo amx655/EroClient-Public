@@ -30,3 +30,11 @@ python3 scripts/ero_updater/manifest.py /staging/EroClient-11.6.0-alpha.2-window
 ```
 
 Ship the verified ZIP, update-manifest.txt, ZIP.sig, release-public.pem, SHA256.txt and matching sources. Never upload the private key. Without --sign the script creates only a candidate manifest. The helper reconstructs the same bytes from the release tag, name and hash. Older helpers that only check final releases need a manual upgrade for previews.
+
+## Check diagnostics
+
+On Windows open Settings → EroClient and return to a folder list to check again. Download and installation still require the main menu. Ship the client and helper together. An older client cannot display the new status codes.
+
+The helper retries interrupted metadata and signature requests after 1 and 4 seconds. It never retries a partially written ZIP. On GitHub throttling, wait until the displayed cooldown expires and check again. The cooldown survives a restart. No credentials are required.
+
+Read %LOCALAPPDATA%\EroClient\updater.log for check outcomes and launch failures. The helper restarts the log at 64 KiB. CURRENT means no newer release, NETWORK means a request failed, LIMIT includes the next permitted Unix time, DENIED indicates access refusal, METADATA means unusable release data, and SIGNATURE means a missing or invalid signature. START_FAILED win32=2 usually means EroUpdater.exe is missing. Do not disable signature checks or download a standalone helper from an untrusted source.

@@ -23,14 +23,16 @@ func run() error {
 		return err
 	}
 	defer syscall.CloseHandle(parent)
+	diagnostic("CHECK " + repo)
 	r, a, err := latest(os.Args[2])
 	if err != nil {
-		return nil
+		return err
 	}
 	if pin() == nil {
 		fmt.Println("LOCK", r.Tag)
 		return nil
 	}
+	diagnostic("OFFER " + r.Tag)
 	fmt.Println("OFFER", r.Tag)
 	input := bufio.NewReader(os.Stdin)
 	if b, err := input.ReadByte(); err != nil || b != 'D' {
@@ -71,7 +73,8 @@ func run() error {
 	return nil
 }
 func main() {
-	if run() != nil {
-		fmt.Println("ERROR")
+	if err := run(); err != nil {
+		diagnostic(code(err))
+		fmt.Println(code(err))
 	}
 }

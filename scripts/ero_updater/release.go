@@ -101,14 +101,23 @@ func fetch(url string, limit int64, dst io.Writer) error {
 	req.Header.Set("User-Agent", "EroClient-Seamless")
 	res, err := c.Do(req)
 	if err != nil {
-		return err
+		if errors.Is(err, invalid) {
+			return invalid
+		}
+		return network
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 || res.ContentLength > limit {
+	if err := statusError(res, time.Now()); err != nil {
+		return err
+	}
+	if res.ContentLength > limit {
 		return invalid
 	}
 	n, err := io.Copy(dst, io.LimitReader(res.Body, limit+1))
-	if err != nil || n > limit {
+	if err != nil {
+		return network
+	}
+	if n > limit {
 		return invalid
 	}
 	return nil
@@ -117,11 +126,20 @@ func fetch(url string, limit int64, dst io.Writer) error {
 var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func confirmed(current string, releases []release, get func(string, int64, io.Writer) error) (release, asset, error) {
+	reason := currentVersion
 	var best release
 	var zip asset
 	for _, r := range releases {
 		a, ok := r.candidate(current)
-		if !ok || !digestPattern.MatchString(a.Digest) {
+		if !ok {
+			if !r.Draft && newer(r.Tag, current) {
+				reason = malformed
+			}
+			continue
+		}
+		reason = signature
+		if !digestPattern.MatchString(a.Digest) {
+			reason = malformed
 			continue
 		}
 		for _, sig := range r.Assets {
@@ -135,20 +153,40 @@ func confirmed(current string, releases []release, get func(string, int64, io.Wr
 	if best.Tag != "" {
 		var sig strings.Builder
 		url := "https://github.com/" + repo + "/releases/download/" + best.Tag + "/" + zip.Name + ".sig"
-		if get(url, 1024, &sig) == nil && verify(pin(), best, zip, strings.TrimPrefix(zip.Digest, "sha256:"), []byte(sig.String())) == nil {
+		if err := get(url, 1024, &sig); err != nil {
+			return release{}, asset{}, err
+		}
+		if verify(pin(), best, zip, strings.TrimPrefix(zip.Digest, "sha256:"), []byte(sig.String())) == nil {
 			return best, zip, nil
 		}
+		return release{}, asset{}, signature
 	}
-	return release{}, asset{}, invalid
+	return release{}, asset{}, reason
 }
 
 func latest(current string) (release, asset, error) {
+	path := checkFile("github-reset")
+	if b, err := os.ReadFile(path); err == nil && len(b) < 16 {
+		if until, e := strconv.ParseInt(string(b), 10, 40); e == nil && until > time.Now().Unix() {
+			return release{}, asset{}, limited{time.Unix(until, 0)}
+		}
+	}
+	r, a, err := lookup(current, checkGet)
+	if l, ok := err.(limited); ok {
+		os.WriteFile(path, []byte(strconv.FormatInt(l.until.Unix(), 10)), 0600)
+	}
+	return r, a, err
+}
+func lookup(current string, get func(string, int64, io.Writer) error) (release, asset, error) {
 	var list []release
 	var b strings.Builder
-	if fetch("https://api.github.com/repos/"+repo+"/releases?per_page=30", 1<<20, &b) != nil || json.Unmarshal([]byte(b.String()), &list) != nil {
-		return release{}, asset{}, invalid
+	if err := get("https://api.github.com/repos/"+repo+"/releases?per_page=30", 1<<20, &b); err != nil {
+		return release{}, asset{}, err
 	}
-	return confirmed(current, list, fetch)
+	if json.Unmarshal([]byte(b.String()), &list) != nil || list == nil {
+		return release{}, asset{}, malformed
+	}
+	return confirmed(current, list, get)
 }
 func pin() *rsa.PublicKey {
 	block, _ := pem.Decode([]byte(publicKey))
@@ -199,12 +237,15 @@ func download(r release, a asset, stage string) error {
 	defer f.Close()
 	h := sha256.New()
 	p := progress{size: a.Size}
-	if err = fetch(url, a.Size, io.MultiWriter(f, h, &p)); err != nil || p.n != a.Size {
+	if err = fetch(url, a.Size, io.MultiWriter(f, h, &p)); err != nil {
+		return err
+	}
+	if p.n != a.Size {
 		return invalid
 	}
 	fmt.Println("VERIFY")
 	if err = verify(key, r, a, fmt.Sprintf("%x", h.Sum(nil)), []byte(sig.String())); err != nil {
-		return err
+		return signature
 	}
 	z, err := zip.NewReader(f, a.Size)
 	if err != nil {

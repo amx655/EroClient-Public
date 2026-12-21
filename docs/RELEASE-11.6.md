@@ -1,8 +1,11 @@
-## Ero Credits · Windows x64 · OpenGL / Vulkan
+## Update Reliability · Windows x64 · OpenGL / Vulkan
 
-Meet ASPO, Founding Tester · #001, in Settings → Ero Credits. Hover over the tee or click it to see its reaction. Settings folders now use section icons.
+Open Settings → EroClient and return to a folder list to check for updates. The helper retries temporary check failures twice and respects GitHub rate limits. The client distinguishes network failures, missing EroUpdater.exe, signature errors and an up-to-date installation.
 
-В настройках сразу после Credits появилась вкладка Ero Credits с благодарностью ASPO. Наведите курсор на персонажа или нажмите на него. У папок настроек появились иконки разделов.
+Keep EroUpdater.exe beside EroClient.exe. Diagnostics are stored locally in `%LOCALAPPDATA%\EroClient\updater.log`. Older versions still use their original checker. If automatic detection fails, extract the signed Windows ZIP to a new folder. Native Windows testing of the full update cycle is pending.
 
-Alpha build. Native Windows interaction and audio checks pending.
-Альфа-версия. Взаимодействие и звук предстоит проверить на Windows.
+## Проверка обновлений
+
+Откройте настройки EroClient и перейдите к списку папок. Кнопка «Проверить обновления» запускает проверку вручную. При временной ошибке помощник повторит запрос дважды. При ограничении GitHub клиент покажет время ожидания. Отдельные сообщения объясняют ошибку сети, отсутствие EroUpdater.exe и проблему с подписью.
+
+Храните EroUpdater.exe рядом с EroClient.exe. Локальный журнал находится в `%LOCALAPPDATA%\EroClient\updater.log`. Старые версии используют прежний механизм проверки. Если обновление не обнаружено, распакуйте подписанный Windows ZIP в новую папку. Полный цикл обновления на Windows ещё предстоит проверить.

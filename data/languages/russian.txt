@@ -6062,3 +6062,42 @@ Click the tee
 
 EroClient’s first tester. Thank you for your support, feedback and contribution to the project.
 == Первый тестировщик EroClient. Спасибо за поддержку, обратную связь и вклад в развитие проекта.
+
+Check for updates
+== Проверить обновления
+
+Checking for updates…
+== Проверка обновлений…
+
+Network error. Retrying…
+== Ошибка сети. Повтор проверки…
+
+EroUpdater.exe missing
+== Не найден EroUpdater.exe
+
+Cannot start updater
+== Не удалось запустить обновлятор
+
+Update network error
+== Ошибка сети при обновлении
+
+GitHub access denied
+== GitHub отказал в доступе
+
+Update signature invalid or missing
+== Подпись неверна или отсутствует
+
+Invalid release data
+== Ошибка данных релиза
+
+Ready to check again
+== Можно повторить проверку
+
+GitHub limit · retry in %lld s
+== Лимит GitHub · повтор через %lld с
+
+Update available in main menu
+== Обновление в главном меню
+
+Downloading update
+== Загрузка обновления
