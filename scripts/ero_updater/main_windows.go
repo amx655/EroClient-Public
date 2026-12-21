@@ -11,7 +11,7 @@ import (
 )
 
 func run() error {
-	if len(os.Args) != 3 {
+	if len(os.Args) != 3 && (len(os.Args) != 4 || os.Args[3] != "manual") {
 		return invalid
 	}
 	pid, err := strconv.ParseUint(os.Args[1], 10, 32)
@@ -24,7 +24,7 @@ func run() error {
 	}
 	defer syscall.CloseHandle(parent)
 	diagnostic("CHECK " + repo)
-	r, a, err := latest(os.Args[2])
+	r, a, err := latest(os.Args[2], len(os.Args) == 4)
 	if err != nil {
 		return err
 	}

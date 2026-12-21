@@ -53,7 +53,7 @@ namespace EroUpdates
 	static EState s_State;
 	static char s_aVersion[32];
 	static int s_Percent;
-	void Launch();
+	void Launch(bool Manual);
 	void Poll();
 	static long long s_Reset;
 	static unsigned s_Length;
@@ -154,7 +154,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			if(Main)
 				Ui()->DoLabel(&Glyph, pIcon, 20 * S, TEXTALIGN_MC);
 			else
-				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), ColorRGBA(0xEA93B6u), Light));
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), Theme.m_Accent, Light));
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
 		if(Main || !pIcon)
@@ -174,7 +174,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	{
 		using namespace EroUpdates;
 		Poll();
-		if(s_State != HIDDEN && s_State != CURRENT_VERSION)
+		if(s_State == OFFER || s_State == FETCHING || s_State == VERIFYING || s_State == READY)
 		{
 			CUIRect Panel = Row(564, std::min(410 * S, Screen.w - 16 * S), 30);
 			Panel.Draw(Tile, IGraphics::CORNER_ALL, 4 * S);
@@ -194,7 +194,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 				if(CanCheck() && Action(9, Right, s_State == OFFER ? Localize("Update client") : Localize("Retry")))
 				{
 					if(StatusOnly)
-						Launch();
+						Launch(true);
 					else if(Send('D'))
 					{
 						s_Percent = 0;
@@ -800,7 +800,7 @@ namespace EroUpdates
 		CloseHandle(File);
 	}
 
-	static EState StartHelper()
+	static EState StartHelper(bool Manual)
 	{
 		wchar_t aPath[4096];
 		const DWORD Length = GetModuleFileNameW(nullptr, aPath, std::size(aPath));
@@ -811,7 +811,7 @@ namespace EroUpdates
 			return START_FAILED;
 		wcscpy(pSlash + 1, L"EroUpdater.exe");
 		wchar_t aArgs[256];
-		swprintf(aArgs, std::size(aArgs), L"EroUpdater.exe %lu %hs", GetCurrentProcessId(), CLIENT_RELEASE_VERSION);
+		swprintf(aArgs, std::size(aArgs), L"EroUpdater.exe %lu %hs%ls", GetCurrentProcessId(), CLIENT_RELEASE_VERSION, Manual ? L" manual" : L"");
 
 		// Limit inheritance to two anonymous pipe ends. No command interpreter.
 		SECURITY_ATTRIBUTES Security{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
@@ -859,7 +859,7 @@ namespace EroUpdates
 		return Error == ERROR_FILE_NOT_FOUND || Error == ERROR_PATH_NOT_FOUND ? MISSING_HELPER : START_FAILED;
 	}
 
-	void Launch()
+	void Launch(bool Manual)
 	{
 		if(!CanCheck())
 			return;
@@ -868,7 +868,7 @@ namespace EroUpdates
 		s_State = CHECKING;
 		try
 		{
-			s_Start = std::async(std::launch::async, StartHelper);
+			s_Start = std::async(std::launch::async, StartHelper, Manual);
 		}
 		catch(const std::system_error &)
 		{

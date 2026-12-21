@@ -20,11 +20,6 @@ namespace EroThemes
 		return std::clamp(std::min(Age, Duration - Age) / (g_Config.m_EroTransitions == 1 ? .12f : .18f), 0.f, 1.f);
 	}
 
-	inline ColorRGBA NoticePanel(float Fade)
-	{
-		return ColorRGBA(0x17171bu).WithAlpha(.84f * Fade);
-	}
-
 	struct Palette
 	{
 		const char *m_pName;
@@ -132,16 +127,23 @@ namespace EroThemes
 			P.m_Accent = color_cast<ColorRGBA>(H).WithAlpha(1);
 		return P;
 	}
+	// Frame-scoped preview. Never serialize draft colors or interpolated values.
+	inline Palette Preview{};
+	inline bool PreviewVisible = false;
 	inline Palette Transition(Palette Target, double Now)
 	{
 		static Palette From = Target, Last = Target;
 		static double Start = Now - 1;
 		static int Id = g_Config.m_TcMenuTheme;
 		static unsigned AccentColor = g_Config.m_UiColor;
-		if(Id != g_Config.m_TcMenuTheme || AccentColor != g_Config.m_UiColor)
+		static Palette Previous = Target;
+		if(Id != g_Config.m_TcMenuTheme || AccentColor != g_Config.m_UiColor ||
+			Previous.m_Back != Target.m_Back || Previous.m_Panel != Target.m_Panel ||
+			Previous.m_Accent != Target.m_Accent || Previous.m_Text != Target.m_Text)
 		{
 			Id = g_Config.m_TcMenuTheme;
 			AccentColor = g_Config.m_UiColor;
+			Previous = Target;
 			From = Last;
 			Start = Now;
 		}
@@ -156,7 +158,25 @@ namespace EroThemes
 	}
 	inline Palette Current()
 	{
-		return Transition(Selected(), double(time_get()) / time_freq());
+		auto P = Preview.m_pName ? Preview : Selected();
+		// Keep bright custom backgrounds legible without modifying their stored values.
+		auto Dark = [](ColorRGBA C, float Limit) {
+			const float Peak = std::max({C.r, C.g, C.b});
+			return Peak > Limit ? Blend(ColorRGBA(0, 0, 0), C, Limit / Peak) : C;
+		};
+		P.m_Back = Blend(Dark(P.m_Back, .24f), P.m_Accent, .055f);
+		P.m_Panel = Blend(Dark(P.m_Panel, .32f), P.m_Accent, .09f);
+		P.m_Text = Readable(P.m_Text, P.m_Panel);
+		return Transition(P, double(time_get()) / time_freq());
+	}
+	inline ColorRGBA Secondary()
+	{
+		const auto P = Current();
+		return Blend(P.m_Panel, P.m_Accent, .105f);
+	}
+	inline ColorRGBA NoticePanel(float Fade)
+	{
+		return Current().m_Panel.WithAlpha(.90f * Fade);
 	}
 }
 #endif

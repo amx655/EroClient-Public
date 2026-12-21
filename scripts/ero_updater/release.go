@@ -84,6 +84,9 @@ func (r release) candidate(current string) (asset, bool) {
 	return asset{}, false
 }
 func fetch(url string, limit int64, dst io.Writer) error {
+	return conditional(url, limit, dst, "", nil)
+}
+func conditional(url string, limit int64, dst io.Writer, tag string, headers *http.Header) error {
 	c := http.Client{Timeout: 3 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		h := req.URL.Hostname()
 		if len(via) > 4 || req.URL.Scheme != "https" || !(h == "github.com" || strings.HasSuffix(h, ".githubusercontent.com")) {
@@ -99,6 +102,9 @@ func fetch(url string, limit int64, dst io.Writer) error {
 		return err
 	}
 	req.Header.Set("User-Agent", "EroClient-Seamless")
+	if tag != "" {
+		req.Header.Set("If-None-Match", tag)
+	}
 	res, err := c.Do(req)
 	if err != nil {
 		if errors.Is(err, invalid) {
@@ -107,6 +113,12 @@ func fetch(url string, limit int64, dst io.Writer) error {
 		return network
 	}
 	defer res.Body.Close()
+	if headers != nil {
+		*headers = res.Header
+		if res.StatusCode == 304 && tag != "" {
+			return unchangedPage
+		}
+	}
 	if err := statusError(res, time.Now()); err != nil {
 		return err
 	}
@@ -164,19 +176,6 @@ func confirmed(current string, releases []release, get func(string, int64, io.Wr
 	return release{}, asset{}, reason
 }
 
-func latest(current string) (release, asset, error) {
-	path := checkFile("github-reset")
-	if b, err := os.ReadFile(path); err == nil && len(b) < 16 {
-		if until, e := strconv.ParseInt(string(b), 10, 40); e == nil && until > time.Now().Unix() {
-			return release{}, asset{}, limited{time.Unix(until, 0)}
-		}
-	}
-	r, a, err := lookup(current, checkGet)
-	if l, ok := err.(limited); ok {
-		os.WriteFile(path, []byte(strconv.FormatInt(l.until.Unix(), 10)), 0600)
-	}
-	return r, a, err
-}
 func lookup(current string, get func(string, int64, io.Writer) error) (release, asset, error) {
 	var list []release
 	var b strings.Builder

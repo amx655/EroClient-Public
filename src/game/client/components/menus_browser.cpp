@@ -811,7 +811,15 @@ void CMenus::RenderServerbrowserStatusBox(CUIRect StatusBox, bool WasListboxItem
 			str_format(aBuf, sizeof(aBuf), Localize("%d players"), NumPlayers);
 		else
 			str_format(aBuf, sizeof(aBuf), Localize("%d player"), NumPlayers);
-		Ui()->DoLabel(&PlayersOnline, aBuf, 12.0f, TEXTALIGN_MC);
+		CUIRect Presence;
+		PlayersOnline.HSplitMid(&PlayersOnline, &Presence);
+		Ui()->DoLabel(&PlayersOnline, aBuf, 10, TEXTALIGN_MC);
+		const int Total = EroPresence::Global();
+		if(Total >= 0)
+			str_format(aBuf, sizeof(aBuf), "Ero · %d", Total);
+		else
+			str_copy(aBuf, "Ero · —");
+		Ui()->DoLabel(&Presence, aBuf, 10, TEXTALIGN_MC);
 	}
 
 	// address info
@@ -1446,6 +1454,13 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 			CUIRect Row;
 			ServerDetails.HSplitTop(22, &Row, &ServerDetails);
 			SLabelProperties Label;
+			CUIRect Online;
+			Row.VSplitRight(54, &Row, &Online);
+			char aCount[32] = "Ero · —";
+			const int Count = EroPresence::Room(pSelectedServer->m_aAddress);
+			if(Count >= 0)
+				str_format(aCount, sizeof(aCount), "Ero · %d", Count);
+			Ui()->DoLabel(&Online, aCount, 10, TEXTALIGN_MR);
 			Label.m_MaxWidth = Row.w;
 			Label.m_EllipsisAtEnd = true;
 			Ui()->DoLabel(&Row, pSelectedServer->m_aName, 13, TEXTALIGN_ML, Label);

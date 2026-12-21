@@ -23,6 +23,8 @@ MACRO_CONFIG_INT(EroChatY, ero_chat_y, 28, 0, 600, CFGFLAG_CLIENT | CFGFLAG_SAVE
 MACRO_CONFIG_INT(EroChatWidth, ero_chat_width, 340, 120, 1200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Chat+ width in UI units")
 MACRO_CONFIG_INT(EroChatHeight, ero_chat_height, 180, 90, 570, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Chat+ height in UI units")
 MACRO_CONFIG_INT(EroChatFont, ero_chat_font, 12, 8, 24, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Chat+ font size in UI units")
+MACRO_CONFIG_INT(EroPresence, ero_presence, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Opt in to Ero Presence")
+MACRO_CONFIG_INT(EroPresenceNames, ero_presence_names, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Presence nameplate marks")
 MACRO_CONFIG_INT(EroHomeEffects, ero_home_effects, 70, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Home environment animation intensity")
 MACRO_CONFIG_INT(EroBgEffect, ero_bg_effect, 0, 0, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu scenery Effect")
 MACRO_CONFIG_INT(EroBgSpeed, ero_bg_speed, 100, 10, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu scenery Speed")

@@ -393,7 +393,6 @@ int CMenus::DoButton_CheckBox_Number(const void *pId, const char *pText, int Che
 namespace EroBrowserStyle
 {
 	static constexpr char Game[] = "\uF11B", Players[] = "\uF0C0", Info[] = "\uF05A", Ghost[] = "\uF6E2", Vote[] = "\uF772";
-	static constexpr ColorRGBA ActiveIcon(0xEA93B6u);
 }
 void EroBrowserStyle::DrawNavigationIcon(CUi *pUi, ITextRender *pText, const CUIRect &R, const char *pIcon, ColorRGBA Color)
 {
@@ -501,7 +500,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	const float Slot = std::min(36.f, (Box.w - 8.f) / (Browser ? 16.f : 14.f));
 	auto IconTab = [&](CButtonContainer *pId, const char *pIcon, bool Active, bool Alert = false) {
 		const float Light = EroBrowserStyle::Feedback(Ui(), pId, Button);
-		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert || Active ? EroBrowserStyle::ActiveIcon : EroThemes::Blend(ColorRGBA(1, 1, 1), EroBrowserStyle::ActiveIcon, Light));
+		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert || Active ? Palette.m_Accent : EroThemes::Blend(ColorRGBA(1, 1, 1), Palette.m_Accent, Light));
 		if(Active)
 			CUIRect{Button.x + Slot * .15f, Button.y + Button.h - 1.5f, Slot * .7f, 1.5f}.Draw(Palette.m_Accent, 0, 0);
 		const int Result = Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT);
@@ -704,14 +703,14 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 			if(Button.w < 80 || TextRender()->TextWidth(12, pLabel) > Button.w - 27)
 			{
 				GameClient()->m_Tooltips.DoToolTip(pId, &Button, pLabel);
-				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Active ? EroBrowserStyle::ActiveIcon : ColorRGBA(1, 1, 1));
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Active ? Palette.m_Accent : ColorRGBA(1, 1, 1));
 				if(Active)
 					CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
 				return Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT) != 0;
 			}
 			CUIRect Icon, Label;
 			Button.VSplitLeft(24, &Icon, &Label);
-			EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Icon, pIcon, Active ? EroBrowserStyle::ActiveIcon : ColorRGBA(1, 1, 1));
+			EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Icon, pIcon, Active ? Palette.m_Accent : ColorRGBA(1, 1, 1));
 			Ui()->DoLabel(&Label, pLabel, 12, TEXTALIGN_MC);
 			if(Active)
 				CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
@@ -789,7 +788,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 
 static int FlowButton(CMenus *pMenus, CButtonContainer *pId, const char *pText, const CUIRect *pRect, bool Primary = false)
 {
-	const auto Fill = Primary ? EroBrowserStyle::Palette().m_Accent.WithAlpha(.62f) : EroBrowserStyle::Secondary.WithAlpha(.96f);
+	const auto Fill = Primary ? EroBrowserStyle::Palette().m_Accent.WithAlpha(.62f) : EroThemes::Secondary().WithAlpha(.96f);
 	return pMenus->DoButton_Menu(pId, pText, 0, pRect, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4, .18f, Fill);
 }
 
@@ -931,13 +930,13 @@ void CMenus::OnInterfacesInit(CGameClient *pClient)
 }
 
 #if defined(CONF_FAMILY_WINDOWS)
-namespace EroUpdates { void Launch(); }
+namespace EroUpdates { void Launch(bool Manual); }
 #endif
 
 void CMenus::OnInit()
 {
 #if defined(CONF_FAMILY_WINDOWS)
-	EroUpdates::Launch();
+	EroUpdates::Launch(false);
 #endif
 	EroBg::Init(GameClient());
 	if(g_Config.m_ClShowWelcome)
@@ -1223,7 +1222,7 @@ void CMenus::Render()
 			EroBg::Tick(GameClient());
 		const bool Launcher = ClientState == IClient::STATE_OFFLINE && (m_ShowStart || EroBg::Fullscreen) && m_Popup == POPUP_NONE;
 		if(!Launcher)
-			Ui()->Screen()->Draw(EroBrowserStyle::Background, 0, 0);
+			Ui()->Screen()->Draw(EroThemes::Current().m_Back, 0, 0);
 		else if(g_Config.m_EroHomeScene == 6 && !GameClient()->m_MenuBackground.Render())
 			RenderBackground();
 		ms_ColorTabbarInactive = ms_ColorTabbarInactiveOutgame;
@@ -1384,6 +1383,21 @@ void CMenus::Render()
 }
 
 static void ConnectFeedback(CGameClient *G, int Sound);
+namespace EroWait
+{
+	// No automatic retry until documented approval for the target server.
+	constexpr bool Approved = false;
+	static char s_aAddress[256];
+	static int64_t s_Next;
+	static bool s_Retrying;
+	static bool Full(IClient *pClient)
+	{
+		const char *pReason = pClient->ErrorString();
+		return Approved && pReason && (!str_comp_nocase(pReason, "Server is full") || !str_comp_nocase(pReason, "Server is full.")) &&
+			pClient->ConnectAddressString()[0] && str_length(pClient->ConnectAddressString()) < (int)sizeof(s_aAddress) && pClient->ReconnectTime() <= 0;
+	}
+}
+
 void CMenus::RenderPopupFullscreen(CUIRect Screen)
 {
 	static bool s_MigrationDone = false;
@@ -1399,7 +1413,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	bool TopAlign = false;
 
 	const auto Theme = EroBrowserStyle::Palette();
-	const ColorRGBA BgColor = EroBrowserStyle::Panel.WithAlpha(.96f);
+	const ColorRGBA BgColor = EroThemes::Current().m_Panel.WithAlpha(.96f);
 	if(m_Popup == POPUP_MESSAGE || m_Popup == POPUP_CONFIRM)
 	{
 		pTitle = m_aPopupTitle;
@@ -1411,7 +1425,14 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		pTitle = Localize("Disconnected");
 		pExtraText = Client()->ErrorString();
 		pButtonText = Localize("Ok");
-		if(Client()->ReconnectTime() > 0)
+		if(EroWait::s_Next && EroWait::Full(Client()) && !str_comp(EroWait::s_aAddress, Client()->ConnectAddressString()))
+		{
+			const auto Left = EroWait::s_Next - time_get();
+			str_format(aBuf, sizeof(aBuf), Localize("Server full · retry in %d s"), int(std::max<int64_t>(0, Left + time_freq() - 1) / time_freq()));
+			pExtraText = aBuf;
+			pButtonText = Localize("Cancel");
+		}
+		else if(Client()->ReconnectTime() > 0)
 		{
 			int64_t Left = std::max<int64_t>(0, Client()->ReconnectTime() - time_get());
 			char aRetry[128];
@@ -2300,7 +2321,21 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 				return;
 			}
 		}
-		if(m_Popup == POPUP_DISCONNECTED && EroSession::Offer && Client()->ReconnectTime() <= 0)
+		if(m_Popup == POPUP_DISCONNECTED && EroWait::Full(Client()))
+		{
+			if(!EroWait::s_Next)
+			{
+				static CButtonContainer s_Wait;
+				CUIRect Wait;
+				Part.VSplitMid(&Wait, &Part, 6);
+				if(FlowButton(this, &s_Wait, Localize("Wait for a slot"), &Wait, true))
+				{
+					str_copy(EroWait::s_aAddress, Client()->ConnectAddressString());
+					EroWait::s_Next = time_get() + 10 * time_freq();
+				}
+			}
+		}
+		else if(m_Popup == POPUP_DISCONNECTED && EroSession::Offer && Client()->ReconnectTime() <= 0)
 		{
 			CUIRect Return;
 			Part.VSplitLeft(Part.w * .68f, &Return, &Part);
@@ -2321,6 +2356,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		static CButtonContainer s_Button;
 		if(FlowButton(this, &s_Button, pButtonText, &Part) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
 		{
+			EroWait::s_Next = 0;
 			if(m_Popup == POPUP_DISCONNECTED && Client()->ReconnectTime() > 0)
 			{
 				Client()->SetReconnectTime(0);
@@ -2610,6 +2646,15 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	if(EroWait::Approved && EroWait::s_Next)
+	{
+		const bool Same = !str_comp(EroWait::s_aAddress, Client()->ConnectAddressString());
+		if(NewState == IClient::STATE_OFFLINE && Same && OldState == IClient::STATE_CONNECTING && EroWait::Full(Client()))
+			EroWait::s_Next = time_get() + 10 * time_freq();
+		else if(NewState != IClient::STATE_CONNECTING || !Same || !EroWait::s_Retrying)
+			EroWait::s_Next = 0;
+		EroWait::s_Retrying = false;
+	}
 	EroBg::Fullscreen = false;
 	if(NewState == IClient::STATE_CONNECTING)
 		ConnectFeedback(GameClient(), SOUND_CHAT_CLIENT);
@@ -2667,6 +2712,19 @@ void CMenus::OnWindowResize()
 
 void CMenus::OnRender()
 {
+	if(EroWait::Approved && EroWait::s_Next && Client()->State() == IClient::STATE_OFFLINE)
+	{
+		if(m_Popup != POPUP_DISCONNECTED || !EroWait::Full(Client()) || str_comp(EroWait::s_aAddress, Client()->ConnectAddressString()))
+			EroWait::s_Next = 0;
+		else if(Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+			EroWait::s_Next = 0;
+		else if(time_get() >= EroWait::s_Next)
+		{
+			EroWait::s_Retrying = true;
+			EroWait::s_Next = time_get() + 10 * time_freq();
+			Client()->Connect(EroWait::s_aAddress);
+		}
+	}
 	EroMarketTick(GameClient());
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		SetActive(true);
@@ -2699,7 +2757,10 @@ void CMenus::OnRender()
 	if(IsActive())
 		Ui()->DoBackButton();
 
+	EroThemes::PreviewVisible = false;
 	Render();
+	if(!EroThemes::PreviewVisible)
+		EroThemes::Preview = {};
 
 	if(IsActive())
 	{
@@ -2723,8 +2784,8 @@ void CMenus::UpdateColors()
 {
 	ms_GuiColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_UiColor, true));
 
-	ms_ColorTabbarInactiveOutgame = EroBrowserStyle::Secondary;
-	ms_ColorTabbarActiveOutgame = EroBrowserStyle::Panel;
+	ms_ColorTabbarInactiveOutgame = EroThemes::Secondary();
+	ms_ColorTabbarActiveOutgame = EroThemes::Current().m_Panel;
 	ms_ColorTabbarHoverOutgame = EroThemes::Current().m_Accent.WithAlpha(.25f);
 
 	ms_ColorTabbarInactiveIngame = ms_ColorTabbarInactiveOutgame.WithAlpha(ms_GuiColor.a * .8f);

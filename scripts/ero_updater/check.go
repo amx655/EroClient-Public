@@ -45,10 +45,13 @@ func statusError(r *http.Response, now time.Time) error {
 		} else if t, err := http.ParseTime(retry); err == nil && t.After(now) {
 			until = t
 		}
-		if exhausted {
+		if exhausted || r.StatusCode == 429 {
 			if n, err := strconv.ParseInt(h.Get("X-RateLimit-Reset"), 10, 40); err == nil && n > now.Unix() && (retry == "" || n > until.Unix()) {
 				until = time.Unix(n, 0)
 			}
+		}
+		if !until.After(now) {
+			until = now.Add(time.Minute)
 		}
 		return limited{until}
 	case 408, 500, 502, 503, 504:

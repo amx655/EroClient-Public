@@ -11,19 +11,7 @@ namespace EroBrowserStyle
 {
 	void DrawNavigationIcon(CUi *pUi, ITextRender *pText, const CUIRect &R, const char *pIcon, ColorRGBA Color);
 
-	// Neutral shell surfaces keep theme accents and text independent of the backdrop.
-	inline constexpr ColorRGBA Background(0x111115u);
-	inline constexpr ColorRGBA Panel(0x17171Bu);
-	inline constexpr ColorRGBA Secondary(0x202024u);
-
-	inline EroThemes::Palette Palette()
-	{
-		auto T = EroThemes::Current();
-		T.m_Back = Background;
-		T.m_Panel = Panel;
-		T.m_Text = EroThemes::Blend(ColorRGBA(0xeeeeefu), T.m_Text, .15f);
-		return T;
-	}
+	inline EroThemes::Palette Palette() { return EroThemes::Current(); }
 
 	inline bool Field(CUi *pUi, CLineInput *pInput, CUIRect R, float Size, const ColorRGBA &Fill)
 	{
@@ -49,16 +37,17 @@ namespace EroBrowserStyle
 		CScrollRegionParams Params;
 		Params.m_ScrollbarThickness = 10;
 		Params.m_ScrollbarMargin = 2;
-		Params.m_RailBgColor = ColorRGBA(1, 1, 1, .055f);
-		Params.m_SliderColor = ColorRGBA(0x50515bu);
-		Params.m_SliderColorHover = ColorRGBA(0x686a74u);
-		Params.m_SliderColorGrabbed = ColorRGBA(0x858793u);
+		const auto Theme = Palette();
+		Params.m_RailBgColor = Palette().m_Text.WithAlpha(.075f);
+		Params.m_SliderColor = EroThemes::Blend(Theme.m_Panel, Theme.m_Accent, .34f);
+		Params.m_SliderColorHover = EroThemes::Blend(Theme.m_Panel, Theme.m_Accent, .54f);
+		Params.m_SliderColorGrabbed = EroThemes::Blend(Theme.m_Panel, Theme.m_Accent, .78f);
 		return Params;
 	}
 
 	inline void Divider(const CUIRect &R)
 	{
-		CUIRect{R.x, R.y + R.h - 1, R.w, 1}.Draw(ColorRGBA(1, 1, 1, .055f), 0, 0);
+		CUIRect{R.x, R.y + R.h - 1, R.w, 1}.Draw(Palette().m_Text.WithAlpha(.075f), 0, 0);
 	}
 
 	inline bool Disclosure(CUi *pUi, const void *pId, CUIRect R, const char *pLabel, bool Open)
@@ -123,7 +112,7 @@ namespace EroBrowserStyle
 		pUi->DoLabel(&R, pLabel, 12, TEXTALIGN_ML);
 		Track.HMargin((Track.h - 13) / 2, &Track);
 		const float Phase = Motion(pId, On ? 1.f : 0.f, true);
-		Track.Draw(EroThemes::Blend(ColorRGBA(1, 1, 1, .19f), T.m_Accent, Phase), IGraphics::CORNER_ALL, 6.5f);
+		Track.Draw(EroThemes::Blend(T.m_Text.WithAlpha(.19f), T.m_Accent, Phase), IGraphics::CORNER_ALL, 6.5f);
 		CUIRect{Track.x + 2 + 14 * Phase, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
 	}
 

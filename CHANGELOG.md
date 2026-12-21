@@ -1,3 +1,7 @@
+# EroClient · 11.6.0-alpha.9 — Connectivity and Theme Refinement
+
+Shared theme surfaces, native wave cards and live palette preview. Update metadata cache, conditional checks and optional signed fallback. Full-server waiting is gated pending approval. Presence client and pilot service are disabled pending deployment. No official KoG endorsement.
+
 # EroClient · 11.6.0-alpha.8 — Visual Identity
 
 Seasonal themes and palette preview, shared color transitions, offline menu petal trail and loading logo motion. Compact vote panel and solid navigation icons. Existing user palette IDs and animation preferences are retained.

@@ -1,3 +1,8 @@
+#include "ero_backgrounds.h"
+#include <base/hash.h>
+#include <base/secure.h>
+#include <engine/http.h>
+#include <sstream>
 #include "ero_friends.h"
 #include "ero_player_search.h"
 
@@ -356,6 +361,7 @@ namespace EroFriends
 	}
 	void Update(CGameClient *G, bool Shutdown)
 	{
+		EroPresence::Update(G, Shutdown);
 		static double Next = 0, Scan = 0;
 		static int Ignore = -1;
 		if(!Shutdown && Now() >= Next)
@@ -910,6 +916,28 @@ namespace EroFriends
 			auto S = X.S;
 			str_format(Title, sizeof(Title), "%s  %s", N, S ? S->Clan.c_str() : C);
 			auto Top = Line(Info, 15);
+			if(EroPresence::Available && S && EroPresence::Global() >= 0 && G->Client()->State() == IClient::STATE_ONLINE && S->Address == G->Client()->ServerInfo().m_aAddress)
+			{
+				int Found = -1;
+				for(int i = 0; i < MAX_CLIENTS; ++i)
+				{
+					const auto &Player = G->m_aClients[i];
+					if(Player.m_Active && !str_comp(Player.m_aName, N) && S->Clan == Player.m_aClan)
+					{
+						if(Found != -1)
+						{
+							Found = -1;
+							break;
+						}
+						Found = i;
+					}
+				}
+				if(EroPresence::Mark(Found))
+				{
+					EroBg::DrawLogo(G->Graphics(), Top.x + 6, Top.y, 12);
+					Top.VSplitLeft(15, nullptr, &Top);
+				}
+			}
 			if(S)
 			{
 				if(S->Ping >= 0 && S->Ping < 999)
@@ -948,5 +976,136 @@ namespace EroFriends
 			Label(G, Info, Sub, 10.5f, EroThemes::Blend(Ink, Base, .20f));
 		}
 		Scroll.End();
+	}
+}
+
+namespace EroPresence
+{
+	static std::shared_ptr<IHttpRequest> s_Request;
+	static int s_Global = -1, s_Count = -1;
+	static std::string s_Query, s_Pending, s_Cached, s_Room, s_Session;
+	static int64_t s_Next, s_Until, s_Refresh;
+	static bool s_aMarks[MAX_CLIENTS]{};
+	static std::string s_aProof[MAX_CLIENTS];
+
+	static std::string Digest(const std::string &Value)
+	{
+		char aHex[SHA256_MAXSTRSIZE];
+		sha256_str(sha256(Value.data(), Value.size()), aHex, sizeof(aHex));
+		return aHex;
+	}
+
+	static std::string Proof(CGameClient *G, int Id)
+	{
+		const auto &P = G->m_aClients[Id];
+		return Digest(s_Room + ":" + std::to_string(Id) + ":" + P.m_aName + '\0' + P.m_aClan);
+	}
+
+	int Global()
+	{
+		return Available && g_Config.m_EroPresence && time_get() < s_Until ? s_Global : -1;
+	}
+
+	int Room(const char *pAddress)
+	{
+		if(!Available || !g_Config.m_EroPresence || !pAddress[0])
+			return -1;
+		s_Query = pAddress;
+		return Global() >= 0 && s_Cached == s_Query ? s_Count : -1;
+	}
+
+	bool Mark(int Id)
+	{
+		return Available && Id >= 0 && Id < MAX_CLIENTS && s_aMarks[Id] && Global() >= 0;
+	}
+
+	static void Receive()
+	{
+		s_Until = 0;
+		if(s_Request->State() != EHttpState::DONE || s_Request->StatusCode() != 200)
+			return;
+		unsigned char *pData = nullptr;
+		size_t Size = 0;
+		s_Request->Result(&pData, &Size);
+		if(!pData || !Size)
+			return;
+		std::istringstream In(std::string(reinterpret_cast<char *>(pData), Size));
+		int Total, Count, Rows;
+		if(!(In >> Total >> Count >> Rows) || Total < 1 || Total > 10000 || Count < 0 || Count > Total || Rows < 0 || Rows > MAX_CLIENTS || Rows > Total)
+			return;
+		for(auto &Key : s_aProof)
+			Key.clear();
+		for(int i = 0; i < Rows; ++i)
+		{
+			int Id;
+			std::string Key;
+			if(!(In >> Id >> Key) || Id < 0 || Id >= MAX_CLIENTS || Key.size() != 64 || !s_aProof[Id].empty())
+				return;
+			s_aProof[Id] = Key;
+		}
+		std::string Extra;
+		if(In >> Extra)
+			return;
+		s_Global = Total;
+		s_Count = Count;
+		s_Cached = s_Pending;
+		s_Until = time_get() + time_freq() * 35;
+		s_Refresh = 0;
+	}
+
+	void Update(CGameClient *G, bool Shutdown)
+	{
+		if(!Available)
+			return;
+		if(Shutdown || !g_Config.m_EroPresence)
+		{
+			if(s_Request)
+				s_Request->Abort();
+			s_Request.reset();
+			s_Session.clear();
+			s_Until = 0;
+			return;
+		}
+		const auto Now = time_get();
+		const int Local = G->Client()->State() == IClient::STATE_ONLINE ? G->m_Snap.m_LocalClientId : -1;
+		const char *pAddress = Local >= 0 ? G->Client()->ServerInfo().m_aAddress : "";
+		static std::string Address;
+		if(Address != pAddress)
+		{
+			Address = pAddress;
+			s_Room = Address.empty() ? "" : Digest(Address);
+			s_Until = 0;
+			if(s_Request)
+				s_Request->Abort();
+			s_Request.reset();
+		}
+		if(s_Request && s_Request->Done())
+		{
+			Receive();
+			s_Request.reset();
+		}
+		if(s_Until > Now && s_Refresh <= Now)
+		{
+			s_Refresh = Now + time_freq() / 2;
+			for(int i = 0; i < MAX_CLIENTS; ++i)
+				s_aMarks[i] = !s_aProof[i].empty() && G->m_aClients[i].m_Active && s_aProof[i] == Proof(G, i);
+		}
+		if(s_Request || Now < s_Next)
+			return;
+		s_Next = Now + 20 * time_freq();
+		if(s_Session.empty())
+		{
+			char aBytes[32];
+			secure_random_fill(aBytes, sizeof(aBytes));
+			s_Session = Digest(std::string(aBytes, sizeof(aBytes)));
+		}
+		s_Pending = s_Query.empty() ? Address : s_Query;
+		char aBody[512];
+		str_format(aBody, sizeof(aBody), "{\"session\":\"%s\",\"room\":\"%s\",\"slot\":%d,\"proof\":\"%s\",\"query\":\"%s\"}",
+			s_Session.c_str(), s_Room.c_str(), s_Room.empty() ? -1 : Local, s_Room.empty() ? "" : Proof(G, Local).c_str(), s_Pending.empty() ? "" : Digest(s_Pending).c_str());
+		s_Request = HttpPostJson(Endpoint, aBody);
+		s_Request->Timeout({3000, 6500, 0, 0});
+		s_Request->MaxResponseSize(8192);
+		G->Http()->Run(s_Request);
 	}
 }

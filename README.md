@@ -1,6 +1,6 @@
 <p align="center"><img src="data/ero_flow.png" width="90" alt="Ero Flow"></p>
 <h1 align="center">EroClient</h1>
-<p align="center">Windows x64 · OpenGL / Vulkan · 11.6.0-alpha.8</p>
+<p align="center">Windows x64 · OpenGL / Vulkan · 11.6.0-alpha.9</p>
 <p align="center"><a href="README.ru.md">Русский</a> · <a href="CHANGELOG.md">Changes</a> · <a href="SECURITY.md">Security</a> · <a href="THIRD_PARTY_NOTICES.md">Credits</a></p>
 
 EroClient is an independent, modified [TClient](https://github.com/TaterClient/TClient) and [DDNet](https://github.com/ddnet/ddnet) client for players who spend time on [King of Gores](https://kog.tw/). It builds on [Teeworlds](https://github.com/teeworlds/teeworlds). It has no official KoG endorsement. Check the server rules before enabling optional input modes.
@@ -29,3 +29,8 @@ Clone recursively or run `git submodule update --init --recursive`. See [build i
 Report reproducible problems in [Issues](https://github.com/amx655/EroClient-Public/issues) with the build ID, Windows version, renderer and steps. Remove player identifiers and credentials. Use the [private procedure](SECURITY.md) for security reports.
 
 Thank you to Magnus Auvinen, Shereef Marzouk, Dennis Felsing, the Teeworlds, DDRace, DDNet and TClient contributors, translators and asset authors. See the [original terms](LICENSE) and [component notices](THIRD_PARTY_NOTICES.md).
+### Ero Presence
+
+BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
+
+Only the concept inspired this feature. The code and artwork are original. Presence is inactive pending [service deployment](scripts/ero_presence/README.md).

@@ -1,4 +1,4 @@
-# Distribution notices · EroClient 11.6.0-alpha.8
+# Distribution notices · EroClient 11.6.0-alpha.9
 
 EroClient is an altered distribution. Keep [license.txt](license.txt) verbatim, including its copyright, zlib-style terms and font notices. [LICENSE](LICENSE) is an identical copy. Neither file changes the individual terms of dependencies or artwork. The TClient license blob matched the retained file at review time (Git blob 92e151aff6528bd8c642132f3055394209296782).
 

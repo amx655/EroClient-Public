@@ -1,3 +1,4 @@
+#include "ero_friends.h"
 #include "ero_credits.h"
 #include <game/client/animstate.h>
 #include "ero_settings_memory.h"
@@ -46,7 +47,7 @@
 #if defined(CONF_FAMILY_WINDOWS)
 namespace EroUpdates
 {
-	void Launch();
+	void Launch(bool Manual);
 	void Poll();
 	bool CanCheck();
 	const char *Status();
@@ -110,7 +111,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 
 	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS, SETTINGS_ERO_CREDITS};
 	const auto NavTheme = EroBrowserStyle::Palette();
-	const ColorRGBA NavBackground = EroBrowserStyle::Secondary.WithAlpha(.94f);
+	const ColorRGBA NavBackground = EroThemes::Secondary().WithAlpha(.94f);
 	const ColorRGBA NavSelected = NavTheme.m_Accent.WithAlpha(.36f);
 	const ColorRGBA NavHover = NavTheme.m_Text.WithAlpha(.08f);
 	TabBar.Draw(NavBackground, IGraphics::CORNER_ALL, 9);
@@ -213,8 +214,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const auto OldInk = TextRender()->GetTextColor();
 		TextRender()->TextOutlineColor(0, 0, 0, 0);
 		const auto Highlight = Live.m_Accent;
-		const auto Back = EroBrowserStyle::Panel;
-		const auto SurfaceBase = EroBrowserStyle::Secondary;
+		const auto Back = EroThemes::Current().m_Panel;
+		const auto SurfaceBase = EroThemes::Secondary();
 		const auto Panel = SurfaceBase.WithAlpha(g_Config.m_EroPanelOpacity * .01f);
 		const auto Card = EroThemes::Blend(SurfaceBase, ColorRGBA(0xffffffu), .045f);
 		Live.m_Text = EroThemes::Readable(Live.m_Text, SurfaceBase);
@@ -419,9 +420,26 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Updates.VSplitLeft(175, &Check, &UpdateStatus);
 		UpdateStatus.VMargin(5, &UpdateStatus);
 		if(Tab(&CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
-			EroUpdates::Launch();
+			EroUpdates::Launch(true);
 		Ui()->DoLabel(&UpdateStatus, EroUpdates::Status(), 11, TEXTALIGN_ML);
 #endif
+		if(MainSection == 6)
+		{
+			static CButtonContainer s_Presence, s_Labels;
+			auto Consent = Line(MainView, 24);
+			if(EroPresence::Available)
+			{
+				CUIRect Marks;
+				Consent.VSplitMid(&Consent, &Marks, 4);
+				if(Tab(&s_Presence, Consent, "Ero Presence", g_Config.m_EroPresence))
+					g_Config.m_EroPresence ^= 1;
+				if(Tab(&s_Labels, Marks, Localize("Nameplate logo"), g_Config.m_EroPresenceNames))
+					g_Config.m_EroPresenceNames ^= 1;
+			}
+			else
+				Ui()->DoLabel(&Consent, Localize("Ero Presence unavailable"), 12, TEXTALIGN_ML);
+			GameClient()->m_Tooltips.DoToolTip(&s_Presence, &Consent, Localize("Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds."));
+		}
 		// Keep all headers in view. Only the active body owns a scrolling region.
 		int CategoryCount = 0;
 		while(CategoryCount < 8 && apFolders[MainSection][CategoryCount])
@@ -1985,7 +2003,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						if((!s_Favs || (g_Config.m_EroStars & (1 << i))) && EroThemes::Get(i).m_pName)
 							Visible++;
 				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
-				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 406 : std::max(396.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
+				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
 																		     (Stack ? 398 : 214);
 				s_ContentScroll.AddRect(Content);
 				Stream.y += Content.h + 8;
@@ -2001,8 +2019,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 					{
 						Content.VSplitLeft(GalleryWidth, &Style, &Appearance);
 						Appearance.VSplitLeft(10, nullptr, &Appearance);
-						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 396);
-						Appearance.h = 396;
+						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 340);
+						Appearance.h = 340;
 					}
 					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
 				}
@@ -2071,29 +2089,26 @@ void CMenus::RenderSettings(CUIRect MainView)
 					if(Id != s_LastId || s_Edit >= 0)
 						s_Preview = -1;
 					s_LastId = Id;
-					auto Mini = [&](CUIRect R, Palette P, float Radius, float Alpha) {
-						R.Draw(P.m_Back, IGraphics::CORNER_ALL, Radius);
-						R.Margin(3, &R);
+					auto Waves = [&](CUIRect R, const Palette &P) {
+						R.Draw(P.m_Back, IGraphics::CORNER_ALL, 4);
+						R.Margin(2, &R);
 						Graphics()->TextureClear();
 						Graphics()->QuadsBegin();
-						auto Block = [&](float X, float Y, float W, float H, ColorRGBA Color) {
-							Graphics()->SetColor(Color);
-							IGraphics::CQuadItem Quad(R.x + R.w * X, R.y + R.h * Y, R.w * W, R.h * H);
-							Graphics()->QuadsDrawTL(&Quad, 1);
-						};
-						const auto Muted = Blend(P.m_Panel, P.m_Text, .23f);
-						Block(0, 0, .25f, 1, P.m_Panel.WithAlpha(Alpha));
-						Block(.30f, .24f, .70f, .76f, P.m_Panel.WithAlpha(Alpha));
-						Block(.03f, .07f, .19f, .13f, P.m_Accent);
-						for(int J = 0; J < 4; J++)
-							Block(.04f, .29f + J * .18f, .16f, .065f, Muted);
-						Block(.31f, .03f, .18f, .13f, P.m_Accent);
-						Block(.53f, .03f, .18f, .13f, Muted);
-						Block(.35f, .47f, .60f, .04f, Muted);
-						Block(.35f, .47f, .33f, .04f, P.m_Accent);
-						Block(.66f, .425f, .04f, .13f, P.m_Text);
-						Block(.35f, .72f, .09f, .18f, P.m_Accent);
-						Block(.84f, .72f, .11f, .18f, Muted);
+						// Shared sample positions keep adjacent strips joined.
+						static constexpr float Wave[] = {0, .10f, .16f, .18f, .15f, .08f, 0, -.08f, -.14f, -.16f, -.13f, -.07f, 0};
+						for(int Band = 0; Band < 3; ++Band)
+						{
+							Graphics()->SetColor(Blend(P.m_Panel, P.m_Accent, .38f + Band * .29f));
+							auto Point = [&](int K, float Side) {
+								float T = K / 12.f;
+								return vec2(R.x + T * R.w, R.y + R.h * (.34f + .15f * Band + Wave[K] * (1.4f - .52f * Band) + Side * (.018f + .34f * T * (1 - T))));
+							};
+							for(int K = 0; K < 12; ++K)
+							{
+								IGraphics::CFreeformItem Strip(Point(K, -1), Point(K + 1, -1), Point(K, 1), Point(K + 1, 1));
+								Graphics()->QuadsDrawFreeform(&Strip, 1);
+							}
+						}
 						Graphics()->QuadsEnd();
 					};
 					Style.Draw(Panel, IGraphics::CORNER_ALL, 8);
@@ -2130,7 +2145,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Inner.Margin(4, &Inner);
 						Inner.HSplitTop(18, &Label, &Inner);
 						Label.VSplitRight(18, &Label, &Icon);
-						Mini(Inner, P, 3, 1);
+						Waves(Inner, P);
 						TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 						TextRender()->TextColor(Star ? Highlight : Live.m_Text.WithAlpha(.46f));
 						Ui()->DoLabel(&Icon, FontIcon::STAR, 11, TEXTALIGN_MC);
@@ -2157,14 +2172,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 					if(s_Edit >= 0)
 						Ui()->DoEditBox(&s_Name, &Row, 12, IGraphics::CORNER_ALL, {}, &Card);
 					else
-						Ui()->DoLabel(&Row, Target.m_pName, 16, TEXTALIGN_ML);
+						Ui()->DoLabel(&Row, s_Preview >= 0 ? Get(s_Preview).m_pName : Target.m_pName, 16, TEXTALIGN_ML);
 					Style.HSplitTop(5, nullptr, &Style);
-					Style.HSplitTop(63, &Row, &Style);
+
 					auto Draft = [&](int i) { return s_Colors[i] == s_Initial[i] ? s_Original[i] : color_cast<ColorRGBA>(ColorHSLA(s_Colors[i])); };
-					Palette Preview = s_Preview < 0 ? Target : Get(s_Preview);
+					Palette DraftTheme = s_Preview < 0 ? Target : Get(s_Preview);
 					if(s_Edit >= 0)
-						Preview = {s_Name.GetString(), Draft(0), Draft(1), Draft(2), Draft(3)};
-					Mini(Row, Preview, g_Config.m_EroPanelRadius * .65f, g_Config.m_EroPanelOpacity * .01f);
+						DraftTheme = {s_Name.GetString(), Draft(0), Draft(1), Draft(2), Draft(3)};
+					EroThemes::PreviewVisible = s_Preview >= 0 || s_Edit >= 0;
+					if(EroThemes::PreviewVisible)
+						EroThemes::Preview = DraftTheme;
 					Style.HSplitTop(7, nullptr, &Style);
 					if(s_Edit >= 0)
 					{
@@ -2186,7 +2203,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					else
 					{
-						// Preview in the miniature only. Cancel never has to restore config values.
+						// Preview is independent of the saved theme.
 						static CButtonContainer s_Swatches[4];
 						constexpr int Presets[] = {11, 23, 24, 25};
 						Style.HSplitTop(22, &Row, &Style);
@@ -3215,6 +3232,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		CUIRect Title;
 		MainView.HSplitTop(44, &Title, &MainView);
 		Ui()->DoLabel(&Title, "Ero Credits", 24, TEXTALIGN_ML);
+		MainView.HSplitTop(38, &Title, &MainView);
+		Ui()->DoLabel(&Title, Localize("BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity."), 11, TEXTALIGN_ML, {.m_MaxWidth = Title.w});
 		static CScrollRegion Scroll;
 		const auto Style = EroBrowserStyle::ScrollStyle();
 		Scroll.Begin(&MainView, &Style);

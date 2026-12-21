@@ -15,3 +15,14 @@ namespace EroFriends
 	bool Indicators();
 }
 extern unsigned EroContactsRevision, EroServersRevision;
+
+namespace EroPresence
+{
+	// Set only after deployment and privacy review.
+	inline constexpr char Endpoint[] = "";
+	inline constexpr bool Available = sizeof(Endpoint) > 1;
+	bool Mark(int Id);
+	void Update(CGameClient *G, bool Shutdown);
+	int Global();
+	int Room(const char *pAddress);
+}

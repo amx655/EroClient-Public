@@ -38,3 +38,9 @@ On Windows open Settings → EroClient and return to a folder list to check agai
 The helper retries interrupted metadata and signature requests after 1 and 4 seconds. It never retries a partially written ZIP. On GitHub throttling, wait until the displayed cooldown expires and check again. The cooldown survives a restart. No credentials are required.
 
 Read %LOCALAPPDATA%\EroClient\updater.log for check outcomes and launch failures. The helper restarts the log at 64 KiB. CURRENT means no newer release, NETWORK means a request failed, LIMIT includes the next permitted Unix time, DENIED indicates access refusal, METADATA means unusable release data, and SIGNATURE means a missing or invalid signature. START_FAILED win32=2 usually means EroUpdater.exe is missing. Do not disable signature checks or download a standalone helper from an untrusted source.
+
+## alpha.9
+
+Automatic checks reuse the local release list for 30 minutes. Manual checks can revalidate after one minute. A per-user lock serializes helpers, ETag allows 304 responses, and rate-limit deadlines persist in the user cache. Cached signatures must still verify. Detailed errors remain in Settings and updater.log.
+
+During API outages the optional mirror is https://raw.githubusercontent.com/amx655/EroClient-Public/updates/latest.json . The owner may copy latest.json from the owner kit to that branch only after signing and publishing the corresponding assets. The JSON describes one release. It cannot select external URLs or override the key. The signature is fetched from the fixed GitHub release path. Without a valid signature no offer is made. Existing ZIP names and the four-line signed manifest are unchanged.

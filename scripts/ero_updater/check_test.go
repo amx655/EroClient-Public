@@ -72,7 +72,8 @@ func TestPersistedLimitAndLog(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strconv.FormatInt(deadline, 10)), 0600); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := latest("11.6.0-alpha.1")
+	os.WriteFile(checkFile("mirror-check"), nil, 0600)
+	_, _, err := latest("11.6.0-alpha.1", false)
 	if l, ok := err.(limited); !ok || l.until.Unix() != deadline {
 		t.Fatal(err)
 	}

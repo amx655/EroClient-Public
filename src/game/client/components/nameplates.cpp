@@ -1,3 +1,5 @@
+#include "ero_backgrounds.h"
+#include "ero_friends.h"
 #include "nameplates.h"
 
 #include <base/str.h>
@@ -336,6 +338,21 @@ public:
 		CNamePlatePartText(This)
 	{
 		m_Color = ColorRGBA(1.0f, 0.0f, 0.0f);
+	}
+};
+
+class CPresenceMark : public CNamePlatePart
+{
+public:
+	CPresenceMark(CGameClient &This) : CNamePlatePart(This) {}
+	void Update(CGameClient &This, const CNamePlateData &Data) override
+	{
+		m_Visible = Data.m_InGame && Data.m_ShowName && g_Config.m_EroPresenceNames && EroPresence::Mark(Data.m_ClientId);
+		m_Size = vec2(Data.m_FontSize, Data.m_FontSize) * .8f;
+	}
+	void Render(CGameClient &This, vec2 Pos) const override
+	{
+		EroBg::DrawLogo(This.Graphics(), Pos.x, Pos.y - m_Size.y * .5f, m_Size.x);
 	}
 };
 
@@ -727,6 +744,8 @@ private:
 		AddPart<CNamePlatePartIgnoreMark>(This); // TClient
 		AddPart<CNamePlatePartFriendMark>(This);
 		AddPart<CNamePlatePartClientId>(This, false);
+		if constexpr(EroPresence::Available)
+			AddPart<CPresenceMark>(This);
 		AddPart<CNamePlatePartName>(This);
 		AddPart<CNamePlatePartNewLine>(This);
 

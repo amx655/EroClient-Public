@@ -6110,3 +6110,21 @@ Color palette
 
 Season
 == Сезон
+
+Wait for a slot
+== Ждать место
+
+Server full · retry in %d s
+== Сервер заполнен · повтор через %d с
+
+Nameplate logo
+== Логотип у ника
+
+Ero Presence unavailable
+== Ero Presence недоступен
+
+Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds.
+== По желанию. Каждые 20 с отправляет временный ID сессии, слот и хеши сервера и данных игрока.
+
+BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
+== BestClient вдохновил идею Ero Presence. Код и графика EroClient разработаны самостоятельно.

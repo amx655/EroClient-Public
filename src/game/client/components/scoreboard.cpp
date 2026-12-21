@@ -1,3 +1,4 @@
+#include "ero_backgrounds.h"
 #include <game/client/components/ero_friends.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -866,6 +867,11 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 					TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 					Player.m_MuteMark.Render(TextRender(), vec2(NameTextOffset, TextY), NameColor);
 					NameTextOffset += Player.m_MuteMark.Width();
+				}
+				if(EroPresence::Available && EroPresence::Mark(pInfo->m_ClientId))
+				{
+					EroBg::DrawLogo(Graphics(), NameTextOffset + FontSize / 2, TextY, FontSize);
+					NameTextOffset += FontSize + 2;
 				}
 				Player.m_Name.Update(TextRender(), aBuf, FontSize, std::max(NameLength - (NameTextOffset - NameOffset), 0.0f), TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END);
 				Player.m_Name.Render(TextRender(), vec2(NameTextOffset, TextY), NameColor);

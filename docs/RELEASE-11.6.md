@@ -1,13 +1,17 @@
-## EroClient 11.6.0-alpha.8 · Visual Identity
+## EroClient 11.6.0-alpha.9 · Connectivity & Theme Refinement
 
 Windows x64 · OpenGL / Vulkan · Pre-release
 
-Seasonal palettes with preview, smooth theme changes, a short loading logo animation, solid navigation icons and a compact vote panel. Choose Petals or Season in background effects to enable the seasonal layer and offline cursor trail. Animation and detail preferences apply. The optional TClient mini vote HUD retains its own layout.
+Theme colors now carry through menu surfaces and controls. Native wave cards replace interface mockups. Preview a palette before applying it. Update checks reuse cached release metadata, respect API limits and verify signed candidates. The optional mirror needs owner configuration.
 
-Extract the Windows ZIP to a separate folder and launch EroClient.exe. Keep the updater and public key beside it. Verify SHA256.txt before use. Native Windows visual and GPU testing is pending.
+Full-server waiting remains disabled pending rule clarification. Presence has no configured public service. A dash means unavailable. Native Windows graphics and live server testing remain pending.
+
+Verify SHA256.txt, extract to a separate folder and keep EroUpdater.exe and release-public.pem next to EroClient.exe.
 
 ## Русский
 
-Сезонные палитры с предпросмотром, плавная смена темы, короткая анимация логотипа, заполненные иконки и компактное голосование. Для сезонного фона и следа курсора вне игры выберите «Лепестки» или «Сезон» в эффектах фона. Учитываются настройки анимаций и детализации. Дополнительный мини-HUD голосования TClient сохранил свою компоновку.
+Цвета тем применяются к поверхностям меню и элементам управления. Вместо миниатюр интерфейса на карточках появились волны. Палитру можно оценить до применения. Обновлятор кеширует данные релизов и учитывает лимиты API. Резервный источник требует настройки владельцем и действительной подписи.
 
-Проверьте SHA256.txt, распакуйте Windows ZIP в отдельную папку и запустите EroClient.exe. Оставьте обновлятор и открытый ключ рядом с клиентом. Визуальная проверка на Windows с обоими графическими API ещё требуется.
+Ожидание места выключено до уточнения правил. Публичный сервис Presence не подключён. Прочерк означает отсутствие данных. Проверки на Windows и игровых серверах ещё требуются.
+
+Проверьте SHA256.txt и распакуйте архив в отдельную папку. Оставьте EroUpdater.exe и release-public.pem рядом с EroClient.exe.
