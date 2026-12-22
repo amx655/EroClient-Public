@@ -31,8 +31,14 @@ roll the channel back. To fix a bad release that has already been advertised,
 publish a new, higher version instead of reusing its tag.
 
 The manifest remains the two-asset Alpha.9/10/11 schema. Preserve .github on
-main during later source syncs; source snapshot commits used for tags need not
-contain it because reconciliation runs on main.
+main during later source syncs. **Every release target commit must also contain
+`.github/workflows/ero-release-sync.yml` copied verbatim from trusted main.**
+Check the exact draft target SHA before handing the draft to the owner; checking
+only main is insufficient. The release event uses the tagged commit's workflow,
+and scheduled reconciliation can be delayed. Never retag a published release to
+repair a missing workflow. For an already-published release, use Run workflow on
+main with Verify-only disabled; verification and monotonic version checks remain
+mandatory.
 
 ## Local tests (no owner key, no network)
 ```sh
