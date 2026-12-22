@@ -6269,3 +6269,48 @@ Style
 
 Color
 == Цвет
+
+Visual design
+== Оформление
+
+Communication
+== Общение
+
+System
+== Система
+
+Basic settings
+== Основные
+
+Advanced
+== Дополнительно
+
+Classic visuals
+== Классический вид
+
+Tee profiles
+== Профили Tee
+
+Chat style
+== Стиль чата
+
+Team alerts
+== Оповещения команды
+
+Search settings   ·   Ctrl+K
+== Поиск настроек   ·   Ctrl+K
+
+Sound device
+== Устройство звука
+
+Configs
+== Конфигурации
+
+Credits
+== Авторы
+
+Subtick Aiming
+== Субтиковое прицеливание
+
+Ero Credits
+== Авторы Ero

@@ -334,3 +334,4 @@
 {13, 0, -1, "Credits", " "},
 {14, 0, -1, "EroClient", " "},
 {15, 0, -1, "Ero Credits", " "},
+{0, 0, -1, "Check for updates", "обновления проверить система system seamless update"},

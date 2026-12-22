@@ -512,7 +512,7 @@ namespace EroExperience
 			return CUIRect{A.x + I * Width, A.y, Width - 5, A.h};
 		};
 		auto Card = [&](CUIRect L) {
-			EroBrowserStyle::Divider(L);
+			EroBrowserStyle::SettingsCard(L);
 			L.Margin(8, &L);
 			return L;
 		};
@@ -564,9 +564,7 @@ namespace EroExperience
 				L.VSplitRight(18, &L, nullptr);
 			}
 			Label(L, Title, 11.5f, Ink);
-			Track.HMargin((Track.h - 14) / 2, &Track);
-			Track.Draw(EroThemes::Blend(EroThemes::Blend(Base, Ink, .22f), T.m_Accent, On[Id]), IGraphics::CORNER_ALL, 7);
-			CUIRect{Track.x + 2 + 16 * On[Id], Track.y + 2, 10, 10}.Draw(Ink, IGraphics::CORNER_ALL, 5);
+			EroBrowserStyle::SettingsSwitch(Track, On[Id]);
 			return Click;
 		};
 		auto Slider = [&](int Id, CUIRect L, int &Value, int Min, int Max, const char *Title, const char *Info) {
@@ -605,12 +603,7 @@ namespace EroExperience
 			char Buf[32];
 			str_format(Buf, sizeof(Buf), "%d%%", Value);
 			Label(Number, Buf, 11, EroThemes::Blend(Accent, Ink, Ease(Glow[Id], 0, .14f)), TEXTALIGN_MR);
-			Rail.HMargin(6.5f, &Rail);
-			Rail.Draw(Ink.WithAlpha(.17f), IGraphics::CORNER_ALL, 2);
-			Rail.w *= K;
-			if(Rail.w > 0)
-				Rail.Draw(T.m_Accent, IGraphics::CORNER_ALL, std::min(2.f, Rail.w / 2));
-			CUIRect{Rail.x + Rail.w - 5, Rail.y - 3, 10, 10}.Draw(Accent, IGraphics::CORNER_ALL, 5);
+			EroBrowserStyle::SettingsRail(Rail, K, U->MouseHovered(&Hit));
 			if(Info && L.h >= 12)
 				Label(L, Localize(Info), 10, Muted);
 		};

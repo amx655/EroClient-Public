@@ -13,6 +13,33 @@ namespace EroBrowserStyle
 
 	inline EroThemes::Palette Palette() { return EroThemes::Current(); }
 
+	// Shared settings controls. Interaction stays with the original binding.
+	inline void SettingsCard(const CUIRect &R)
+	{
+		const auto T = Palette();
+		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .045f), IGraphics::CORNER_ALL, 6);
+	}
+
+	inline void SettingsSwitch(CUIRect R, float Value)
+	{
+		const auto T = Palette();
+		const float H = std::min({13.f, R.h, R.w * .5f});
+		R.HMargin((R.h - H) / 2, &R);
+		R.Draw(EroThemes::Blend(EroThemes::Blend(T.m_Back, T.m_Text, .24f), T.m_Accent, Value), IGraphics::CORNER_ALL, H / 2);
+		CUIRect{R.x + 2 + (R.w - H) * Value, R.y + 2, H - 4, H - 4}.Draw(ColorRGBA(1,1,1), IGraphics::CORNER_ALL, H / 2 - 2);
+	}
+
+	inline void SettingsRail(CUIRect R, float Fraction, bool Hot)
+	{
+		const auto T = Palette();
+		R.HMargin((R.h - 4) / 2, &R);
+		R.Draw(T.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
+		R.w *= std::clamp(Fraction, 0.f, 1.f);
+		if(R.w > 0)
+			R.Draw(T.m_Accent, IGraphics::CORNER_ALL, std::min(2.f, R.w / 2));
+		CUIRect{R.x + R.w - 5, R.y - 3, 10, 10}.Draw(Hot ? T.m_Text : EroThemes::Blend(T.m_Accent, T.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+	}
+
 	inline bool Field(CUi *pUi, CLineInput *pInput, CUIRect R, float Size, const ColorRGBA &Fill)
 	{
 		CUIRect Clear;

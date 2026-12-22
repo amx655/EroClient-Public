@@ -55,18 +55,6 @@ namespace EroUpdates
 }
 #endif
 
-// Folder lists no longer scroll. Their unused last memory slot remembers
-// the section's selection without moving any existing content scroll keys.
-static int &LastCategory(int Section)
-{
-	return EroMemory::Values[EroMemory::SCROLL + (EroMemory::FOLDER_PAGE + Section * 10) * 6 + 5];
-}
-
-static int ToggleCategory(int Open, int Clicked)
-{
-	return Open == Clicked ? 0 : Clicked;
-}
-
 void CMenus::SetNeedSendInfo()
 {
 	if(m_Dummy)
@@ -79,19 +67,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 {
 	// render background
 	CUIRect Button, TabBar, RestartBar;
-	MainView.VSplitRight(120.0f, &MainView, &TabBar);
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
-	MainView.Margin(20.0f, &MainView);
-
+	MainView.Draw(EroThemes::Current().m_Back.WithAlpha(.96f), IGraphics::CORNER_ALL, 9);
+	MainView.Margin(9, &MainView);
+	MainView.VSplitLeft(MainView.w < 890 ? 133.f : 164.f, &TabBar, &MainView);
+	MainView.VSplitLeft(10, nullptr, &MainView);
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	if(NeedRestart)
 	{
 		MainView.HSplitBottom(20.0f, &MainView, &RestartBar);
 		MainView.HSplitBottom(10.0f, &MainView, nullptr);
 	}
-
-	TabBar.HSplitTop(50.0f, &Button, &TabBar);
-	Button.Draw(ms_ColorTabbarActive, IGraphics::CORNER_BR, 10.0f);
 
 	const char *apTabs[SETTINGS_LENGTH] = {
 		Localize("Language"),
@@ -107,22 +92,195 @@ void CMenus::RenderSettings(CUIRect MainView)
 		TCLocalize("TClient"), // TClient
 		Localize("Profiles"), // TClient
 		Localize("Configs"), // TClient
-		Localize("Credits"), "eroclient", "Ero Credits"};
-	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
-	static CButtonContainer s_SearchButton, s_Results[16], s_Back, s_Next;
+		Localize("Credits"), "EroClient", Localize("Ero Credits")};
+	// Folder keys are independent of localized labels and navigation order.
+	static const char *const apFolders[12][8] = {
+		{"Themes", "Backgrounds", "Screen", "Interface"},
+		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce"},
+		{"Appearance", "Chat translation", "Chat interaction"},
+		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
+		{"Team panel", "Notifications"},
+		{"Statistics", "Map history", "Run Review"},
+		{"Players", "Map", "Effects", "TAB"},
+		{"Profiles", "Import settings", "Backups"},
+		{"Volume", "Audio Studio", "Background music", "Interface sounds"},
+		{"HUD elements", "Configure HUD", "Ero Notifications"},
+		{"Recovery", "Error diagnostics"},
+		{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};
+	// Positive IDs retain the original Ero pages and their scroll memory.
+	// Native pages use -(page + 1). No new configuration format is needed.
+	struct CCategory
+	{
+		const char *m_pName;
+		const char *m_pIcon;
+		int m_aPrimary[9];
+		int m_aAdvanced[14];
+	};
+	static constexpr CCategory s_aCategories[] = {
+		{"Visual design", "\uF53F", {1, 2, 4, 3, -5, -10}, {61, 62, 63, 64}},
+		{"Game", "\uF11B", {-2, -3, -4, -6, 11, 14}, {12, 13, 15, -9, -11}},
+		{"HUD", "\uF0B2", {91, 92, 41, 93, 42}, {}},
+		{"Performance", "\uF201", {31, -7, 33, 35}, {32, 34}},
+		{"Communication", "\uF075", {21, 22, 23, 112}, {}},
+		{"Sound", "\uF028", {81, 82, 83, 84, -8}, {}},
+		{"Profiles", "\uF007", {71, 72, 73, 51, 52, 53}, {-12, -13}},
+		{"System", "\uF013", {-1, 101, 102, 111, -14, -16}, {113, 114, 115, 116, 117, 118}},
+	};
+	auto CategoryOf = [&](int Id, bool *pAdvanced = nullptr) {
+		for(int i = 0; i < 8; ++i)
+			for(bool More : {false, true})
+			{
+				const int *p = More ? s_aCategories[i].m_aAdvanced : s_aCategories[i].m_aPrimary;
+				for(; *p; ++p)
+					if(*p == Id)
+					{
+						if(pAdvanced)
+							*pAdvanced = More;
+						return i;
+					}
+			}
+		return 0;
+	};
+	auto RouteTitle = [&](int Id) -> const char * {
+		switch(Id)
+		{
+		case -5: return Localize("Classic visuals");
+		case -8: return Localize("Sound device");
+		case -12: return Localize("Tee profiles");
+		case 21: return Localize("Chat style");
+		case 42: return Localize("Team alerts");
+		case 111: return "Ero Guide";
+		default: return Id < 0 ? apTabs[-Id - 1] : Localize(apFolders[Id / 10][Id % 10 - 1]);
+		}
+	};
+	int &SavedSection = EroMemory::Index(EroMemory::SECTION, 12);
+	int &SavedFolder = EroMemory::Index(EroMemory::FOLDER, 119);
+	if(SavedSection == 1)
+	{
+		SavedSection = 0;
+		SavedFolder = 2;
+	}
+	const int RouteSection = SavedSection == 12 ? 1 : SavedSection;
+	if(SavedFolder == 95)
+		SavedFolder = 93;
+	if(SavedFolder == 92 || SavedFolder == 94)
+		SavedFolder = 91;
+	const int RouteSlot = SavedFolder - RouteSection * 10 - 1;
+	if(RouteSlot < 0 || RouteSlot >= 8 || !apFolders[RouteSection][RouteSlot])
+		SavedFolder = RouteSection * 10 + 1;
+	const int RouteId = g_Config.m_UiSettingsPage == SETTINGS_ERO ? SavedFolder : -g_Config.m_UiSettingsPage - 1;
+	bool ShowAdvanced = false;
+	const int ActiveGroup = CategoryOf(RouteId, &ShowAdvanced);
+	const auto &GroupInfo = s_aCategories[ActiveGroup];
+	const auto NavTheme = EroBrowserStyle::Palette();
+	const ColorRGBA NavBackground = EroThemes::Secondary().WithAlpha(.94f);
+	const auto OldText = TextRender()->GetTextColor();
+	auto FitLabel = [&](CUIRect R, const char *pText, float Size, int Align) {
+		const float Width = TextRender()->TextWidth(Size, pText);
+		Ui()->DoLabel(&R, pText, Size * std::min(1.f, std::max(1.f, R.w - 4) / std::max(1.f, Width)), Align);
+	};
+	auto NavButton = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active, const char *pIcon = nullptr) {
+		const float K = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .14f);
+		const float H = EroBrowserStyle::Feedback(Ui(), pId, R);
+		auto Fill = EroThemes::Blend(NavBackground, NavTheme.m_Accent, .35f * K + .13f * H);
+		R.Draw(Fill, IGraphics::CORNER_ALL, 5);
+		TextRender()->TextColor(EroThemes::Readable(NavTheme.m_Text, Fill));
+		if(pIcon)
+		{
+			CUIRect Icon;
+			R.VSplitLeft(26, &Icon, &R);
+			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Ui()->DoLabel(&Icon, pIcon, 12, TEXTALIGN_MC);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			FitLabel(R, pText, 12, TEXTALIGN_ML);
+		}
+		else
+			FitLabel(R, pText, 11.5f, TEXTALIGN_MC);
+		TextRender()->TextColor(OldText);
+		return Ui()->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
+	};
+	static CButtonContainer s_Results[16], s_Back, s_Next;
 	static CLineInputBuffered<96> s_Query;
 	static bool s_Search = false;
 	static char s_aHistory[4][96]{};
 	static int s_First = 0;
 	static double s_HighlightUntil = 0;
 	static int s_HighlightFolder = -1;
-	static int s_HighlightPage = -1;
-	Button.Margin(6, &Button);
-	if(DoButton_MenuTab(&s_SearchButton, "Ero Search", s_Search, &Button, IGraphics::CORNER_ALL))
+	static CButtonContainer s_aSections[8], s_aTabs[140], s_Advanced, s_Close;
+	static int s_aLast[8]{};
+	s_aLast[ActiveGroup] = RouteId;
+	auto CloseSearch = [&]() {
+		s_Search = false;
+		s_Query.Set("");
+		s_Query.Deactivate();
+		Ui()->SetActiveItem(&s_Close);
+		Ui()->SetActiveItem(nullptr);
+		s_First = 0;
+	};
+	auto Navigate = [&](int Id) {
+		CloseSearch();
+		if(Id == 92)
+			Id = 91;
+		if(Id > 0)
+		{
+			const int Target = Id / 10;
+			SavedSection = Target == 1 ? 12 : Target;
+			SavedFolder = Id;
+			if(Target >= 6 && Target != RouteSection)
+				EroExperience::Open(Target);
+			g_Config.m_UiSettingsPage = SETTINGS_ERO;
+		}
+		else
+			g_Config.m_UiSettingsPage = -Id - 1;
+		EroExperience::Feedback(EroExperience::TAB);
+	};
+
+	CUIRect RouteHeading, Query, Close;
+	MainView.HSplitTop(29, &RouteHeading, &MainView);
+	RouteHeading.VSplitRight(std::min(410.f, RouteHeading.w * .58f), &RouteHeading, &Query);
+	Query.VSplitRight(34, &Query, &Close);
+	Close.VSplitLeft(5, nullptr, &Close);
+	FitLabel(RouteHeading, Localize(GroupInfo.m_pName), 18, TEXTALIGN_ML);
+	s_Query.SetEmptyText(Localize("Search settings   ·   Ctrl+K"));
+	if(!Ui()->IsPopupOpen() && Input()->ModifierIsPressed() && Input()->KeyPress(KEY_K))
 	{
-		s_Search = !s_Search;
-		if(!s_Search)
-			s_Query.Deactivate();
+		Ui()->SetActiveItem(&s_Query);
+		s_Search = true;
+	}
+	if(Ui()->MouseHovered(&Query) && Ui()->MouseButtonClicked(0))
+		s_Search = true;
+	if(Ui()->DoEditBox(&s_Query, &Query, 12, IGraphics::CORNER_ALL, {}, &NavBackground) && s_Query.GetString()[0])
+	{
+		s_Search = true;
+		s_First = 0;
+	}
+	if(NavButton(&s_Close, Close, s_Search ? "×" : "?", s_Search))
+	{
+		if(s_Search)
+			CloseSearch();
+		else
+			Navigate(111);
+	}
+	if(s_Search && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		CloseSearch();
+	MainView.HSplitTop(6, nullptr, &MainView);
+	TabBar.Draw(NavBackground, IGraphics::CORNER_ALL, 8);
+	TabBar.Margin(5, &TabBar);
+	CUIRect Brand, Version;
+	TabBar.HSplitTop(38, &Brand, &TabBar);
+	EroBg::DrawLogo(Graphics(), Brand.x + 14, Brand.y + 7, 23);
+	Brand.VSplitLeft(30, nullptr, &Brand);
+	FitLabel(Brand, "EroClient", 15, TEXTALIGN_ML);
+	TabBar.HSplitBottom(24, &TabBar, &Version);
+	FitLabel(Version, CLIENT_RELEASE_VERSION, 10, TEXTALIGN_MC);
+	const float Pitch = std::min(36.f, TabBar.h / 8);
+	for(int i = 0; i < 8; ++i)
+	{
+		TabBar.HSplitTop(Pitch, &Button, &TabBar);
+		Button.HMargin(2, &Button);
+		const auto &Entry = s_aCategories[i];
+		if(NavButton(&s_aSections[i], Button, Localize(Entry.m_pName), i == ActiveGroup, Entry.m_pIcon))
+			Navigate(s_aLast[i] ? s_aLast[i] : Entry.m_aPrimary[0]);
 	}
 	if(s_Search)
 	{
@@ -130,11 +288,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		static const CResult s_aIndex[] = {
 #include "ero_search.inc"
 		};
-		CUIRect Query, Footer;
-		MainView.HSplitTop(26, &Query, &MainView);
-		s_Query.SetEmptyText(Localize("Search settings"));
-		if(Ui()->DoEditBox(&s_Query, &Query, 13))
-			s_First = 0;
+		CUIRect Footer;
 		MainView.HSplitBottom(28, &MainView, &Footer);
 		const char *pQuery = s_Query.GetString();
 		const int Limit = std::clamp(int(MainView.h / 29), 1, 15);
@@ -166,11 +320,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 				MainView.HSplitTop(29, &Row, &MainView);
 				Row.HMargin(2, &Row);
 				char aPath[384];
-				const char *apGroups[] = {"Appearance", "Gameplay", "Chat", "Performance", "Team", "Session", "Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
-				const char *pGroupName = Item.Folder ? Localize(apGroups[Item.Folder / 10]) : "";
-				const char *pSub = Item.Widget >= 0 ? Localize("Configure HUD") : Item.Folder == 93 ? Localize("Ero Notifications") : Item.Folder == 91 ? Localize("HUD elements") : "";
-				str_format(aPath, sizeof(aPath), "%s / %s%s%s%s%s", apTabs[Item.Page], pGroupName, Item.Folder ? " / " : "", pSub, *pSub ? " / " : "", Localize(Item.Title));
-				if(!DoButton_MenuTab(&s_Results[Slot], aPath, false, &Row, IGraphics::CORNER_ALL))
+				const int Id = Item.Folder ? Item.Folder : Item.Page == SETTINGS_ERO ? 1 : -Item.Page - 1;
+				str_format(aPath, sizeof(aPath), "%s   /   %s   /   %s", Localize(s_aCategories[CategoryOf(Id)].m_pName), RouteTitle(Id), Localize(Item.Title));
+				if(!NavButton(&s_Results[Slot], Row, aPath, false))
 					continue;
 				int End = 0;
 				while(End < 3 && str_comp(s_aHistory[End], pQuery))
@@ -178,24 +330,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 				for(int h = End; h > 0; --h)
 					str_copy(s_aHistory[h], s_aHistory[h-1]);
 				str_copy(s_aHistory[0], pQuery);
-				s_Query.Deactivate();
-				s_Query.Set("");
-				s_Search = false;
-				s_First = 0;
-				g_Config.m_UiSettingsPage = s_HighlightPage = Item.Page;
-				s_HighlightFolder = Item.Folder;
+				Navigate(Id);
+				s_HighlightFolder = Id;
 				s_HighlightUntil = EroMotion::Now() + 2;
 				str_copy(EroWidgets::Highlight, Localize(Item.Title));
 				EroWidgets::HighlightUntil = s_HighlightUntil;
-				if(Item.Folder)
-				{
-					const int Section = Item.Folder / 10;
-					EroMemory::Index(EroMemory::SECTION, 12) = Section == 1 ? 12 : Section;
-					EroMemory::Index(EroMemory::FOLDER, 119) = Item.Folder;
-					if(Item.Widget >= 0)
-						EroWidgets::Selected = Item.Widget;
-				}
-				break;
+				if(Item.Widget >= 0)
+					EroWidgets::Selected = Item.Widget;
+				return;
 			}
 			if(!Count)
 				Ui()->DoLabel(&MainView, Localize("No results"), 13, TEXTALIGN_MC);
@@ -208,50 +350,85 @@ void CMenus::RenderSettings(CUIRect MainView)
 		}
 	}
 
-	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS, SETTINGS_ERO_CREDITS};
-	const auto NavTheme = EroBrowserStyle::Palette();
-	const ColorRGBA NavBackground = EroThemes::Secondary().WithAlpha(.94f);
-	const ColorRGBA NavSelected = NavTheme.m_Accent.WithAlpha(.36f);
-	const ColorRGBA NavHover = NavTheme.m_Text.WithAlpha(.08f);
-	TabBar.Draw(NavBackground, IGraphics::CORNER_ALL, 9);
-	TabBar.Margin(5, &TabBar);
-	const float RowHeight = std::min(27.f, (TabBar.h - 60.f) / float(SETTINGS_LENGTH));
-	for(int Page : aOrder)
-	{
-		const char *pGroup = nullptr;
-		if(Page == SETTINGS_GENERAL)
-			pGroup = Localize("Game");
-		else if(Page == SETTINGS_APPEARANCE)
-			pGroup = Localize("Visuals");
-		else if(Page == SETTINGS_DDNET)
-			pGroup = Localize("Clients");
-
-		if(pGroup)
-		{
-			TabBar.HSplitTop(20, &Button, &TabBar);
-			Button.VSplitLeft(6, nullptr, &Button);
-			TextRender()->TextColor(ColorRGBA(0.70f, 0.77f, 0.86f, 1));
-			Ui()->DoLabel(&Button, pGroup, 11, TEXTALIGN_ML);
-			TextRender()->TextColor(TextRender()->DefaultTextColor());
-		}
-
-		TabBar.HSplitTop(RowHeight, &Button, &TabBar);
-		Button.HMargin(1, &Button);
-		if(Page == s_HighlightPage && EroMotion::Now() < s_HighlightUntil)
-			Button.DrawOutline(NavTheme.m_Accent);
-		if(DoButton_MenuTab(&s_aTabButtons[Page], apTabs[Page], g_Config.m_UiSettingsPage == Page, &Button, IGraphics::CORNER_ALL, nullptr, &NavBackground, &NavSelected, &NavHover, 6))
-		{
-			s_Search = false;
-			s_Query.Deactivate();
-			g_Config.m_UiSettingsPage = Page;
-		}
-	}
 	if(s_Search)
 		return;
-
+	auto OpenHud = [&](int Index) {
+		GameClient()->OnRelease();
+		GameClient()->m_Controls.ResetInput(g_Config.m_ClDummy);
+		GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
+		EroWidgets::Begin(Index);
+	};
+	const int *pTabs = ShowAdvanced ? GroupInfo.m_aAdvanced : GroupInfo.m_aPrimary;
+	CUIRect Strip;
+	MainView.HSplitTop(24, &Strip, &MainView);
+	if(GroupInfo.m_aAdvanced[0])
+	{
+		CUIRect More;
+		Strip.VSplitRight(112, &Strip, &More);
+		if(NavButton(&s_Advanced, More, Localize(ShowAdvanced ? "Basic settings" : "Advanced"), ShowAdvanced))
+			Navigate(ShowAdvanced ? GroupInfo.m_aPrimary[0] : GroupInfo.m_aAdvanced[0]);
+	}
+	for(; *pTabs; ++pTabs)
+	{
+		const int Id = *pTabs;
+		auto *pTab = &s_aTabs[Id + 16];
+		const char *pTitle = RouteTitle(Id);
+		const float Width = std::clamp(TextRender()->TextWidth(11.5f, pTitle) + 20, 54.f, 210.f);
+		if(Strip.w < Width)
+		{
+			MainView.HSplitTop(3, nullptr, &MainView);
+			MainView.HSplitTop(24, &Strip, &MainView);
+		}
+		Strip.VSplitLeft(Width, &Button, &Strip);
+		Button.VSplitRight(4, &Button, nullptr);
+		if(NavButton(pTab, Button, pTitle, Id == RouteId))
+		{
+			if(Id != 92)
+				Navigate(Id);
+			else if(Client()->State() == IClient::STATE_ONLINE)
+				OpenHud(EroWidgets::Selected);
+		}
+		if(Id == 92 && Client()->State() != IClient::STATE_ONLINE)
+			GameClient()->m_Tooltips.DoToolTip(pTab, &Button, Localize("Join a game to configure the HUD."));
+		if(Id == RouteId)
+			CUIRect{Button.x + 5, Button.y + Button.h - 2, Button.w - 10, 2}.Draw(NavTheme.m_Accent, 0, 0);
+		if(Id == s_HighlightFolder && EroMotion::Now() < s_HighlightUntil)
+			Button.DrawOutline(NavTheme.m_Accent);
+	}
+	MainView.HSplitTop(6, nullptr, &MainView);
+#if defined(CONF_FAMILY_WINDOWS)
+	EroUpdates::Poll();
+	if(ActiveGroup == 7)
+	{
+		static CButtonContainer s_CheckUpdates;
+		CUIRect Status, Check;
+		MainView.HSplitTop(24, &Status, &MainView);
+		Status.VSplitLeft(175, &Check, &Status);
+		Status.VMargin(6, &Status);
+		if(NavButton(&s_CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
+			EroUpdates::Launch(true);
+		FitLabel(Status, EroUpdates::Status(), 11, TEXTALIGN_ML);
+		MainView.HSplitTop(5, nullptr, &MainView);
+	}
+#endif
 	const CUIRect PageBounds = MainView;
 	unsigned PageKey = unsigned(g_Config.m_UiSettingsPage) + 1;
 	EroMemory::CScope SettingsMemory(g_Config.m_UiSettingsPage);
+	// Fixed-height legacy forms previously had 516 units available at 16:9.
+	// Keep the existing list/scroll keys inside each form unchanged.
+	const int PageId = g_Config.m_UiSettingsPage;
+	const bool FixedForm = PageId == SETTINGS_GENERAL || PageId == SETTINGS_DDNET ||
+		PageId == SETTINGS_APPEARANCE || PageId == SETTINGS_GRAPHICS;
+	static CScrollRegion s_aFormScroll[SETTINGS_LENGTH];
+	if(FixedForm && MainView.h < 516)
+	{
+		const auto Params = EroBrowserStyle::ScrollStyle();
+		EroMemory::CScope::Next = 5;
+		s_aFormScroll[PageId].Begin(&MainView, &Params);
+		EroMemory::CScope::Next = 0;
+		MainView.h = 516;
+		s_aFormScroll[PageId].AddRect(MainView);
+	}
 	if(g_Config.m_UiSettingsPage == SETTINGS_LANGUAGE)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_LANGUAGE);
@@ -330,113 +507,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Live.m_Text = EroThemes::Readable(Live.m_Text, SurfaceBase);
 		MainView.Draw(Back, IGraphics::CORNER_ALL, 8);
 		MainView.Margin(8, &MainView);
-		// Preserve the old scenery section (1). Gameplay uses a new persisted ID.
-		int &SavedSection = EroMemory::Index(EroMemory::SECTION, 12);
-		int &SavedFolder = EroMemory::Index(EroMemory::FOLDER, 119);
-		if(SavedSection == 1)
-		{
-			SavedSection = 0;
-			SavedFolder = 2;
-		}
 		int s_Section = SavedSection == 12 ? 1 : SavedSection;
-		CUIRect Header, Brand, Nav, Workspace;
-		const bool Narrow = MainView.w < 700;
-		const bool CompactNav = MainView.w < 520;
-		MainView.VSplitLeft(CompactNav ? 38 : Narrow ? 116 : 152, &Nav, &Workspace);
-		Workspace.VMargin(Narrow ? 8 : 14, &Workspace);
-		Workspace.HSplitTop(36, &Header, &Workspace);
-		if(!g_Config.m_EroGuideSeen)
-		{
-			static CButtonContainer Guide;
-			CUIRect Link;
-			Header.VSplitRight(104, &Header, &Link);
-			Link.HMargin(5, &Link);
-			Link.Draw(Highlight.WithAlpha(Ui()->MouseHovered(&Link) ? .30f : .15f), IGraphics::CORNER_ALL, 6);
-			Ui()->DoLabel(&Link, "Ero Guide  ?", 12, TEXTALIGN_MC);
-			if(Ui()->DoButtonLogic(&Guide, 0, &Link, BUTTONFLAG_LEFT))
-			{
-				SavedFolder = LastCategory(11);
-				s_Section = 11;
-				EroExperience::Open(11);
-			}
-		}
-		static CButtonContainer s_aSections[12];
-		const char *apSections[] = {Localize("Appearance"), Localize("Gameplay"), Localize("Chat"), "Performance", "Team", "Session", "Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
-		const char *apIcons[] = {FontIcon::BORDER_ALL, "\uF11B", FontIcon::COMMENT, "\uF201", "\uF0C0", "\uF017", "\uF06E", "\uF007", "\uF028", "\uF0B2", "\uF0AD", "\uF02D"};
-		auto Tab = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active) {
-			const float Light = EroBrowserStyle::Feedback(Ui(), pId, R);
-			const float Selected = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .16f);
-			const auto Fill = EroThemes::Blend(EroThemes::Blend(Card, Highlight, Selected), Active ? Live.m_Text : Highlight, Light * .22f);
-			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
-			const auto Old = TextRender()->GetTextColor();
-			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Fill));
-			Ui()->DoLabel(&R, pText, 12, TEXTALIGN_MC);
-			TextRender()->TextColor(Old);
-			return Ui()->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
-		};
-		Nav.Draw(Panel, IGraphics::CORNER_ALL, 8);
-		Nav.Margin(5, &Nav);
-		Nav.HSplitTop(47, &Brand, &Nav);
-		EroBg::DrawLogo(Graphics(), Brand.x + 14, Brand.y + 7, 27);
-		if(!CompactNav)
-		{
-			Brand.VSplitLeft(31, nullptr, &Brand);
-			CUIRect Version;
-			Brand.HSplitTop(23, &Brand, &Version);
-			Ui()->DoLabel(&Brand, "EroClient", Narrow ? 14 : 17, TEXTALIGN_ML);
-			TextRender()->TextColor(Live.m_Text.WithAlpha(.68f));
-			Ui()->DoLabel(&Version, CLIENT_RELEASE_VERSION, 10, TEXTALIGN_ML);
-			TextRender()->TextColor(OldInk);
-		}
-		CUIRect{Nav.x, Nav.y, Nav.w, 1}.Draw(Card, 0, 0);
-		Nav.HSplitTop(5, nullptr, &Nav);
+		auto &Tab = NavButton;
 		auto Feedback = [&](int Id) {if(g_Config.m_EroPerfSounds)EroExperience::Cue(GameClient(),Id,true); };
 		auto SessionSound = [&](int Id) {if(EroSession::Sounds)EroExperience::Cue(GameClient(),Id,true); };
-		const float Pitch = std::min(35.f, Nav.h / 12);
-		for(int I : {0, 3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11})
-		{
-			CUIRect Icon, Label;
-			Nav.HSplitTop(Pitch - 3, &Button, &Nav);
-			Nav.HSplitTop(3, nullptr, &Nav);
-			const float HoverPhase = EroBrowserStyle::Motion(&s_aSections[I], Ui()->MouseHovered(&Button) ? 1.f : 0.f, false, .08f);
-			const float ActivePhase = EroBrowserStyle::Motion(&s_aSections[I], I == s_Section ? 1.f : 0.f, true, .16f);
-			if(ActivePhase > 0 || HoverPhase > 0)
-				Button.Draw(EroThemes::Blend(SurfaceBase, Highlight, .07f * HoverPhase + .24f * ActivePhase), IGraphics::CORNER_ALL, 5);
-			if(I == s_Section)
-				CUIRect{Button.x, Button.y + 2, 2.5f, Button.h - 4}.Draw(Highlight, IGraphics::CORNER_ALL, 1);
-			Button.VSplitLeft(CompactNav ? Button.w : Narrow ? 18 : 28, &Icon, &Label);
-			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-			Ui()->DoLabel(&Icon, apIcons[I], 13, TEXTALIGN_MC);
-			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-			if(CompactNav)
-				GameClient()->m_Tooltips.DoToolTip(&s_aSections[I], &Button, apSections[I]);
-			else
-				Ui()->DoLabel(&Label, apSections[I], Narrow ? 10 : 12, TEXTALIGN_ML);
-			if(Ui()->DoButtonLogic(&s_aSections[I], 0, &Button, BUTTONFLAG_LEFT))
-			{
-				if(I == 3)
-					Feedback(SOUND_CHAT_SERVER);
-				if(I == 4)
-					EroTeam::Feedback(GameClient(), SOUND_CHAT_SERVER);
-				if(I == 5)
-					SessionSound(SOUND_CHAT_SERVER);
-				if(I >= 6 && I < 12)
-				{
-					EroExperience::Open(I);
-					EroExperience::Cue(GameClient(), SOUND_CHAT_CLIENT);
-				}
-				SavedFolder = LastCategory(I);
-				s_Section = I;
-			}
-		}
 		const int MainSection = s_Section;
-		SavedSection = MainSection == 1 ? 12 : MainSection;
-		Ui()->DoLabel(&Header, apSections[MainSection], Narrow ? 15 : 18, TEXTALIGN_ML);
-		Workspace.HSplitTop(5, nullptr, &Workspace);
-		MainView = Workspace;
 		auto Line = [&](CUIRect &R, float H = 24.f) {CUIRect Out;R.HSplitTop(H,&Out,&R);R.HSplitTop(5,nullptr,&R);return Out; };
 		auto Group = [&](CUIRect R, const char *Title) {
-			EroBrowserStyle::Divider(R);
+			EroBrowserStyle::SettingsCard(R);
 			R.Margin(8, &R);
 			auto Head = Line(R, 19);
 			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
@@ -467,12 +545,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				else
 					V = Min + round_to_int(std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f) * (Max - Min));
 			}
-			L.HMargin(4, &L);
-			L.Draw(Live.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
-			L.w *= std::clamp(float(V - Min) / std::max(1, Max - Min), 0.f, 1.f);
-			if(L.w > 0)
-				L.Draw(Highlight, IGraphics::CORNER_ALL, std::min(2.f, L.w / 2));
-			CUIRect{L.x + L.w - 5, L.y - 3, 10, 10}.Draw(Ui()->MouseHovered(&Track) ? Live.m_Text : EroThemes::Blend(Highlight, Live.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+			EroBrowserStyle::SettingsRail(L, float(V - Min) / std::max(1, Max - Min), Ui()->MouseHovered(&Track));
 		};
 		auto Choices = [&](CUIRect &R, CButtonContainer *Ids, const char **Labels, int Count, int &Option, int Columns) {
 			CUIRect Row;
@@ -488,32 +561,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 			}
 		};
 		const auto Theme = EroBrowserStyle::Palette();
-		// Folder keys are independent of localized labels and navigation order.
-		static const char *const apFolders[12][8] = {
-			{"Themes", "Backgrounds", "Screen", "Interface"},
-			{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce"},
-			{"Appearance", "Chat translation", "Chat interaction"},
-			{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
-			{"Team panel", "Notifications"},
-			{"Statistics", "Map history", "Run Review"},
-			{"Players", "Map", "Effects", "TAB"},
-			{"Profiles", "Import settings", "Backups"},
-			{"Volume", "Audio Studio", "Background music", "Interface sounds"},
-			{"HUD elements", "Configure HUD", "Ero Notifications"},
-			{"Recovery", "Error diagnostics"},
-			{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};
-		const int BaseKey = MainSection * 10;
-		if(MainSection == 9 && SavedFolder == 95)
-			SavedFolder = 93;
-		if(MainSection == 9 && (SavedFolder == 92 || SavedFolder == 94))
-			SavedFolder = 0;
-		const int FolderIndex = SavedFolder - BaseKey - 1;
-		if(FolderIndex < 0 || FolderIndex >= 8 || !apFolders[MainSection][FolderIndex])
-			SavedFolder = 0;
 		const int Folder = SavedFolder;
 		const int Subpage = Folder % 10;
 		PageKey = PageKey * 4096u + MainSection * 128u + Folder;
-		static CButtonContainer s_aFolders[120];
 		static int ResetFolder = 0;
 		static bool ConfirmHistoryDelete = false;
 		if(Folder != 52)
@@ -521,21 +571,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 		static double LastResetTime = 0;
 		if(ResetFolder != Folder)
 			ResetFolder = 0;
-		LastCategory(MainSection) = Folder;
-#if defined(CONF_FAMILY_WINDOWS)
-		EroUpdates::Poll();
-		static CButtonContainer CheckUpdates;
-		CUIRect Check, UpdateStatus;
-		auto Updates = Line(MainView, Narrow ? 44 : 24);
-		if(Narrow)
-			Updates.HSplitTop(22, &Check, &UpdateStatus);
-		else
-			Updates.VSplitLeft(175, &Check, &UpdateStatus);
-		UpdateStatus.VMargin(5, &UpdateStatus);
-		if(Tab(&CheckUpdates, Check, Localize("Check for updates"), false) && EroUpdates::CanCheck())
-			EroUpdates::Launch(true);
-		Ui()->DoLabel(&UpdateStatus, EroUpdates::Status(), 11, TEXTALIGN_ML);
-#endif
 		if(MainSection == 6)
 		{
 			static CButtonContainer s_Presence, s_Labels;
@@ -557,63 +592,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const bool Online = Client()->State() == IClient::STATE_ONLINE;
 			if(Tab(pId, Row, Localize("Configure HUD"), s_HighlightFolder == 92 && EroMotion::Now() < s_HighlightUntil) && Online)
 			{
-				GameClient()->OnRelease();
-				GameClient()->m_Controls.ResetInput(g_Config.m_ClDummy);
-				GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
-				EroWidgets::Begin(Index);
+				OpenHud(Index);
 			}
 			if(!Online)
 				GameClient()->m_Tooltips.DoToolTip(pId, &Row, Localize("Join a game to configure the HUD."));
 		};
-		// Keep all headers in view. Only the active body owns a scrolling region.
-		int CategoryCount = 0;
-		while(CategoryCount < 8 && apFolders[MainSection][CategoryCount])
-			++CategoryCount;
-		const float CategoryHeight = std::clamp(MainView.h * .42f / CategoryCount, 18.f, 25.f);
-		const float BodyHeight = std::max(0.f, MainView.h - CategoryCount * CategoryHeight);
-		CUIRect Remaining = MainView;
-		for(int i = 0; i < CategoryCount; ++i)
-		{
-			const int Key = BaseKey + i + 1;
-			if(Key == 92)
-			{
-				CUIRect Row;
-				Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
-				ConfigureHud(&s_aFolders[Key], Row, EroWidgets::Selected);
-				continue;
-			}
-			const bool Active = Key == Folder;
-			CUIRect Row, Icon, Label, Arrow;
-			Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
-			const float Open = EroBrowserStyle::Motion(&s_aFolders[Key], Active ? 1.f : 0.f, true, Active ? .18f : .12f);
-			if(Open > 0 || Ui()->MouseHovered(&Row))
-				Row.Draw(Highlight.WithAlpha(std::max(Open * .12f, Ui()->MouseHovered(&Row) ? .06f : 0.f)), IGraphics::CORNER_ALL, 4);
-			if(Key == s_HighlightFolder && EroMotion::Now() < s_HighlightUntil)
-				Row.DrawOutline(Highlight);
-			EroBrowserStyle::Divider(Row);
-			Row.VSplitLeft(26, &Icon, &Label);
-			Label.VSplitRight(24, &Label, &Arrow);
-			Arrow.x -= 2 * (1 - Open);
-			TextRender()->TextColor(EroThemes::Blend(Live.m_Text.WithAlpha(.75f), Highlight, Open));
-			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-			Ui()->DoLabel(&Icon, apIcons[MainSection], 11, TEXTALIGN_MC);
-			Ui()->DoLabel(&Arrow, Active ? FontIcon::CHEVRON_DOWN : FontIcon::CHEVRON_RIGHT, 9, TEXTALIGN_MC);
-			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-			TextRender()->TextColor(Live.m_Text);
-			Ui()->DoLabel(&Label, Localize(apFolders[MainSection][i]), Narrow ? 11 : 12, TEXTALIGN_ML);
-			if(Ui()->DoButtonLogic(&s_aFolders[Key], 0, &Row, BUTTONFLAG_LEFT))
-			{
-				SavedFolder = LastCategory(MainSection) = ToggleCategory(Folder, Key);
-				ResetFolder = 0;
-				ConfirmHistoryDelete = false;
-				EroExperience::Feedback(EroExperience::TAB);
-			}
-			if(Active)
-			{
-				Remaining.HSplitTop(BodyHeight, &MainView, &Remaining);
-				MainView.HMargin(3, &MainView);
-			}
-		}
 		if(Folder)
 		{
 		EroMemory::CScope::Select(EroMemory::FOLDER_PAGE + Folder);
@@ -992,9 +975,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
 				Ui()->DoLabel(&Cell, Name, I ? 11.5f : 12.5f, TEXTALIGN_ML);
 				TextRender()->TextColor(Old);
-				Track.HMargin((Track.h - 13) / 2, &Track);
-				Track.Draw(EroThemes::Blend(EroThemes::Blend(Back, Live.m_Text, .18f), Highlight, K), IGraphics::CORNER_ALL, 6.5f);
-				CUIRect{Track.x + 2 + 14 * K, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+				EroBrowserStyle::SettingsSwitch(Track, K);
 			};
 			auto Slider = [&](CUIRect &R, int Id, const char *Title, int &Value, int Min, int Max, const char *Unit) {
 				auto L = Line(R, 14);
@@ -1024,12 +1005,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Value = Min + round_to_int((Max - Min) * std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f));
 				}
 				float K = Slide(Positions[Id], float(Value - Min) / (Max - Min));
-				L.HMargin(4, &L);
-				L.Draw(Live.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
-				L.w *= K;
-				if(L.w > 0)
-					L.Draw(Highlight, IGraphics::CORNER_ALL, std::min(2.f, L.w * .5f));
-				CUIRect{L.x + L.w - 5, L.y - 3, 10, 10}.Draw(Hot ? Live.m_Text : EroThemes::Blend(Highlight, Live.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+				EroBrowserStyle::SettingsRail(L, K, Hot);
 			};
 			CUIRect Bounds = Area;
 			CUIRect Layout = Area, Left, Right;
@@ -2119,8 +2095,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				CUIRect Content = Stream;
 				const bool Stack = Content.w < 485;
 				const float GalleryWidth = Stack ? Content.w : Content.w - 10 - std::clamp(Content.w * .28f, 206.f, 265.f);
-				const int Cols = std::clamp(int((GalleryWidth - 14) / 102), 1, 4);
-				const float TileHeight = std::clamp((GalleryWidth - 14) / Cols * .75f, 77.f, 102.f);
+				const int Cols = std::clamp(int((GalleryWidth - 14) / 108), 1, 5);
+				const float TileHeight = std::clamp((GalleryWidth - 14) / Cols * .59f, 65.f, 81.f);
 				bool s_Favs = EroMemory::Flag(20);
 				int Visible = 0;
 				if(!s_Subsection)
@@ -2214,27 +2190,25 @@ void CMenus::RenderSettings(CUIRect MainView)
 					if(Id != s_LastId || s_Edit >= 0)
 						s_Preview = -1;
 					s_LastId = Id;
-					auto Waves = [&](CUIRect R, const Palette &P) {
+					auto PreviewTile = [&](CUIRect R, const Palette &P) {
 						R.Draw(P.m_Back, IGraphics::CORNER_ALL, 4);
-						R.Margin(2, &R);
-						Graphics()->TextureClear();
-						Graphics()->QuadsBegin();
-						// Shared sample positions keep adjacent strips joined.
-						static constexpr float Wave[] = {0, .10f, .16f, .18f, .15f, .08f, 0, -.08f, -.14f, -.16f, -.13f, -.07f, 0};
-						for(int Band = 0; Band < 3; ++Band)
-						{
-							Graphics()->SetColor(Blend(P.m_Panel, P.m_Accent, .38f + Band * .29f));
-							auto Point = [&](int K, float Side) {
-								float T = K / 12.f;
-								return vec2(R.x + T * R.w, R.y + R.h * (.34f + .15f * Band + Wave[K] * (1.4f - .52f * Band) + Side * (.018f + .34f * T * (1 - T))));
-							};
-							for(int K = 0; K < 12; ++K)
-							{
-								IGraphics::CFreeformItem Strip(Point(K, -1), Point(K + 1, -1), Point(K, 1), Point(K + 1, 1));
-								Graphics()->QuadsDrawFreeform(&Strip, 1);
-							}
-						}
-						Graphics()->QuadsEnd();
+						R.Margin(4, &R);
+						CUIRect Side, Header, Column;
+						R.VSplitLeft(R.w * .23f, &Side, &R);
+						Side.Draw(P.m_Panel, IGraphics::CORNER_ALL, 2);
+						Side.Margin(2, &Side);
+						Side.HSplitTop(4, &Header, &Side);
+						Header.Draw(P.m_Accent, IGraphics::CORNER_ALL, 1);
+						R.VSplitLeft(4, nullptr, &R);
+						R.HSplitTop(5, &Header, &R);
+						Header.Draw(P.m_Text.WithAlpha(.23f), IGraphics::CORNER_ALL, 2);
+						R.HSplitTop(3, nullptr, &R);
+						R.VSplitMid(&Column, &R, 3);
+						Column.Draw(P.m_Panel, IGraphics::CORNER_ALL, 2);
+						R.Draw(P.m_Panel, IGraphics::CORNER_ALL, 2);
+						R.Margin(3, &R);
+						R.HSplitTop(2, &Header, &R);
+						Header.Draw(P.m_Accent, IGraphics::CORNER_ALL, 1);
 					};
 					Style.Draw(Panel, IGraphics::CORNER_ALL, 8);
 					Style.Margin(7, &Style);
@@ -2270,13 +2244,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Inner.Margin(4, &Inner);
 						Inner.HSplitTop(18, &Label, &Inner);
 						Label.VSplitRight(18, &Label, &Icon);
-						Waves(Inner, P);
+						PreviewTile(Inner, P);
 						TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 						TextRender()->TextColor(Star ? Highlight : Live.m_Text.WithAlpha(.46f));
 						Ui()->DoLabel(&Icon, FontIcon::STAR, 11, TEXTALIGN_MC);
 						TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 						TextRender()->TextColor(Readable(Live.m_Text, Card));
-						Ui()->DoLabel(&Label, P.m_pName, 11, TEXTALIGN_ML);
+						FitLabel(Label, P.m_pName, 11, TEXTALIGN_ML);
 						if(Ui()->DoButtonLogic(&s_Stars[i], 0, &Icon, BUTTONFLAG_LEFT))
 							g_Config.m_EroStars ^= 1 << i;
 						if(!Ui()->MouseHovered(&Icon) && Ui()->DoButtonLogic(&s_Choices[i], 0, &Button, BUTTONFLAG_LEFT))
@@ -3441,6 +3415,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 		dbg_assert_failed("ui_settings_page invalid");
 	}
 
+	if(FixedForm && PageBounds.h < 516)
+		s_aFormScroll[PageId].End();
+
 	static EroBrowserStyle::CPageFade s_SettingsFade;
 	s_SettingsFade.Draw(PageBounds, PageKey);
 
@@ -3452,12 +3429,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 		if(m_NeedRestartUpdate)
 		{
 			TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
-			Ui()->DoLabel(&RestartWarning, Localize("DDNet Client needs to be restarted to complete update!"), 14.0f, TEXTALIGN_ML);
+			FitLabel(RestartWarning, Localize("DDNet Client needs to be restarted to complete update!"), 14.0f, TEXTALIGN_ML);
 			TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 		}
 		else
 		{
-			Ui()->DoLabel(&RestartWarning, Localize("You must restart the game for all settings to take effect."), 14.0f, TEXTALIGN_ML);
+			FitLabel(RestartWarning, Localize("You must restart the game for all settings to take effect."), 14.0f, TEXTALIGN_ML);
 		}
 
 		static CButtonContainer s_RestartButton;
