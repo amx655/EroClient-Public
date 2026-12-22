@@ -13,6 +13,7 @@ import (
 )
 
 var (
+	downloadError  = errors.New("DOWNLOAD")
 	currentVersion = errors.New("CURRENT")
 	network        = errors.New("NETWORK")
 	signature      = errors.New("SIGNATURE")
@@ -90,7 +91,7 @@ func diagnostic(event string) {
 }
 func code(err error) string {
 	switch err {
-	case currentVersion, network, signature, malformed, denied:
+	case downloadError, currentVersion, network, signature, malformed, denied:
 		return err.Error()
 	}
 	if l, ok := err.(limited); ok {

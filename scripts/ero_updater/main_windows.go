@@ -52,6 +52,10 @@ func run() error {
 		os.Remove(stage)
 	}()
 	if err = download(r, a, stage); err != nil {
+		diagnostic("DOWNLOAD " + code(err))
+		if err != signature {
+			return downloadError
+		}
 		return err
 	}
 	fmt.Println("READY")

@@ -75,7 +75,7 @@ void CUi::RenderPopupMenus()
 		}
 
 		const float Phase = EroMotion::Enter(EroMotion::Now() - PopupMenu.m_Opened, .12f);
-		auto Fade = [Phase](ColorRGBA Color) { return Color.WithAlpha(Color.a * (.75f + .25f * Phase)); };
+		auto Fade = [Phase](ColorRGBA Color) { return Color.WithAlpha(Color.a * (.65f + .35f * Phase)); };
 		CUIRect PopupRect = PopupMenu.m_Rect;
 		PopupRect.Draw(Fade(PopupMenu.m_Props.m_BorderColor), PopupMenu.m_Props.m_Corners, 3.0f);
 		PopupRect.Margin(SPopupMenu::POPUP_BORDER, &PopupRect);

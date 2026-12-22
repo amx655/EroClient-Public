@@ -111,15 +111,45 @@ namespace EroBrowserStyle
 		CUIRect{Track.x + 2 + 14 * Phase, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
 	}
 
+	// One transition per visible surface. Never retain list entries or move hitboxes.
+	struct CPageFade
+	{
+		unsigned m_Key = 0;
+		double m_Start = -1;
+		void Draw(const CUIRect &Bounds, unsigned Key, float Seconds = .20f)
+		{
+			const double Now = EroMotion::Now();
+			if(m_Key != Key)
+			{
+				m_Key = Key;
+				m_Start = Now;
+			}
+			if(m_Start < 0)
+				return;
+			const float Left = 1 - EroMotion::Enter(Now - m_Start, Seconds);
+			if(Left <= 0)
+			{
+				m_Start = -1;
+				return;
+			}
+			Bounds.Draw(EroThemes::Current().m_Back.WithAlpha(.42f * Left), IGraphics::CORNER_ALL, 5);
+		}
+	};
+
 	inline bool Tab(CUi *pUi, const void *pId, const char *pLabel, bool Active, const CUIRect *pRect, const EroThemes::Palette &T, float Size)
 	{
 		const CUIRect &R = *pRect;
 		if(const float Hot = Feedback(pUi, pId, R); Hot > 0)
 			R.Draw(T.m_Accent.WithAlpha(.15f * Hot), 0, 0);
-		if(Active)
-			CUIRect{R.x + 4, R.y + R.h - 2, R.w - 8, 2}.Draw(T.m_Accent, 0, 0);
+		const float Selected = Motion(pId, Active ? 1.f : 0.f, true, .18f);
+		if(Selected > 0)
+		{
+			R.Draw(T.m_Accent.WithAlpha(.14f * Selected), IGraphics::CORNER_ALL, 3);
+			const float Width = std::max(0.f, R.w - 8) * Selected;
+			CUIRect{R.x + (R.w - Width) / 2, R.y + R.h - 2, Width, 2}.Draw(T.m_Accent.WithAlpha(Selected), 0, 0);
+		}
 		SLabelProperties Props;
-		Props.SetColor(T.m_Text.WithAlpha(Active ? 1.f : .78f));
+		Props.SetColor(T.m_Text.WithAlpha(.78f + .22f * Selected));
 		pUi->DoLabel(&R, pLabel, Size, TEXTALIGN_MC, Props);
 		return pUi->DoButtonLogic(pId, Active, &R, BUTTONFLAG_LEFT);
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"io"
 	"testing"
 	"time"
@@ -18,10 +17,7 @@ func TestFreshAndMirror(t *testing.T) {
 	}
 	r := release{Tag: "v11.6.0-alpha.10", Prerelease: true}
 	r.Assets = []asset{{r.name(), "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 42}, {r.name() + ".sig", "", 384}}
-	_, _, e := secondary("11.6.0-alpha.9", func(u string, n int64, w io.Writer) error {
-		if u == mirror {
-			return json.NewEncoder(w).Encode(r)
-		}
+	_, _, e := confirmed("11.6.0-alpha.9", []release{r}, func(u string, n int64, w io.Writer) error {
 		_, err := w.Write(make([]byte, 384))
 		return err
 	})

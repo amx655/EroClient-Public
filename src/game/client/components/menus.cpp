@@ -1363,6 +1363,8 @@ void CMenus::Render()
 				dbg_assert_failed("Invalid m_GamePage: %d", m_GamePage);
 			}
 
+			static EroBrowserStyle::CPageFade s_GameFade;
+			s_GameFade.Draw(MainView, unsigned(m_GamePage) + 1, .16f);
 			RenderMenubar(TabBar, ClientState);
 		}
 		break;
@@ -1541,7 +1543,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	CUIRect Surface = Box;
 	if(Compact)
 		Box.Margin(3.f * (1 - Phase), &Surface);
-	Surface.Draw(BgColor.WithAlpha(BgColor.a * (.8f + .2f * std::min(1.f, Phase))), IGraphics::CORNER_ALL, 6);
+	Surface.Draw(BgColor.WithAlpha(BgColor.a * (.65f + .35f * std::min(1.f, Phase))), IGraphics::CORNER_ALL, 6);
 	if(Compact)
 	{
 		const bool Alert = m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;

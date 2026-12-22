@@ -2177,7 +2177,7 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 	static bool Expanded = false;
 	static CButtonContainer Keys[6];
 	static float Hover[6]{};
-	float PanelStep = g_Config.m_EroTransitions ? std::clamp(Client()->RenderFrameTime() / .13f, 0.f, 1.f) : 1.f;
+	float PanelStep = g_Config.m_EroTransitions ? std::clamp(Client()->RenderFrameTime() / EroMotion::Duration(.13f), 0.f, 1.f) : 1.f;
 	auto ButtonPlus = [&](CUIRect R, int I, const char *Label, bool Selected) {
 		R.Margin(2, &R);
 		bool Hot = Ui()->MouseHovered(&R);
@@ -2554,10 +2554,21 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 		RenderServerbrowserTabBar(TabBar);
 	bool WasListboxItemActivated;
 	RenderServerbrowserServerList(ServerList, WasListboxItemActivated);
+	static EroBrowserStyle::CPageFade s_ListFade;
+	s_ListFade.Draw(ServerList, unsigned(g_Config.m_UiPage) + 1);
 	RenderServerbrowserStatusBox(StatusBox, WasListboxItemActivated);
 
+	static EroBrowserStyle::CPageFade s_ToolFade;
 	if(PanelVisible)
+	{
 		RenderServerbrowserToolBox(ToolBox);
+		unsigned Key = unsigned(g_Config.m_UiToolboxPage) + 1;
+		if(g_Config.m_UiToolboxPage == UI_TOOLBOX_PAGE_INFO)
+			Key += str_quickhash(g_Config.m_UiServerAddress);
+		s_ToolFade.Draw(ToolBox, Key);
+	}
+	else
+		s_ToolFade.m_Key = 0;
 	TextRender()->TextOutlineColor(SavedOutline);
 }
 

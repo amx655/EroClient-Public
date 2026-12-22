@@ -6,7 +6,6 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
-	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -176,17 +175,6 @@ func confirmed(current string, releases []release, get func(string, int64, io.Wr
 	return release{}, asset{}, reason
 }
 
-func lookup(current string, get func(string, int64, io.Writer) error) (release, asset, error) {
-	var list []release
-	var b strings.Builder
-	if err := get("https://api.github.com/repos/"+repo+"/releases?per_page=30", 1<<20, &b); err != nil {
-		return release{}, asset{}, err
-	}
-	if json.Unmarshal([]byte(b.String()), &list) != nil || list == nil {
-		return release{}, asset{}, malformed
-	}
-	return confirmed(current, list, get)
-}
 func pin() *rsa.PublicKey {
 	block, _ := pem.Decode([]byte(publicKey))
 	if block == nil {
@@ -239,7 +227,7 @@ func download(r release, a asset, stage string) error {
 	if err = fetch(url, a.Size, io.MultiWriter(f, h, &p)); err != nil {
 		return err
 	}
-	if p.n != a.Size {
+	if p.n != a.Size || a.Digest != fmt.Sprintf("sha256:%x", h.Sum(nil)) {
 		return invalid
 	}
 	fmt.Println("VERIFY")

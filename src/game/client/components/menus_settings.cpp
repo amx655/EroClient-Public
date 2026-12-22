@@ -142,6 +142,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			g_Config.m_UiSettingsPage = Page;
 	}
 
+	const CUIRect PageBounds = MainView;
+	unsigned PageKey = unsigned(g_Config.m_UiSettingsPage) + 1;
 	EroMemory::CScope SettingsMemory(g_Config.m_UiSettingsPage);
 	if(g_Config.m_UiSettingsPage == SETTINGS_LANGUAGE)
 	{
@@ -256,7 +258,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const char *apIcons[] = {FontIcon::BORDER_ALL, "\uF11B", FontIcon::COMMENT, "\uF201", "\uF0C0", "\uF017", "\uF06E", "\uF007", "\uF028", "\uF0B2", "\uF0AD", "\uF02D"};
 		auto Tab = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active) {
 			const float Light = EroBrowserStyle::Feedback(Ui(), pId, R);
-			const auto Fill = EroThemes::Blend(Active ? Highlight : Card, Active ? Live.m_Text : Highlight, Light * .22f);
+			const float Selected = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .16f);
+			const auto Fill = EroThemes::Blend(EroThemes::Blend(Card, Highlight, Selected), Active ? Live.m_Text : Highlight, Light * .22f);
 			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
 			const auto Old = TextRender()->GetTextColor();
 			TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Fill));
@@ -398,6 +401,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			SavedFolder = 0;
 		const int Folder = SavedFolder;
 		const int Subpage = Folder % 10;
+		PageKey = PageKey * 4096u + MainSection * 128u + Folder;
 		static CButtonContainer s_aFolders[120];
 		static int ResetFolder = 0;
 		static bool ConfirmHistoryDelete = false;
@@ -3316,6 +3320,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		dbg_assert_failed("ui_settings_page invalid");
 	}
+
+	static EroBrowserStyle::CPageFade s_SettingsFade;
+	s_SettingsFade.Draw(PageBounds, PageKey);
 
 	if(NeedRestart)
 	{

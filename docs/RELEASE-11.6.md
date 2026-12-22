@@ -1,33 +1,17 @@
-# EroClient 11.6.0-alpha.10 — Ero Motion 2.0
+# EroClient 11.6.0-alpha.11 — Motion & Seamless Update Refinement
 
-## 🇷🇺 Ero Motion 2.0
+## 🇷🇺 Что изменилось
 
-В **Настройки → EroClient → Оформление → Интерфейс** появились четыре режима движения и регулировка скорости от 50 до 200%.
+**Ero Motion 2.1.** При смене раздела настроек, категории или вкладки браузера содержимое плавно проявляется. Панель сервера реагирует на смену адреса. Обновление списка не запускает анимацию каждой строки. Сохранены четыре режима и скорость 50–200%.
 
-- **Off** отключает переходы. **Minimal** сокращает их длительность.
-- **Standard** включён по умолчанию при 100%. **Expressive** добавляет небольшое пружинящее движение и последовательное появление кнопок.
-- Обновлены переходы главного меню, игровой панели, вкладок, категорий, уведомлений и реакция кнопок на наведение и нажатие.
-- В диалогах и выпадающих списках плавно меняется фон. Закрытие остаётся мгновенным. Сохранённые Off, Balanced и Enhanced соответствуют Off, Standard и Expressive.
+**Seamless Update 2.0.** Клиент проверяет статический манифест без GitHub REST API. Перед предложением обновления проверяется подпись RSA-3072, перед установкой — SHA-256 архива. Повторные запросы после ошибок выполняются с увеличивающимся интервалом. Доступ к GitHub Raw и Releases по-прежнему необходим.
 
-**Для тестирования на Windows x64.** Сохраните резервную копию настроек и распакуйте клиент в отдельную папку. Видеорекордер отключён. Проверки на Windows, включая ввод, разные разрешения и влияние на FPS, ещё не проводились.
+## 🇬🇧 What's new
 
-## 🇬🇧 Ero Motion 2.0
+**Ero Motion 2.1.** Settings, categories, browser tabs and server details now fade on selection changes. List refreshes do not animate individual rows. All four modes and 50–200% speed remain available.
 
-Open **Settings → EroClient → Appearance → Interface** to select Off, Minimal, Standard or Expressive and adjust speed from 50% to 200%.
+**Seamless Update 2.0.** The updater checks a static manifest without GitHub REST API calls, verifies the signed digest before offering a release and checks the downloaded ZIP before installation. Persistent caching, conditional requests and adaptive retries reduce repeated traffic. GitHub Raw and Releases must remain reachable.
 
-- Standard at 100% is the default. Expressive adds subtle overshoot and staggered menu buttons. Minimal shortens transitions. Off keeps changes instant.
-- Updated menu actions, the in-game bar, tabs, category highlights, notifications and button feedback. Dialogs and dropdowns fade their surfaces and dismiss immediately.
-- Saved Off, Balanced and Enhanced preferences map to Off, Standard and Expressive.
+### Windows x64 · Preview
 
-**Windows x64 test candidate.** Back up settings and extract into a separate folder. Video recording is disabled.
-
-### Verification / Проверки
-
-- **PASS** · Clean Windows x64 Release cross-build with OpenGL and Vulkan, Motion unit tests, settings memory, updater tests and ZIP integrity.
-- **NOT RUN** · Native Windows rendering, input, restart persistence, theme and resolution coverage, frame-time measurements.
-
-**Windows ZIP SHA-256**
-
-`2ba0e202fafa40584d8aeb5e6f899678d622e60a049e38063fea6d5ccb7928de`
-
-[Security / Безопасность](https://github.com/amx655/EroClient-Public/blob/release/11.6.0-alpha.10/SECURITY.md)
+OpenGL / Vulkan. Video recording disabled. Native Windows rendering, controls, restart persistence and FPS measurements pending. Перед тестированием сохраните копию настроек. Back up settings before testing.

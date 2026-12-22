@@ -7,21 +7,23 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
 
 var unchangedPage = errors.New("not modified")
 
-const mirror = "https://raw.githubusercontent.com/" + repo + "/updates/latest.json"
+const primary = "https://raw.githubusercontent.com/" + repo + "/updates/latest.json"
 
 type page struct {
-	At     time.Time
-	Tag    string
-	List   []release
-	SigURL string
-	Sig    []byte
+	Source   string
+	Failures int
+	Retry    int64
+	At       time.Time
+	Tag      string
+	List     []release
+	SigURL   string
+	Sig      []byte
 }
 
 func (p page) fresh(now time.Time, manual bool) bool {
@@ -59,19 +61,56 @@ func (p page) save(path string) {
 	}
 }
 
-// The mirror only supplies candidate metadata. Both paths require the same
-// release asset signature, fixed repository, version and archive checks.
-func secondary(current string, get func(string, int64, io.Writer) error) (release, asset, error) {
-	var b strings.Builder
-	if e := get(mirror, 4096, &b); e != nil {
-		return release{}, asset{}, e
-	}
+// Set only after verifying a second HTTPS static origin at release time.
+const alternate = ""
+
+func parseManifest(data string) (release, error) {
 	var r release
-	if json.Unmarshal([]byte(b.String()), &r) != nil || !tagPattern.MatchString(r.Tag) || r.Draft || !newer(r.Tag, current) {
-		return release{}, asset{}, malformed
+	if json.Unmarshal([]byte(data), &r) != nil || !tagPattern.MatchString(r.Tag) || r.Draft || r.Prerelease != strings.Contains(r.Tag, "-") || len(r.Assets) != 2 {
+		return release{}, malformed
 	}
-	return confirmed(current, []release{r}, get)
+	var zip, sig bool
+	for _, a := range r.Assets {
+		if a.Name == r.name() && a.Size > 0 && a.Size <= maxZip && digestPattern.MatchString(a.Digest) {
+			zip = true
+		}
+		if a.Name == r.name()+".sig" && a.Size == 384 {
+			sig = true
+		}
+	}
+	if !zip {
+		return release{}, malformed
+	}
+	if !sig {
+		return release{}, signature
+	}
+	return r, nil
 }
+
+func refresh(p *page, url string) error {
+	var h http.Header
+	var b strings.Builder
+	tag := ""
+	if p.Source == url && len(p.List) == 1 {
+		tag = p.Tag
+	}
+	err := conditional(url, 4096, &b, tag, &h)
+	if err == unchangedPage && tag != "" {
+		diagnostic("304")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	r, err := parseManifest(b.String())
+	if err != nil {
+		return err
+	}
+	p.Source, p.Tag, p.List = url, h.Get("ETag"), []release{r}
+	p.SigURL, p.Sig = "", nil
+	return nil
+}
+
 func latest(current string, manual bool) (release, asset, error) {
 	lock := checkFile("checking.lock")
 	if lock == "" {
@@ -86,73 +125,60 @@ func latest(current string, manual bool) (release, asset, error) {
 	}
 	f.Close()
 	defer os.Remove(lock)
-	path := checkFile("releases.json")
+	path := checkFile("static-v2.json")
 	p := loadPage(path)
 	now := time.Now()
-	if !p.fresh(now, manual) {
-		reset := checkFile("github-reset")
-		var until int64
-		if b, e := os.ReadFile(reset); e == nil {
-			json.Unmarshal(b, &until)
+	if p.Retry > now.Unix() {
+		return release{}, asset{}, limited{time.Unix(p.Retry, 0)}
+	}
+	fail := func(err error) (release, asset, error) {
+		p.Failures = min(6, max(0, p.Failures)+1)
+		p.Retry = now.Add(time.Second * (15 << (p.Failures - 1))).Unix()
+		if l, ok := err.(limited); ok {
+			p.Retry = max(p.Retry, l.until.Unix())
 		}
-		var err error
-		if until > now.Unix() {
-			err = limited{time.Unix(until, 0)}
-		} else {
-			var h http.Header
-			var b strings.Builder
-			err = conditional("https://api.github.com/repos/"+repo+"/releases?per_page=30", 1<<20, &b, p.Tag, &h)
-			if err == unchangedPage && p.List != nil {
-				err = nil
-				diagnostic("304")
-			} else if err == nil {
-				var list []release
-				if json.Unmarshal([]byte(b.String()), &list) != nil || list == nil {
-					err = malformed
-				} else {
-					p = page{List: list, Tag: h.Get("ETag")}
-				}
-			}
+		p.save(path)
+		return release{}, asset{}, err
+	}
+	dirty := len(p.List) != 1 || !p.fresh(now, manual)
+	if dirty {
+		err := refresh(&p, primary)
+		if err != nil && alternate != "" && (err == network || err == denied || errors.As(err, new(limited))) {
+			err = refresh(&p, alternate)
 		}
 		if err != nil {
-			diagnostic("API " + code(err))
-			if err == network {
-				os.WriteFile(reset, []byte(strconv.FormatInt(now.Unix()+60, 10)), 0600)
-			}
-			if l, ok := err.(limited); ok {
-				b, _ := json.Marshal(l.until.Unix())
-				os.WriteFile(reset, b, 0600)
-			}
-			if !p.At.IsZero() && now.Sub(p.At) < time.Minute {
-				return release{}, asset{}, err
-			}
-			retry := checkFile("mirror-check")
-			if st, e := os.Stat(retry); e == nil && now.Sub(st.ModTime()) < time.Minute {
-				return release{}, asset{}, err
-			}
-			os.WriteFile(retry, nil, 0600)
-			r, a, e := secondary(current, fetch)
-			if e == nil || e == signature {
-				return r, a, e
-			}
-			return release{}, asset{}, err
+			diagnostic("MANIFEST " + code(err))
+			return fail(err)
 		}
 		p.At = now
-		p.save(path)
 	} else {
 		diagnostic("CACHE")
 	}
-	return confirmed(current, p.List, func(url string, n int64, dst io.Writer) error {
+	r, a, err := confirmed(current, p.List, func(url string, n int64, dst io.Writer) error {
 		if url != p.SigURL || len(p.Sig) != 384 {
 			var b strings.Builder
 			if e := checkGet(url, n, &b); e != nil {
+				diagnostic("SIGNATURE " + code(e))
+				if e == malformed {
+					return signature
+				}
 				return e
 			}
-			p.SigURL = url
-			p.Sig = []byte(b.String())
-			p.save(path)
+			dirty = true
+			p.SigURL, p.Sig = url, []byte(b.String())
 		}
 		_, e := dst.Write(p.Sig)
 		return e
 	})
+	if err != nil && err != currentVersion {
+		p.Sig = nil
+		p.Tag = ""
+		p.At = time.Time{}
+		return fail(err)
+	}
+	if dirty || p.Failures != 0 {
+		p.Failures, p.Retry = 0, 0
+		p.save(path)
+	}
+	return r, a, err
 }

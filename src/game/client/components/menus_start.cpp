@@ -49,7 +49,7 @@ void EroBg::DrawLogo(IGraphics *pGraphics, float CenterX, float Y, float Size)
 #if defined(CONF_FAMILY_WINDOWS)
 namespace EroUpdates
 {
-	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED, CHECKING, RETRYING, CURRENT_VERSION, MISSING_HELPER, BAD_SIGNATURE, NO_NETWORK, RATE_LIMIT, BAD_METADATA, ACCESS_DENIED, START_FAILED };
+	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED, CHECKING, RETRYING, CURRENT_VERSION, MISSING_HELPER, BAD_SIGNATURE, NO_NETWORK, RATE_LIMIT, BAD_METADATA, ACCESS_DENIED, START_FAILED, DOWNLOAD_FAILED };
 	static EState s_State;
 	static char s_aVersion[32];
 	static int s_Percent;
@@ -77,6 +77,7 @@ namespace EroUpdates
 		case NO_NETWORK: return Localize("Update network error");
 		case ACCESS_DENIED: return Localize("GitHub access denied");
 		case BAD_SIGNATURE: return Localize("Update signature invalid or missing");
+		case DOWNLOAD_FAILED: return Localize("Update download failed");
 		case BAD_METADATA: return Localize("Invalid release data");
 		case RATE_LIMIT:
 		{
@@ -84,7 +85,7 @@ namespace EroUpdates
 			const auto Seconds = s_Reset - std::time(nullptr);
 			if(Seconds <= 0)
 				return Localize("Ready to check again");
-			str_format(aWait, sizeof(aWait), Localize("GitHub limit · retry in %lld s"), Seconds);
+			str_format(aWait, sizeof(aWait), Localize("Update check · retry in %lld s"), Seconds);
 			return aWait;
 		}
 		case OFFER: return Localize("Update available in main menu");
@@ -935,6 +936,8 @@ namespace EroUpdates
 				s_State = CURRENT_VERSION;
 			else if(!str_comp(s_aLine, "RETRY"))
 				s_State = RETRYING;
+			else if(!str_comp(s_aLine, "DOWNLOAD"))
+				s_State = DOWNLOAD_FAILED;
 			else if(!str_comp(s_aLine, "NETWORK"))
 				s_State = NO_NETWORK;
 			else if(!str_comp(s_aLine, "SIGNATURE"))

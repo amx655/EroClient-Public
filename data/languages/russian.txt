@@ -6146,3 +6146,9 @@ Off is instant. Minimal is quick. Expressive staggers menu buttons.
 
 Higher speed shortens UI transitions. FPS impact is unknown.
 == Чем выше скорость, тем короче переходы. Влияние на FPS не измерено.
+
+Update download failed
+== Не удалось скачать обновление
+
+Update check · retry in %lld s
+== Проверка обновлений · повтор через %lld с

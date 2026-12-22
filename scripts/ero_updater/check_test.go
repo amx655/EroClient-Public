@@ -4,7 +4,7 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strconv"
+
 	"strings"
 	"testing"
 	"time"
@@ -54,8 +54,8 @@ func TestRateLimit(t *testing.T) {
 	}
 }
 func TestCheckStates(t *testing.T) {
-	for input, want := range map[string]error{"[]": currentVersion, "null": malformed, "[": malformed} {
-		_, _, err := lookup("11.6.0-alpha.1", func(_ string, _ int64, w io.Writer) error { _, e := io.WriteString(w, input); return e })
+	for input, want := range map[string]error{"[]": malformed, "null": malformed, "[": malformed} {
+		_, err := parseManifest(input)
 		if err != want {
 			t.Fatal(err)
 		}
@@ -67,12 +67,8 @@ func TestPersistedLimitAndLog(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", dir)
 	t.Setenv("XDG_CACHE_HOME", dir)
 	t.Setenv("HOME", dir)
-	path := checkFile("github-reset")
 	deadline := time.Now().Unix() + 120
-	if err := os.WriteFile(path, []byte(strconv.FormatInt(deadline, 10)), 0600); err != nil {
-		t.Fatal(err)
-	}
-	os.WriteFile(checkFile("mirror-check"), nil, 0600)
+	page{Retry: deadline}.save(checkFile("static-v2.json"))
 	_, _, err := latest("11.6.0-alpha.1", false)
 	if l, ok := err.(limited); !ok || l.until.Unix() != deadline {
 		t.Fatal(err)
