@@ -1,3 +1,4 @@
+#include "ero_widgets.h"
 #include "ero_backgrounds.h"
 #include "ero_friends.h"
 #include "nameplates.h"
@@ -1104,6 +1105,18 @@ void CNamePlates::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
+	if(g_Config.m_EroMentionMark && GameClient()->m_Snap.m_pLocalCharacter && Client()->State() == IClient::STATE_ONLINE)
+	{
+		const float Fade = EroThemes::NoticeOpacity(float(EroMotion::Now() - EroWidgets::Mention), 3.f);
+		if(Fade > 0)
+		{
+			const auto Old = TextRender()->GetTextColor();
+			const vec2 P = GameClient()->m_LocalCharacterPos;
+			TextRender()->TextColor(EroThemes::Current().m_Accent.WithAlpha(Fade));
+			TextRender()->Text(P.x - 4, P.y - 92, 22, "!");
+			TextRender()->TextColor(Old);
+		}
+	}
 	int ShowDirection = g_Config.m_ClShowDirection;
 #if defined(CONF_VIDEORECORDER)
 	if(IVideo::Current())

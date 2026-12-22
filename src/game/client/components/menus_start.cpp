@@ -169,7 +169,8 @@ void CMenusStart::RenderStartMenu(CUIRect MainView, double Age)
 	};
 
 	TextRender()->TextColor(Ink);
-	EroBg::DrawLogo(Graphics(), Screen.x + 44 * S, Screen.y + 9 * S, 38 * S);
+	if(g_Config.m_EroMenuLogo)
+		EroBg::DrawLogo(Graphics(), Screen.x + 44 * S, Screen.y + 9 * S, 38 * S);
 	CUIRect Brand{Screen.x + 77 * S, Screen.y + 10 * S, 90 * S, 36 * S};
 	Ui()->DoLabel(&Brand, "EroClient", 18 * S, TEXTALIGN_ML);
 	Brand.x += 98 * S;
@@ -236,7 +237,8 @@ void CMenusStart::RenderStartMenu(CUIRect MainView, double Age)
 		Console()->ExecuteLine("minimize", IConsole::CLIENT_ID_UNSPECIFIED);
 	const bool Close = Action(3, Tool(0), Localize("Quit"), FontIcon::XMARK);
 
-	EroBg::DrawLogo(Graphics(), X, Screen.y + 60 * S, 132 * S);
+	if(g_Config.m_EroMenuLogo)
+		EroBg::DrawLogo(Graphics(), X, Screen.y + 60 * S, 132 * S);
 	CUIRect Title = Row(188, W, 46);
 	Ui()->DoLabel(&Title, "EroClient", 40 * S, TEXTALIGN_MC);
 	if(Action(4, Row(249, W * .83f, 46), Localize("Play", "Start menu"), FontIcon::PLAY) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || CheckHotKey(KEY_P))

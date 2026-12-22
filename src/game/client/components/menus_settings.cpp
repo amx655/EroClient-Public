@@ -1,3 +1,4 @@
+#include "ero_widgets.h"
 #include "ero_friends.h"
 #include "ero_credits.h"
 #include <game/client/animstate.h>
@@ -108,6 +109,104 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Configs"), // TClient
 		Localize("Credits"), "eroclient", "Ero Credits"};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
+	static CButtonContainer s_SearchButton, s_Results[16], s_Back, s_Next;
+	static CLineInputBuffered<96> s_Query;
+	static bool s_Search = false;
+	static char s_aHistory[4][96]{};
+	static int s_First = 0;
+	static double s_HighlightUntil = 0;
+	static int s_HighlightFolder = -1;
+	static int s_HighlightPage = -1;
+	Button.Margin(6, &Button);
+	if(DoButton_MenuTab(&s_SearchButton, "Ero Search", s_Search, &Button, IGraphics::CORNER_ALL))
+	{
+		s_Search = !s_Search;
+		if(!s_Search)
+			s_Query.Deactivate();
+	}
+	if(s_Search)
+	{
+		struct CResult { int Page, Folder, Widget; const char *Title, *Aliases; };
+		static const CResult s_aIndex[] = {
+#include "ero_search.inc"
+		};
+		CUIRect Query, Footer;
+		MainView.HSplitTop(26, &Query, &MainView);
+		s_Query.SetEmptyText(Localize("Search settings"));
+		if(Ui()->DoEditBox(&s_Query, &Query, 13))
+			s_First = 0;
+		MainView.HSplitBottom(28, &MainView, &Footer);
+		const char *pQuery = s_Query.GetString();
+		const int Limit = std::clamp(int(MainView.h / 29), 1, 15);
+		int Count = 0;
+		if(!*pQuery)
+		{
+			MainView.HSplitTop(28, &Button, &MainView);
+			Ui()->DoLabel(&Button, Localize("Recent searches"), 12, TEXTALIGN_ML);
+			for(int i = 0; i < 4 && s_aHistory[i][0]; ++i)
+			{
+				MainView.HSplitTop(28, &Button, &MainView);
+				if(DoButton_MenuTab(&s_Results[i], s_aHistory[i], false, &Button, IGraphics::CORNER_ALL))
+				{
+					s_Query.Set(s_aHistory[i]);
+					s_First = 0;
+				}
+			}
+		}
+		else
+		{
+			for(const auto &Item : s_aIndex)
+			{
+				if(!str_utf8_find_nocase(Item.Title, pQuery) && !str_utf8_find_nocase(Item.Aliases, pQuery) && !str_utf8_find_nocase(Localize(Item.Title), pQuery))
+					continue;
+				const int Slot = Count++ - s_First;
+				if(Slot < 0 || Slot >= Limit)
+					continue;
+				CUIRect Row;
+				MainView.HSplitTop(29, &Row, &MainView);
+				Row.HMargin(2, &Row);
+				char aPath[384];
+				const char *apGroups[] = {"Appearance", "Gameplay", "Chat", "Performance", "Team", "Session", "Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
+				const char *pGroupName = Item.Folder ? Localize(apGroups[Item.Folder / 10]) : "";
+				const char *pSub = Item.Widget >= 0 ? Localize("HUD widgets") : Item.Folder == 95 ? Localize("Ero Notifications") : Item.Folder == 91 ? Localize("HUD elements") : "";
+				str_format(aPath, sizeof(aPath), "%s / %s%s%s%s%s", apTabs[Item.Page], pGroupName, Item.Folder ? " / " : "", pSub, *pSub ? " / " : "", Localize(Item.Title));
+				if(!DoButton_MenuTab(&s_Results[Slot], aPath, false, &Row, IGraphics::CORNER_ALL))
+					continue;
+				int End = 0;
+				while(End < 3 && str_comp(s_aHistory[End], pQuery))
+					++End;
+				for(int h = End; h > 0; --h)
+					str_copy(s_aHistory[h], s_aHistory[h-1]);
+				str_copy(s_aHistory[0], pQuery);
+				s_Query.Deactivate();
+				s_Query.Set("");
+				s_Search = false;
+				s_First = 0;
+				g_Config.m_UiSettingsPage = s_HighlightPage = Item.Page;
+				s_HighlightFolder = Item.Folder;
+				s_HighlightUntil = EroMotion::Now() + 2;
+				str_copy(EroWidgets::Highlight, Localize(Item.Title));
+				EroWidgets::HighlightUntil = s_HighlightUntil;
+				if(Item.Folder)
+				{
+					const int Section = Item.Folder / 10;
+					EroMemory::Index(EroMemory::SECTION, 12) = Section == 1 ? 12 : Section;
+					EroMemory::Index(EroMemory::FOLDER, 119) = Item.Folder;
+					if(Item.Widget >= 0)
+						EroWidgets::Selected = Item.Widget;
+				}
+				break;
+			}
+			if(!Count)
+				Ui()->DoLabel(&MainView, Localize("No results"), 13, TEXTALIGN_MC);
+			CUIRect Prev, Next;
+			Footer.VSplitMid(&Prev, &Next, 5);
+			if(s_First && DoButton_MenuTab(&s_Back, "<", false, &Prev, IGraphics::CORNER_ALL))
+				s_First = std::max(0, s_First - Limit);
+			if(Count > s_First + Limit && DoButton_MenuTab(&s_Next, ">", false, &Next, IGraphics::CORNER_ALL))
+				s_First += Limit;
+		}
+	}
 
 	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS, SETTINGS_ERO_CREDITS};
 	const auto NavTheme = EroBrowserStyle::Palette();
@@ -138,9 +237,17 @@ void CMenus::RenderSettings(CUIRect MainView)
 
 		TabBar.HSplitTop(RowHeight, &Button, &TabBar);
 		Button.HMargin(1, &Button);
+		if(Page == s_HighlightPage && EroMotion::Now() < s_HighlightUntil)
+			Button.DrawOutline(NavTheme.m_Accent);
 		if(DoButton_MenuTab(&s_aTabButtons[Page], apTabs[Page], g_Config.m_UiSettingsPage == Page, &Button, IGraphics::CORNER_ALL, nullptr, &NavBackground, &NavSelected, &NavHover, 6))
+		{
+			s_Search = false;
+			s_Query.Deactivate();
 			g_Config.m_UiSettingsPage = Page;
+		}
 	}
+	if(s_Search)
+		return;
 
 	const CUIRect PageBounds = MainView;
 	unsigned PageKey = unsigned(g_Config.m_UiSettingsPage) + 1;
@@ -392,7 +499,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{"Players", "Map", "Effects", "TAB"},
 			{"Profiles", "Import settings", "Backups"},
 			{"Volume", "Audio Studio", "Background music", "Interface sounds"},
-			{"HUD elements", "Position", "Appearance"},
+			{"HUD elements", "Position", "Appearance", "HUD widgets", "Ero Notifications"},
 			{"Recovery", "Error diagnostics"},
 			{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};
 		const int BaseKey = MainSection * 10;
@@ -458,6 +565,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const float Open = EroBrowserStyle::Motion(&s_aFolders[Key], Active ? 1.f : 0.f, true, Active ? .18f : .12f);
 			if(Open > 0 || Ui()->MouseHovered(&Row))
 				Row.Draw(Highlight.WithAlpha(std::max(Open * .12f, Ui()->MouseHovered(&Row) ? .06f : 0.f)), IGraphics::CORNER_ALL, 4);
+			if(Key == s_HighlightFolder && EroMotion::Now() < s_HighlightUntil)
+				Row.DrawOutline(Highlight);
 			EroBrowserStyle::Divider(Row);
 			Row.VSplitLeft(26, &Icon, &Label);
 			Label.VSplitRight(24, &Label, &Arrow);

@@ -6152,3 +6152,87 @@ Update download failed
 
 Update check · retry in %lld s
 == Проверка обновлений · повтор через %lld с
+
+Coordinates
+== Координаты
+
+Estimated finish
+== Прогноз финиша
+
+Timer
+== Таймер
+
+Prediction
+== Предсказание
+
+HUD widgets
+== Виджеты HUD
+
+Ero Notifications
+== Уведомления Ero
+
+Mention banner
+== Баннер упоминания
+
+Show ! above my Tee
+== Знак ! над моим Tee
+
+System notifications
+== Системные уведомления
+
+Windows alerts when minimized
+== Оповещения Windows при свёрнутой игре
+
+Notify on confirmed timeout
+== Сообщать о подтверждённом тайм-ауте
+
+Desktop alerts require system notifications. Chat text stays private.
+== Включите системные уведомления. Текст чата скрыт.
+
+Show selected widget
+== Показывать выбранный виджет
+
+Drag the selected preview. Changes are saved automatically.
+== Перетащите виджет. Изменения сохраняются автоматически.
+
+Finish estimate uses your best time and a recent checkpoint delta.
+== Прогноз основан на личном рекорде и разнице на недавней контрольной точке.
+
+Main menu logo
+== Логотип главного меню
+
+Menu music player
+== Музыкальный плеер меню
+
+Local time on scoreboard
+== Местное время при открытой таблице счёта
+
+You were mentioned
+== Вас упомянули
+
+Connection timed out
+== Время ожидания соединения истекло
+
+Accent line
+== Полоса
+
+Rounded
+== Скругление
+
+Mint
+== Мятный
+
+Gold
+== Золотой
+
+Accent
+== Акцент
+
+White
+== Белый
+
+Blue
+== Синий
+
+Recent searches
+== Недавние запросы

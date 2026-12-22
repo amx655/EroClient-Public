@@ -1,3 +1,4 @@
+#include "ero_widgets.h"
 #include "ero_audio.h"
 #include "ero_settings_memory.h"
 #include "ero_browser_style.h"
@@ -1276,8 +1277,82 @@ namespace EroExperience
 		}
 		else if(M == 3)
 		{
-			if(Part == 1)
+			if(Part == 5)
 			{
+				Switch(70, Line(Body, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
+				Switch(71, Line(Body, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
+				Switch(72, Line(Body, 26), g_Config.m_ClShowNotifications, Localize("System notifications"), nullptr);
+				Switch(73, Line(Body, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
+				Switch(74, Line(Body, 26), g_Config.m_EroTimeoutAlert, Localize("Notify on confirmed timeout"), nullptr);
+				Label(Line(Body, 22), Localize("Desktop alerts require system notifications. Chat text stays private."), 11, Muted);
+			}
+			else if(Part == 4)
+			{
+				int &Selected = EroWidgets::Selected;
+				for(int i = 0; i < 6; ++i)
+				{
+					if(i % 3 == 0)
+						Banner = Line(Body, 26);
+					if(Button(80+i, Cell(Banner, i%3, 3), Localize(EroWidgets::Items[i].Name), Selected == i))
+						Selected = i;
+				}
+				auto &W = EroWidgets::Items[Selected];
+				Switch(86, Line(Body, 25), W.Enabled, Localize("Show selected widget"), nullptr);
+				const float Ratio = G->Graphics()->ScreenAspect();
+				const float H = std::min(210.f, Body.w / Ratio);
+				auto Canvas = Line(Body, H);
+				Canvas.VMargin((Canvas.w - H * Ratio) * .5f, &Canvas);
+				Canvas.Draw(Base, IGraphics::CORNER_ALL, 5);
+				for(int i = 0; i < 6; ++i)
+					if(i != Selected && EroWidgets::Items[i].Enabled)
+						EroWidgets::Draw(Text, Canvas, i, EroWidgets::Items[i].Example);
+				const auto Box = EroWidgets::Draw(Text, Canvas, Selected, W.Example);
+				Box.DrawOutline(Accent);
+				static vec2 Grab;
+				auto *pId = &Keys[90 + Selected];
+				if(U->MouseHovered(&Box))
+				{
+					U->SetHotItem(pId);
+					if(U->MouseButtonClicked(0))
+					{
+						Grab = {U->MouseX()-Box.x, U->MouseY()-Box.y};
+						U->SetActiveItem(pId);
+					}
+				}
+				if(U->CheckActiveItem(pId))
+				{
+					if(!U->MouseButton(0))
+						U->SetActiveItem(nullptr);
+					else
+					{
+						W.X = std::clamp(round_to_int(100*(U->MouseX()-Canvas.x-Grab.x)/std::max(1.f,Canvas.w-Box.w)),0,100);
+						W.Y = std::clamp(round_to_int(100*(U->MouseY()-Canvas.y-Grab.y)/std::max(1.f,Canvas.h-Box.h)),0,100);
+					}
+				}
+				auto Row = Line(Body, 49);
+				Slider(96, Cell(Row,0,2), W.Scale,50,200,Localize("Scale"),nullptr);
+				Slider(97, Cell(Row,1,2), W.Opacity,10,100,Localize("Opacity"),nullptr);
+				const char *apColors[] = {"Theme", "Accent", "White", "Mint", "Gold", "Blue"};
+				const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
+				Row = Line(Body, 26);
+				if(Button(98, Cell(Row,0,3), Localize(apColors[W.Color])))
+					W.Color = (W.Color + 1) % 6;
+				if(Button(99, Cell(Row,1,3), Localize(apStyles[W.Style])))
+					W.Style = (W.Style + 1) % 3;
+				if(Button(100, Cell(Row,2,3), Localize("Reset")) || ResetNow)
+				{
+					W.X=W.DefaultX; W.Y=W.DefaultY; W.Scale=W.Opacity=100;
+					W.Color=W.Enabled=0; W.Style=1;
+				}
+				Label(Line(Body, 22), Localize("Drag the selected preview. Changes are saved automatically."), 11, Muted);
+				Label(Line(Body, 22), Localize("Finish estimate uses your best time and a recent checkpoint delta."), 11, Muted);
+			}
+			else if(Part == 1)
+			{
+				Switch(101, Line(Body, 25), g_Config.m_EroMenuLogo, Localize("Main menu logo"), nullptr);
+				if(Switch(102, Line(Body, 25), g_Config.m_SndMusic, Localize("Menu music player"), nullptr))
+					G->m_Menus.UpdateMusicState();
+				Switch(103, Line(Body, 25), g_Config.m_EroTabClock, Localize("Local time on scoreboard"), nullptr);
 				Switch(4, Line(Body, 25), g_Config.m_EroPerfEnabled, "Performance HUD", nullptr);
 				Switch(5, Line(Body, 25), g_Config.m_EroTeamHud, "Team HUD", nullptr);
 			}

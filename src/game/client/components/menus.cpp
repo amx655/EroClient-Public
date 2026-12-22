@@ -1,3 +1,4 @@
+#include "ero_widgets.h"
 #include "ero_session.h"
 #include "ero_lab.h"
 #include "ero_experience.h"
@@ -2668,6 +2669,13 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	if(NewState == IClient::STATE_OFFLINE)
+	{
+		EroWidgets::Mention = -10;
+		if(EroConnect::TimeoutNotice && OldState == IClient::STATE_ONLINE && g_Config.m_EroTimeoutAlert)
+			Client()->Notify("EroClient", Localize("Connection timed out"));
+		EroConnect::TimeoutNotice = false;
+	}
 	if(EroWait::Approved && EroWait::s_Next)
 	{
 		const bool Same = !str_comp(EroWait::s_aAddress, Client()->ConnectAddressString());

@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
+#include "ero_widgets.h"
 #include "chat.h"
 
 #include "ero_chat_layout.h"
@@ -1078,11 +1079,13 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 	}
 	else if(Highlighted && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
+		if((g_Config.m_EroMentionFlash || g_Config.m_EroMentionMark) && ClientId != GameClient()->m_Snap.m_LocalClientId)
+			EroWidgets::Mention = EroMotion::Now();
 		if(Now - m_aLastSoundPlayed[CHAT_HIGHLIGHT] >= time_freq() * 3 / 10)
 		{
 			char aBuf[1024];
 			str_format(aBuf, sizeof(aBuf), "%s: %s", CurrentLine.m_aName, CurrentLine.m_aText);
-			Client()->Notify("DDNet Chat", aBuf);
+			Client()->Notify("DDNet Chat", g_Config.m_EroDesktopAlerts ? Localize("You were mentioned") : aBuf);
 			if(g_Config.m_SndHighlight)
 			{
 				GameClient()->m_Sounds.Play(CSounds::CHN_GUI, SOUND_CHAT_HIGHLIGHT, 1.0f);

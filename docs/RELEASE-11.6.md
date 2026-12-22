@@ -1,17 +1,17 @@
-# EroClient 11.6.0-alpha.11 — Motion & Seamless Update Refinement
+# EroClient 11.6.0-alpha.12 — HUD & Quality of Life
 
-## 🇷🇺 Что изменилось
+## 🇷🇺 HUD и удобство игры
 
-**Ero Motion 2.1.** При смене раздела настроек, категории или вкладки браузера содержимое плавно проявляется. Панель сервера реагирует на смену адреса. Обновление списка не запускает анимацию каждой строки. Сохранены четыре режима и скорость 50–200%.
+- **HUD Studio → Виджеты HUD.** Настройте FPS, предсказание, пинг, координаты, таймер и прогноз финиша. Выберите элемент, перетащите его в предпросмотре, измените размер, цвет, прозрачность и стиль. Для таймера без фона выберите минимальный стиль. Прогноз доступен в течение шести секунд после контрольной точки при наличии личного рекорда и данных сервера.
+- **HUD Studio → Элементы HUD.** Логотип главного меню, музыка и местное время на табло переключаются отдельно.
+- **Ero Search.** Откройте поиск над вкладками настроек. Поиск по русским и английским названиям и ключевым словам показывает путь и запоминает четыре последних запроса в текущем сеансе.
+- **HUD Studio → Уведомления Ero.** Включите баннер упоминаний, знак над своим Tee или уведомления Windows при свёрнутой игре. Тайм-аут определяется по сигналу локального транспорта. Для оповещений Windows включите также системные уведомления.
 
-**Seamless Update 2.0.** Клиент проверяет статический манифест без GitHub REST API. Перед предложением обновления проверяется подпись RSA-3072, перед установкой — SHA-256 архива. Повторные запросы после ошибок выполняются с увеличивающимся интервалом. Доступ к GitHub Raw и Releases по-прежнему необходим.
+## 🇬🇧 HUD & Quality of Life
 
-## 🇬🇧 What's new
+- **HUD Studio** adds six draggable widgets, selectable colors, styles, size, opacity and reset. The optional finish estimate uses a personal best and a checkpoint delta for up to six seconds. Menu logo, music and scoreboard clock have separate switches.
+- **Ero Search** finds indexed settings and sections in English and Russian, highlights destinations and remembers four recent searches for the session.
+- **Ero Notifications** adds an optional mention banner, local Tee marker and minimized Windows alerts. Timeout alerts require a confirmed local connection timeout.
 
-**Ero Motion 2.1.** Settings, categories, browser tabs and server details now fade on selection changes. List refreshes do not animate individual rows. All four modes and 50–200% speed remain available.
-
-**Seamless Update 2.0.** The updater checks a static manifest without GitHub REST API calls, verifies the signed digest before offering a release and checks the downloaded ZIP before installation. Persistent caching, conditional requests and adaptive retries reduce repeated traffic. GitHub Raw and Releases must remain reachable.
-
-### Windows x64 · Preview
-
-OpenGL / Vulkan. Video recording disabled. Native Windows rendering, controls, restart persistence and FPS measurements pending. Перед тестированием сохраните копию настроек. Back up settings before testing.
+### Windows x64 · Pre-release
+OpenGL / Vulkan · Seamless Update 2.0 · Video recording disabled. Windows UI, notification delivery and frame times await native testing. Back up settings before testing. Перед тестированием сохраните копию настроек.
