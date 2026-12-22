@@ -162,5 +162,49 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(json.loads(base64.b64decode(body["content"])), fixture())
 
 
+    def test_alias_repair_requires_full_verification(self):
+        r = release_fixture()
+        original = copy.deepcopy(r)
+        r["assets"][1]["name"] = sync.name("v11.6.0-alpha.10") + ".sig"
+        mapped, alias = sync.signature_alias(r)
+        self.assertEqual(mapped, original)
+        self.assertNotEqual(alias["name"], original["assets"][1]["name"])
+        with patch.object(sync, "verify_release", side_effect=ValueError("bad signature")), \
+             patch.object(sync, "api") as api:
+            with self.assertRaises(ValueError):
+                sync.repair_signature_name(r)
+            api.assert_not_called()
+
+    def test_alias_repair_valid_signature(self):
+        r = release_fixture()
+        old = copy.deepcopy(r)
+        old["assets"][1]["name"] = sync.name("v11.6.0-alpha.10") + ".sig"
+        with patch.object(sync, "verify_release", return_value=fixture()) as verify, \
+             patch.object(sync, "get_release", side_effect=[old, r]), \
+             patch.object(sync, "api") as api:
+            self.assertEqual(sync.repair_signature_name(old), r)
+            verify.assert_called_once()
+            api.assert_called_once_with(sync.API + "/releases/assets/2",
+                                        {"name": sync.name(r["tag_name"]) + ".sig"}, method="PATCH")
+
+    def test_alias_verify_only_never_mutates(self):
+        r = release_fixture()
+        r["assets"][1]["name"] = sync.name("v11.6.0-alpha.10") + ".sig"
+        with patch.object(sync, "verify_release", return_value=fixture()), \
+             patch.object(sync, "api") as api:
+            self.assertIsNone(sync.repair_signature_name(r, True))
+            api.assert_not_called()
+
+    def test_alias_ambiguous_refused(self):
+        r = release_fixture()
+        r["assets"][1]["name"] = sync.name("v11.6.0-alpha.10") + ".sig"
+        extra = copy.deepcopy(r["assets"][1])
+        extra["name"] = sync.name("v11.6.0-alpha.9") + ".sig"
+        extra["id"] = 50
+        r["assets"].append(extra)
+        with self.assertRaises(ValueError):
+            sync.signature_alias(r)
+
+
 if __name__ == "__main__":
     unittest.main()

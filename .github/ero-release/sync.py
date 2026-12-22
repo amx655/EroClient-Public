@@ -156,12 +156,62 @@ def verify_release(release, directory, get=download):
     return m
 
 
-def api(path, payload=None, paginate=False):
+def signature_alias(release):
+    """Normalize a single misnamed versioned signature for verification only."""
+    expected = name(release["tag_name"]) + ".sig"
+    assets = release["assets"]
+    if any(a["name"] == expected for a in assets):
+        return release, None
+    candidates = [a for a in assets
+                  if re.fullmatch(r"EroClient-[0-9A-Za-z.-]+-windows-x64[.]zip[.]sig", a["name"])]
+    require(len(candidates) == 1,
+            f"Expected {expected}; cannot uniquely identify a misnamed signature")
+    alias = candidates[0]
+    require(type(alias.get("id")) is int and alias["id"] > 0, "Invalid signature asset ID")
+    normalized = {**release, "assets": [
+        {**a, "name": expected} if a is alias else a for a in assets]}
+    required_assets(normalized)
+    return normalized, alias
+
+
+def repair_signature_name(release, verify_only=False):
+    normalized, alias = signature_alias(release)
+    if alias is None:
+        return release
+    tag = release["tag_name"]
+    expected = name(tag) + ".sig"
+
+    def get(tag, asset, directory):
+        return download(tag, alias if asset["name"] == expected else asset, directory)
+
+    # Authenticate the canonical current-version manifest AND actual ZIP bytes.
+    # Never rename a stale/wrong signature just because it has the right size.
+    with tempfile.TemporaryDirectory() as tmp:
+        verify_release(normalized, Path(tmp), get)
+    if verify_only:
+        print(f"Verified mislabeled signature {alias['name']}; verify-only, no rename.")
+        return None
+    fresh = get_release(tag)
+    mapped, old = signature_alias(fresh)
+    require(fresh["id"] == release["id"] and old is not None and
+            old["name"] == alias["name"] and
+            required_assets(mapped) == required_assets(normalized),
+            "Release changed during signature verification")
+    api(API + "/releases/assets/" + str(alias["id"]), {"name": expected}, method="PATCH")
+    repaired = get_release(tag)
+    require(repaired["id"] == release["id"] and
+            required_assets(repaired) == required_assets(normalized),
+            "Signature rename did not produce the verified release")
+    print(f"Corrected verified signature name: {alias['name']} -> {expected}")
+    return repaired
+
+
+def api(path, payload=None, paginate=False, method="PUT"):
     cmd = ["gh", "api", "-H", "Accept: application/vnd.github+json", path]
     if paginate:
         cmd += ["--paginate", "--slurp"]
     if payload is not None:
-        cmd += ["--method", "PUT", "--input", "-"]
+        cmd += ["--method", method, "--input", "-"]
     result = subprocess.run(cmd, input=None if payload is None else json.dumps(payload),
                             text=True, stdout=subprocess.PIPE, check=True)
     return json.loads(result.stdout)
@@ -199,7 +249,15 @@ def sync(tag=None, verify_only=False):
         print("Older release ignored; current manifest unchanged.")
         return
     release = get_release(tag)
-    m, _ = required_assets(release)
+    normalized, alias = signature_alias(release)
+    m, _ = required_assets(normalized)
+    if alias is not None and not advance(m, current) and not verify_only:
+        raise ValueError("Refusing to modify already advertised release")
+    if alias is not None:
+        release = repair_signature_name(release, verify_only)
+        if release is None:
+            return
+        m, _ = required_assets(release)
     if not advance(m, current) and not verify_only:
         print(f"{tag} already advertised; no change.")
         return

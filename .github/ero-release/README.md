@@ -45,3 +45,9 @@ mandatory.
 cd .github/ero-release
 python3 -m unittest -v test_sync
 ```
+
+If exactly one versioned `.zip.sig` is uploaded under the wrong name, the
+workflow verifies the pinned RSA signature against the new release's canonical
+manifest and checks the actual ZIP before correcting the asset name in place.
+It never repairs ambiguous, invalid or missing signatures, never changes the
+signature bytes, and does not modify assets in verify-only mode.
