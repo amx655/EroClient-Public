@@ -60,7 +60,7 @@ namespace EroExperience
 			FIELD(EroPerfScale, 100, 70, 160, LAYOUT, "Performance+ scale"), FIELD(EroPerfOpacity, 90, 15, 100, LAYOUT, "Performance+ opacity"),
 			FIELD(EroTeamX, 2, 0, 100, LAYOUT, "Team+ X"), FIELD(EroTeamY, 43, 0, 100, LAYOUT, "Team+ Y"),
 			FIELD(EroTeamScale, 100, 70, 160, LAYOUT, "Team+ scale"), FIELD(EroTeamOpacity, 87, 15, 100, LAYOUT, "Team+ opacity"),
-			FIELD(EroTransitions, 1, 0, 2, INTERFACE, "Motion level"), FIELD(ClShowhudScore, 1, 0, 1, INTERFACE, "Score panel"),
+			FIELD(EroTransitions, 1, 0, 3, INTERFACE, "Motion level"), FIELD(ClShowhudScore, 1, 0, 1, INTERFACE, "Score panel"),
 			FIELD(EroTeamRows, 6, 2, 12, INTERFACE, "Team rows"), FIELD(EroChat, 0, 0, 1, INTERFACE, "Ero Chat+"),
 			FIELD(EroTeamHud, 0, 0, 1, INTERFACE, "Team HUD"), FIELD(EroPerfEnabled, 0, 0, 1, INTERFACE, "Performance HUD"),
 			FIELD(EroPerfMetrics, 127, 0, 127, INTERFACE, "Performance metrics"), FIELD(EroPerfThreshold, 25, 1, 250, INTERFACE, "Spike threshold"),
@@ -1587,6 +1587,16 @@ namespace EroExperience
 				Label(Line(Row, 16), Titles[i], 12, Accent);
 				Label(Row, Detail, 10.5f, Ink);
 			}
+			}
+			if(Part == 1 && (!*Q || str_utf8_find_nocase("Ero Motion", Q) || str_utf8_find_nocase(Localize("Motion speed"), Q) || str_utf8_find_nocase(Localize("Interface animations"), Q)))
+			{
+				++Hits;
+				auto Row = Line(Body, 78);
+				Row.Margin(7, &Row);
+				Label(Line(Row, 16), "Ero Motion 2.0", 12, Accent);
+				Label(Line(Row, 15), Localize("Standard at 100% is recommended and enabled by default."), 10, Ink);
+				Label(Line(Row, 15), Localize("Off is instant. Minimal is quick. Expressive staggers menu buttons."), 10, Ink);
+				Label(Row, Localize("Higher speed shortens UI transitions. FPS impact is unknown."), 10, Muted);
 			}
 			auto Topic = [&](int Id, const char *) {
 				return Part == Id + 2 || (Part == 1 && *Q);

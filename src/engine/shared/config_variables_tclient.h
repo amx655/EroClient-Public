@@ -96,7 +96,8 @@ MACRO_CONFIG_STR(EroPalette3, ero_palette_3, 96, "", CFGFLAG_CLIENT | CFGFLAG_SA
 MACRO_CONFIG_STR(EroPalette2, ero_palette_2, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_STR(EroPalette1, ero_palette_1, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
 MACRO_CONFIG_STR(EroPalette0, ero_palette_0, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "RGB theme and name")
-MACRO_CONFIG_INT(EroTransitions, ero_transitions, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Theme transitions")
+MACRO_CONFIG_INT(EroTransitions, ero_transitions, 1, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Motion: Off, Standard, Expressive, Minimal")
+MACRO_CONFIG_INT(EroMotionSpeed, ero_motion_speed, 100, 50, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "UI motion speed in percent")
 MACRO_CONFIG_INT(EroStars, ero_stars, 0, 0, 67108863, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Favorite themes")
 MACRO_CONFIG_INT(TcMenuAccent, tc_menu_accent, 0, 0, 7, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu accent color preset")
 

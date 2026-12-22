@@ -179,7 +179,8 @@ int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pTe
 	const ColorRGBA Base = pDefaultColor ? *pDefaultColor : ms_ColorTabbarInactive;
 	const ColorRGBA Hover = pHoverColor ? *pHoverColor : ms_ColorTabbarHover;
 	const ColorRGBA Selected = pActiveColor ? *pActiveColor : ms_ColorTabbarActive;
-	const auto Fill = Checked ? Selected : EroThemes::Blend(Base, Hover, std::min(1.f, Light * 2));
+	const float Selection = EroBrowserStyle::Motion(pButtonContainer, Checked ? 1.f : 0.f, true, .16f);
+	const auto Fill = EroThemes::Blend(EroThemes::Blend(Base, Hover, std::min(1.f, Light * 2)), Selected, Selection);
 	Rect.Draw(EroThemes::Blend(Fill, EroThemes::Current().m_Accent, .17f * Light), Corners, EdgeRounding);
 
 	if(pCommunityIcon)
@@ -488,7 +489,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	const bool Browser = ClientState == IClient::STATE_OFFLINE && ActivePage >= PAGE_INTERNET && ActivePage <= PAGE_FAVORITE_COMMUNITY_5;
 	const auto Palette = EroBrowserStyle::Palette();
 	if(ClientState != IClient::STATE_OFFLINE)
-		Box.Draw(Palette.m_Back.WithAlpha(.84f), IGraphics::CORNER_ALL, 4);
+		Box.Draw(Palette.m_Back.WithAlpha(.84f * EroMotion::Enter(EroMotion::Now() - m_MenuOpened, .14f)), IGraphics::CORNER_ALL, 4);
 	else if(Browser)
 		Box.Draw(Palette.m_Back, IGraphics::CORNER_T, 5);
 
@@ -500,9 +501,10 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	const float Slot = std::min(36.f, (Box.w - 8.f) / (Browser ? 16.f : 14.f));
 	auto IconTab = [&](CButtonContainer *pId, const char *pIcon, bool Active, bool Alert = false) {
 		const float Light = EroBrowserStyle::Feedback(Ui(), pId, Button);
-		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert || Active ? Palette.m_Accent : EroThemes::Blend(ColorRGBA(1, 1, 1), Palette.m_Accent, Light));
-		if(Active)
-			CUIRect{Button.x + Slot * .15f, Button.y + Button.h - 1.5f, Slot * .7f, 1.5f}.Draw(Palette.m_Accent, 0, 0);
+		const float Selection = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .16f);
+		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert ? Palette.m_Accent : EroThemes::Blend(ColorRGBA(1, 1, 1), Palette.m_Accent, std::max(Light, Selection)));
+		if(Selection > 0)
+			CUIRect{Button.x + Slot * (.5f - .35f * Selection), Button.y + Button.h - 1.5f, Slot * .7f * Selection, 1.5f}.Draw(Palette.m_Accent.WithAlpha(Selection), 0, 0);
 		const int Result = Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT);
 		if(Result)
 			EroExperience::Feedback(EroExperience::TAB);
@@ -1236,6 +1238,16 @@ void CMenus::Render()
 		Screen.Margin(10.0f, &Screen);
 	}
 
+	const bool Home = ClientState == IClient::STATE_OFFLINE && m_ShowStart && !EroBg::Fullscreen && m_Popup == POPUP_NONE;
+	if(Home && !m_HomeVisible)
+		m_MenuOpened = EroMotion::Now();
+	m_HomeVisible = Home;
+	if(m_LastDialog != int(m_Popup))
+	{
+		m_LastDialog = int(m_Popup);
+		m_DialogOpened = EroMotion::Now();
+	}
+
 	if(EroBg::Fullscreen)
 	{
 		if(m_Popup == POPUP_NONE && (ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE))
@@ -1267,7 +1279,7 @@ void CMenus::Render()
 		}
 		else if(m_ShowStart)
 		{
-			m_MenusStart.RenderStartMenu(Screen);
+			m_MenusStart.RenderStartMenu(Screen, EroMotion::Now() - m_MenuOpened);
 		}
 		else
 		{
@@ -1524,7 +1536,12 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	else if(m_Popup != POPUP_FIRST_LAUNCH)
 		Box = FlowPanel(Screen, std::clamp(Screen.w - 300, 480.f, 800.f), Screen.h - 300);
 
-	Box.Draw(BgColor, IGraphics::CORNER_ALL, 6);
+	// Scale only the dialog surface. Child controls retain their layout and focus.
+	const float Phase = EroMotion::Enter(EroMotion::Now() - m_DialogOpened, .20f, 0, true);
+	CUIRect Surface = Box;
+	if(Compact)
+		Box.Margin(3.f * (1 - Phase), &Surface);
+	Surface.Draw(BgColor.WithAlpha(BgColor.a * (.8f + .2f * std::min(1.f, Phase))), IGraphics::CORNER_ALL, 6);
 	if(Compact)
 	{
 		const bool Alert = m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;
@@ -2578,6 +2595,9 @@ void CMenus::SetActive(bool Active)
 {
 	if(Active != m_MenuActive)
 	{
+		m_MenuOpened = EroMotion::Now();
+		m_LastDialog = -1;
+		m_HomeVisible = false;
 		EroExperience::Feedback(Active ? EroExperience::TAB : EroExperience::BACK);
 		Ui()->SetHotItem(nullptr);
 		Ui()->SetActiveItem(nullptr);

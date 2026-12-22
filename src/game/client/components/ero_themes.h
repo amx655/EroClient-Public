@@ -1,6 +1,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_THEMES_H
 #define GAME_CLIENT_COMPONENTS_ERO_THEMES_H
 #include "ero_menu_style.h"
+#include "ero_motion.h"
 
 #include <base/str.h>
 #include <base/time.h>
@@ -8,6 +9,16 @@
 #include <engine/shared/config.h>
 
 #include <cstdlib>
+
+namespace EroMotion
+{
+	inline double Now() { return double(time_get()) / time_freq(); }
+	inline float Duration(float Base) { return Seconds(g_Config.m_EroTransitions, Base, g_Config.m_EroMotionSpeed); }
+	inline float Enter(double Age, float Base, int Index = 0, bool Bounce = false)
+	{
+		return Reveal(Age, Base, g_Config.m_EroTransitions, g_Config.m_EroMotionSpeed, Index, Bounce);
+	}
+}
 
 namespace EroThemes
 {
@@ -17,7 +28,7 @@ namespace EroThemes
 			return 0;
 		if(!g_Config.m_EroTransitions)
 			return 1;
-		return std::clamp(std::min(Age, Duration - Age) / (g_Config.m_EroTransitions == 1 ? .12f : .18f), 0.f, 1.f);
+		return std::min(EroMotion::Enter(Age, .22f), EroMotion::Enter(Duration - Age, .12f));
 	}
 
 	struct Palette
@@ -147,12 +158,13 @@ namespace EroThemes
 			From = Last;
 			Start = Now;
 		}
-		if(!g_Config.m_EroTransitions)
+		const float Duration = EroMotion::Duration(.20f);
+		if(Now - Start >= Duration)
+		{
 			Start = Now - 1;
-		if(Now - Start >= .25)
 			return Last = Target;
-		float T = std::clamp(float((Now - Start) / (g_Config.m_EroTransitions == 1 ? .20 : .25)), 0.f, 1.f);
-		T = T * T * (3 - 2 * T);
+		}
+		const float T = EroMotion::Ease(float((Now - Start) / Duration), EroMotion::IN_OUT_CUBIC);
 		Last = {Target.m_pName, Blend(From.m_Back, Target.m_Back, T), Blend(From.m_Panel, Target.m_Panel, T), Blend(From.m_Accent, Target.m_Accent, T), Blend(From.m_Text, Target.m_Text, T)};
 		return Last;
 	}

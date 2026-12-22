@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "ui.h"
+#include "components/ero_themes.h"
 #include "ui_scrollregion.h"
 
 #include <base/dbg.h>
@@ -22,6 +23,7 @@ void CUi::DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, fl
 
 	m_vPopupMenus.emplace_back();
 	SPopupMenu *pNewMenu = &m_vPopupMenus.back();
+	pNewMenu->m_Opened = EroMotion::Now();
 	pNewMenu->m_pId = pId;
 	pNewMenu->m_Props = Props;
 	pNewMenu->m_Rect.x = X;
@@ -72,10 +74,12 @@ void CUi::RenderPopupMenus()
 			SetHotScrollRegion(nullptr);
 		}
 
+		const float Phase = EroMotion::Enter(EroMotion::Now() - PopupMenu.m_Opened, .12f);
+		auto Fade = [Phase](ColorRGBA Color) { return Color.WithAlpha(Color.a * (.75f + .25f * Phase)); };
 		CUIRect PopupRect = PopupMenu.m_Rect;
-		PopupRect.Draw(PopupMenu.m_Props.m_BorderColor, PopupMenu.m_Props.m_Corners, 3.0f);
+		PopupRect.Draw(Fade(PopupMenu.m_Props.m_BorderColor), PopupMenu.m_Props.m_Corners, 3.0f);
 		PopupRect.Margin(SPopupMenu::POPUP_BORDER, &PopupRect);
-		PopupRect.Draw(PopupMenu.m_Props.m_BackgroundColor, PopupMenu.m_Props.m_Corners, 3.0f);
+		PopupRect.Draw(Fade(PopupMenu.m_Props.m_BackgroundColor), PopupMenu.m_Props.m_Corners, 3.0f);
 		PopupRect.Margin(SPopupMenu::POPUP_MARGIN, &PopupRect);
 
 		// The popup render function can open/close popups, which may resize the vector and thus

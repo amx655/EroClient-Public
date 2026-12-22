@@ -1,3 +1,9 @@
+# EroClient · 11.6.0-alpha.10 — Ero Motion 2.0
+
+Appearance → Interface now offers Off, Minimal, Standard and Expressive with 50–200% speed. Existing Off, Balanced and Enhanced IDs map to Off, Standard and Expressive. Shared easing drives menu actions, tab highlights, category indicators, dialog surfaces, dropdowns and notifications. Input and dismissal stay immediate. Native Windows rendering, persistence and frame times await validation.
+
+Оформление → Интерфейс. Четыре режима движения и скорость 50–200%. Старые настройки сохраняются. Всплывающие окна закрываются сразу. Проверка на Windows и замеры времени кадра ещё не проведены.
+
 # EroClient · 11.6.0-alpha.9 — Connectivity and Theme Refinement
 
 Shared theme surfaces, native wave cards and live palette preview. Update metadata cache, conditional checks and optional signed fallback. Full-server waiting is gated pending approval. Presence client and pilot service are disabled pending deployment. No official KoG endorsement.

@@ -63,13 +63,13 @@ namespace EroBrowserStyle
 	}
 
 	// Short-lived visual state only. The control's binding is never interpolated.
-	inline float Motion(const void *pId, float Target, bool Toggle = false)
+	inline float Motion(const void *pId, float Target, bool Toggle = false, float Seconds = 0)
 	{
 		struct CState
 		{
 			const void *m_pId;
 			int64_t m_Last;
-			float m_Value;
+			EroMotion::CTrack m_Track;
 		};
 		static CState s_aState[2][512]{};
 		const auto Hash = reinterpret_cast<uintptr_t>(pId) * uintptr_t(2654435761u);
@@ -87,16 +87,11 @@ namespace EroBrowserStyle
 				pState = &Entry;
 		}
 		const float Dt = float(Now - pState->m_Last) / time_freq();
-		if(!g_Config.m_EroTransitions || pState->m_pId != pId || Dt > .25f)
-			pState->m_Value = Target;
-		else
-		{
-			const float Step = Dt / (g_Config.m_EroTransitions == 1 ? .085f : .125f);
-			pState->m_Value += std::clamp(Target - pState->m_Value, -Step, Step);
-		}
+		const bool Reset = pState->m_pId != pId || Dt > .25f;
 		pState->m_pId = pId;
 		pState->m_Last = Now;
-		return pState->m_Value;
+		const float Base = Seconds > 0 ? Seconds : Toggle ? .15f : Target == 1 ? .07f : .08f;
+		return pState->m_Track.Update(double(Now) / time_freq(), Target, Reset ? 0 : EroMotion::Duration(Base));
 	}
 
 	inline float Feedback(CUi *pUi, const void *pId, const CUIRect &R)

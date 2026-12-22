@@ -145,6 +145,10 @@ protected:
 	int m_Popup;
 	bool m_ShowStart;
 	bool m_MenuActive;
+	double m_MenuOpened = 0;
+	double m_DialogOpened = 0;
+	int m_LastDialog = -1;
+	bool m_HomeVisible = false;
 
 	bool m_DummyNamePlatePreview = false;
 

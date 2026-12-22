@@ -99,7 +99,7 @@ namespace EroUpdates
 }
 #endif
 
-void CMenusStart::RenderStartMenu(CUIRect MainView)
+void CMenusStart::RenderStartMenu(CUIRect MainView, double Age)
 {
 	GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_START);
 
@@ -130,14 +130,18 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	int NewPage = -1;
 	static CButtonContainer s_Buttons[10];
 	auto Action = [&](int Id, CUIRect R, const char *pLabel, const char *pIcon = nullptr) {
+		const float Phase = EroMotion::Enter(Age, .22f, Id == 4 ? 1 : Id == 5 ? 2 : Id == 9 ? 3 : 0);
+		const float Opacity = .55f + .45f * Phase;
+		R.y += (1 - Phase) * 5 * S;
 		const CUIRect Hit = R;
 		const bool Hover = Ui()->MouseHovered(&R);
 		const bool Main = Id == 1 || Id == 4 || Id == 5 || Id == 9;
 		const float Light = EroBrowserStyle::Feedback(Ui(), &s_Buttons[Id], R);
 		const auto Fill = EroThemes::Blend((Id == 4 || Id == 9) ? Theme.m_Accent : Tile, Theme.m_Text, Light * .24f);
 		if(Main || Light > 0)
-			R.Draw(Main ? Fill : Fill.WithAlpha(std::min(1.f, Light * 2)), IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * S));
-		TextRender()->TextColor(Main || Hover ? EroThemes::Readable(Theme.m_Text, Fill) : Id == 7 && g_Config.m_UiUnreadNews ? Theme.m_Accent : Ink);
+			R.Draw(Fill.WithAlpha(Opacity * (Main ? Fill.a : std::min(1.f, Light * 2))), IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * S));
+		const auto Foreground = Main || Hover ? EroThemes::Readable(Theme.m_Text, Fill) : Id == 7 && g_Config.m_UiUnreadNews ? Theme.m_Accent : Ink;
+		TextRender()->TextColor(Foreground.WithAlpha(Foreground.a * Opacity));
 		if(pIcon)
 		{
 			CUIRect Glyph = R;
@@ -154,7 +158,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			if(Main)
 				Ui()->DoLabel(&Glyph, pIcon, 20 * S, TEXTALIGN_MC);
 			else
-				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), Theme.m_Accent, Light));
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), Theme.m_Accent, Light).WithAlpha(Opacity));
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
 		if(Main || !pIcon)

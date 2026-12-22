@@ -471,6 +471,7 @@ private:
 
 		const SPopupMenuId *m_pId;
 		SPopupMenuProperties m_Props;
+		double m_Opened;
 		CUIRect m_Rect;
 		void *m_pContext;
 		FPopupMenuFunction m_pfnFunc;

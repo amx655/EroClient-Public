@@ -288,12 +288,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 			CUIRect Icon, Label;
 			Nav.HSplitTop(Pitch - 3, &Button, &Nav);
 			Nav.HSplitTop(3, nullptr, &Nav);
-			static float s_aNavHover[13]{}, s_aNavActive[13]{};
-			float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / (g_Config.m_EroTransitions == 1 ? .10f : .13f)) : 1.f;
-			s_aNavHover[I] += std::clamp((Ui()->MouseHovered(&Button) ? 1.f : 0.f) - s_aNavHover[I], -Step, Step);
-			s_aNavActive[I] += std::clamp((I == s_Section ? 1.f : 0.f) - s_aNavActive[I], -Step, Step);
-			if(s_aNavActive[I] > 0 || s_aNavHover[I] > 0)
-				Button.Draw(EroThemes::Blend(SurfaceBase, Highlight, .07f * s_aNavHover[I] + .24f * s_aNavActive[I]), IGraphics::CORNER_ALL, 5);
+			const float HoverPhase = EroBrowserStyle::Motion(&s_aSections[I], Ui()->MouseHovered(&Button) ? 1.f : 0.f, false, .08f);
+			const float ActivePhase = EroBrowserStyle::Motion(&s_aSections[I], I == s_Section ? 1.f : 0.f, true, .16f);
+			if(ActivePhase > 0 || HoverPhase > 0)
+				Button.Draw(EroThemes::Blend(SurfaceBase, Highlight, .07f * HoverPhase + .24f * ActivePhase), IGraphics::CORNER_ALL, 5);
 			if(I == s_Section)
 				CUIRect{Button.x, Button.y + 2, 2.5f, Button.h - 4}.Draw(Highlight, IGraphics::CORNER_ALL, 1);
 			Button.VSplitLeft(CompactNav ? Button.w : Narrow ? 18 : 28, &Icon, &Label);
@@ -453,12 +451,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const bool Active = Key == Folder;
 			CUIRect Row, Icon, Label, Arrow;
 			Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
-			if(Active || Ui()->MouseHovered(&Row))
-				Row.Draw(Highlight.WithAlpha(Active ? .12f : .06f), IGraphics::CORNER_ALL, 4);
+			const float Open = EroBrowserStyle::Motion(&s_aFolders[Key], Active ? 1.f : 0.f, true, Active ? .18f : .12f);
+			if(Open > 0 || Ui()->MouseHovered(&Row))
+				Row.Draw(Highlight.WithAlpha(std::max(Open * .12f, Ui()->MouseHovered(&Row) ? .06f : 0.f)), IGraphics::CORNER_ALL, 4);
 			EroBrowserStyle::Divider(Row);
 			Row.VSplitLeft(26, &Icon, &Label);
 			Label.VSplitRight(24, &Label, &Arrow);
-			TextRender()->TextColor(Active ? Highlight : Live.m_Text.WithAlpha(.75f));
+			Arrow.x -= 2 * (1 - Open);
+			TextRender()->TextColor(EroThemes::Blend(Live.m_Text.WithAlpha(.75f), Highlight, Open));
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 			Ui()->DoLabel(&Icon, apIcons[MainSection], 11, TEXTALIGN_MC);
 			Ui()->DoLabel(&Arrow, Active ? FontIcon::CHEVRON_DOWN : FontIcon::CHEVRON_RIGHT, 9, TEXTALIGN_MC);
@@ -660,6 +660,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					case 4:
 						g_Config.m_EroHomeDetail = 2;
 						g_Config.m_EroTransitions = 1;
+						g_Config.m_EroMotionSpeed = 100;
 						break;
 					case 11:
 						g_Config.m_EroInputMode = g_Config.m_TcFastInput = g_Config.m_TcFastInputOthers = 0;
@@ -2004,7 +2005,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 							Visible++;
 				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
 				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
-																		     (Stack ? 398 : 214);
+																		     (Stack ? 432 : 237);
 				s_ContentScroll.AddRect(Content);
 				Stream.y += Content.h + 8;
 				CUIRect Style = Content, Appearance{};
@@ -2294,7 +2295,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					auto R = Group(Left, Localize("Layout"));
 					Control(R, Localize("Panel width"), g_Config.m_EroHomeWidth, 300, 540);
 					Control(R, Localize("Position"), g_Config.m_EroHomePosition, 0, 100, "%");
-					static CButtonContainer Reset, Detail[3], Animation[3];
+					static CButtonContainer Reset, Detail[3], Animation[4];
 					auto L = Line(R);
 					L.w = std::min(185.f, L.w);
 					if(Tab(&Reset, L, Localize("Reset menu layout"), false))
@@ -2316,14 +2317,27 @@ void CMenus::RenderSettings(CUIRect MainView)
 							JoinTutorial();
 					}
 					const char *D[] = {Localize("Minimal"), Localize("Static"), Localize("Interactive")};
-					const char *A[] = {Localize("Off"), Localize("Balanced"), Localize("Enhanced")};
+					const char *A[] = {Localize("Off"), Localize("Minimal"), Localize("Standard"), Localize("Expressive")};
 					for(int i = 0; i < 2; i++)
 					{
-						auto Box = Line(Right, 98);
-						R = Group(Box, i ? Localize("Interface animations") : Localize("Home detail"));
-						Choices(R, i ? Animation : Detail, i ? A : D, 3, i ? g_Config.m_EroTransitions : g_Config.m_EroHomeDetail, 3);
-						L = Line(R, 16);
-						Ui()->DoLabel(&L, i ? Localize("Transitions in settings") : Localize("Scene and cursor response"), 10, TEXTALIGN_ML);
+						auto Box = Line(Right, i ? 142 : 90);
+						R = Group(Box, i ? "Ero Motion 2.0" : Localize("Home detail"));
+						if(i)
+						{
+							constexpr int aModes[] = {0, 3, 1, 2};
+							int Choice = 0;
+							while(aModes[Choice] != g_Config.m_EroTransitions && Choice < 3)
+								++Choice;
+							Choices(R, Animation, A, 4, Choice, 2);
+							g_Config.m_EroTransitions = aModes[Choice];
+							Control(R, Localize("Motion speed"), g_Config.m_EroMotionSpeed, 50, 200, "%");
+						}
+						else
+						{
+							Choices(R, Detail, D, 3, g_Config.m_EroHomeDetail, 3);
+							L = Line(R, 16);
+							Ui()->DoLabel(&L, Localize("Scene and cursor response"), 10, TEXTALIGN_ML);
+						}
 					}
 				}
 				EroMemory::Set(20, s_Favs);

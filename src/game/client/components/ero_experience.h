@@ -1,5 +1,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_EXPERIENCE_H
 #define GAME_CLIENT_COMPONENTS_ERO_EXPERIENCE_H
+#include "ero_motion.h"
+#include <engine/shared/config.h>
 #include <game/client/ui_rect.h>
 #include <array>
 class CGameClient;
@@ -20,7 +22,7 @@ namespace EroExperience
 	// Only visual interpolation uses this duration. Actions are always immediate.
 	inline float MotionSeconds(int Level, float Balanced)
 	{
-		return Level == 0 ? 0.f : Balanced * (Level == 2 ? 1.25f : 1.f);
+		return EroMotion::Seconds(Level, Balanced, g_Config.m_EroMotionSpeed);
 	}
 	inline bool Quiet = false;
 }

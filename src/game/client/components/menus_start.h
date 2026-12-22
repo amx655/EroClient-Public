@@ -9,7 +9,7 @@
 class CMenusStart : public CComponentInterfaces
 {
 public:
-	void RenderStartMenu(CUIRect MainView);
+	void RenderStartMenu(CUIRect MainView, double Age = 1);
 
 private:
 	bool CheckHotKey(int Key) const;

@@ -6128,3 +6128,21 @@ Optional. Sends a temporary session ID, slot and hashes of the server and player
 
 BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
 == BestClient вдохновил идею Ero Presence. Код и графика EroClient разработаны самостоятельно.
+
+Standard
+== Стандартный
+
+Expressive
+== Выразительный
+
+Motion speed
+== Скорость анимаций
+
+Standard at 100% is recommended and enabled by default.
+== Рекомендуем стандартный режим и скорость 100%. Это настройки по умолчанию.
+
+Off is instant. Minimal is quick. Expressive staggers menu buttons.
+== Без анимаций переходы мгновенные. В минимальном режиме они быстрые, в выразительном кнопки появляются по очереди.
+
+Higher speed shortens UI transitions. FPS impact is unknown.
+== Чем выше скорость, тем короче переходы. Влияние на FPS не измерено.
