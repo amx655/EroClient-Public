@@ -1,3 +1,4 @@
+#include "components/ero_widgets.h"
 #include <game/client/components/ero_settings_memory.h>
 #include <game/client/components/ero_audio.h>
 #include "components/ero_network_settings.h"
@@ -701,7 +702,9 @@ void CGameClient::OnUpdate()
 	// handle mouse movement
 	float x = 0.0f, y = 0.0f;
 	IInput::ECursorType CursorType = Input()->CursorRelative(&x, &y);
-	if(CursorType != IInput::CURSOR_NONE)
+	if(EroWidgets::Editing && CursorType != IInput::CURSOR_NONE)
+		m_Menus.OnCursorMove(x, y, CursorType);
+	else if(CursorType != IInput::CURSOR_NONE)
 	{
 		for(auto &pComponent : m_vpInput)
 		{
@@ -749,6 +752,12 @@ void CGameClient::OnUpdate()
 
 void CGameClient::OnInput(const IInput::CEvent &Event)
 {
+	// Keep release events flowing so pre-existing binds cannot stick.
+	if(EroWidgets::Editing && (Event.m_Flags & ~IInput::FLAG_RELEASE))
+	{
+		m_Menus.OnInput(Event);
+		return;
+	}
 	auto &Tester = EroInput::g_Tester;
 	int64_t Start = 0;
 	if(Tester.m_Visible && Client()->State() == IClient::STATE_OFFLINE &&

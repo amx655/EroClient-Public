@@ -166,9 +166,9 @@ namespace EroExperience
 		bool ProfilesInvalid = false, Checked = false;
 		int Faults = 0, MissingSlots = 0;
 		const char *Status = nullptr;
-		int Page = -1, Selected = 0, VisualIndex = -1, Target = 0, ResetGroup = 0;
+		int Page = -1, Selected = 0, VisualIndex = -1, ResetGroup = 0;
 		Values Draft{}, Custom{};
-		bool HaveCustom = false, Help = false, Intro = false, Grid = true, BackupReady = false;
+		bool HaveCustom = false, Help = false, Intro = false, BackupReady = false;
 		int ConfirmAction = 0;
 		CLineInputBuffered<64> Name, Search;
 		CScrollRegion aScroll[6];
@@ -453,8 +453,8 @@ namespace EroExperience
 				"Apply, then confirm. Controls stay unchanged.", "Edit renames a copy or replaces its settings."},
 			{"Adjust master and game volume first.", "Test the Ero channel with the test button.",
 				"Module alerts also require each module’s own sound switch.", "Focus mode lasts until you turn it off or exit."},
-			{"Select Performance+ or Team+.", "Drag the panel. Enable the grid for precise alignment.",
-				"Adjust size and opacity. Align snaps to the nearest corner.", "Save your layout. Enable each HUD in its own tab."},
+			{"Select a widget or panel in a live game.", "Drag to snap to edges or the centre.",
+				"Hidden items use previews. Reset affects the selection.", "Save to apply or press Esc to cancel."},
 			{"Run the check and review each issue.", "Create a backup before resetting a module.", "Restore shows differences. Confirm to apply.",
 				"Only listed settings are included. Files and passwords are excluded."},
 			{"Enter a word such as volume, team or effects.", "Select a result to open the corresponding module.",
@@ -478,8 +478,6 @@ namespace EroExperience
 		const int Part = Folder % 10;
 		const int M = Page - 6;
 		auto &Scroll = aScroll[M];
-		Target = EroMemory::Index(EroMemory::HUD_TARGET, 1);
-		Grid = EroMemory::Flag(46, true);
 		auto *U = G->Ui();
 		auto *Text = G->TextRender();
 		const auto T = EroThemes::Current();
@@ -1277,7 +1275,7 @@ namespace EroExperience
 		}
 		else if(M == 3)
 		{
-			if(Part == 5)
+			if(Part == 3)
 			{
 				Switch(70, Line(Body, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
 				Switch(71, Line(Body, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
@@ -1286,188 +1284,12 @@ namespace EroExperience
 				Switch(74, Line(Body, 26), g_Config.m_EroTimeoutAlert, Localize("Notify on confirmed timeout"), nullptr);
 				Label(Line(Body, 22), Localize("Desktop alerts require system notifications. Chat text stays private."), 11, Muted);
 			}
-			else if(Part == 4)
-			{
-				int &Selected = EroWidgets::Selected;
-				for(int i = 0; i < 6; ++i)
-				{
-					if(i % 3 == 0)
-						Banner = Line(Body, 26);
-					if(Button(80+i, Cell(Banner, i%3, 3), Localize(EroWidgets::Items[i].Name), Selected == i))
-						Selected = i;
-				}
-				auto &W = EroWidgets::Items[Selected];
-				Switch(86, Line(Body, 25), W.Enabled, Localize("Show selected widget"), nullptr);
-				const float Ratio = G->Graphics()->ScreenAspect();
-				const float H = std::min(210.f, Body.w / Ratio);
-				auto Canvas = Line(Body, H);
-				Canvas.VMargin((Canvas.w - H * Ratio) * .5f, &Canvas);
-				Canvas.Draw(Base, IGraphics::CORNER_ALL, 5);
-				for(int i = 0; i < 6; ++i)
-					if(i != Selected && EroWidgets::Items[i].Enabled)
-						EroWidgets::Draw(Text, Canvas, i, EroWidgets::Items[i].Example);
-				const auto Box = EroWidgets::Draw(Text, Canvas, Selected, W.Example);
-				Box.DrawOutline(Accent);
-				static vec2 Grab;
-				auto *pId = &Keys[90 + Selected];
-				if(U->MouseHovered(&Box))
-				{
-					U->SetHotItem(pId);
-					if(U->MouseButtonClicked(0))
-					{
-						Grab = {U->MouseX()-Box.x, U->MouseY()-Box.y};
-						U->SetActiveItem(pId);
-					}
-				}
-				if(U->CheckActiveItem(pId))
-				{
-					if(!U->MouseButton(0))
-						U->SetActiveItem(nullptr);
-					else
-					{
-						W.X = std::clamp(round_to_int(100*(U->MouseX()-Canvas.x-Grab.x)/std::max(1.f,Canvas.w-Box.w)),0,100);
-						W.Y = std::clamp(round_to_int(100*(U->MouseY()-Canvas.y-Grab.y)/std::max(1.f,Canvas.h-Box.h)),0,100);
-					}
-				}
-				auto Row = Line(Body, 49);
-				Slider(96, Cell(Row,0,2), W.Scale,50,200,Localize("Scale"),nullptr);
-				Slider(97, Cell(Row,1,2), W.Opacity,10,100,Localize("Opacity"),nullptr);
-				const char *apColors[] = {"Theme", "Accent", "White", "Mint", "Gold", "Blue"};
-				const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
-				Row = Line(Body, 26);
-				if(Button(98, Cell(Row,0,3), Localize(apColors[W.Color])))
-					W.Color = (W.Color + 1) % 6;
-				if(Button(99, Cell(Row,1,3), Localize(apStyles[W.Style])))
-					W.Style = (W.Style + 1) % 3;
-				if(Button(100, Cell(Row,2,3), Localize("Reset")) || ResetNow)
-				{
-					W.X=W.DefaultX; W.Y=W.DefaultY; W.Scale=W.Opacity=100;
-					W.Color=W.Enabled=0; W.Style=1;
-				}
-				Label(Line(Body, 22), Localize("Drag the selected preview. Changes are saved automatically."), 11, Muted);
-				Label(Line(Body, 22), Localize("Finish estimate uses your best time and a recent checkpoint delta."), 11, Muted);
-			}
 			else if(Part == 1)
 			{
 				Switch(101, Line(Body, 25), g_Config.m_EroMenuLogo, Localize("Main menu logo"), nullptr);
 				if(Switch(102, Line(Body, 25), g_Config.m_SndMusic, Localize("Menu music player"), nullptr))
 					G->m_Menus.UpdateMusicState();
 				Switch(103, Line(Body, 25), g_Config.m_EroTabClock, Localize("Local time on scoreboard"), nullptr);
-				Switch(4, Line(Body, 25), g_Config.m_EroPerfEnabled, "Performance HUD", nullptr);
-				Switch(5, Line(Body, 25), g_Config.m_EroTeamHud, "Team HUD", nullptr);
-			}
-			else
-			{
-			auto Row = Line(Body, 26);
-			if(Button(4, Row, Target ? "Team HUD" : "Performance HUD"))
-				Target ^= 1;
-			const int Columns = 2;
-			if(Part == 2)
-			{
-			Row = Line(Body, 26);
-			int Snap = Grid;
-			if(Switch(6, Cell(Row, Columns - 2, Columns), Snap, Localize("Grid"), "Snap positions to 5% steps. Turn off for free movement."))
-				Grid = Snap;
-			if(Button(7, Cell(Row, Columns - 1, Columns), Localize("Align")))
-			{
-				int *P = &Draft[14 + Target * 4];
-				P[0] = P[0] >= 50 ? 100 : 0;
-				P[1] = P[1] >= 50 ? 100 : 0;
-			}
-			}
-			float Ratio = G->Graphics()->ScreenAspect();
-			float Height = std::min(204.f, Body.w / Ratio);
-			auto Work = Line(Body, Height);
-			Work.VMargin((Work.w - Height * Ratio) / 2, &Work);
-			Work.Draw4(Base, Raised, Raised, T.m_Back, IGraphics::CORNER_ALL, 6);
-			auto VLine = [&](float X, float Alpha) {
-				CUIRect{X, Work.y, 1, Work.h}.Draw(Accent.WithAlpha(Alpha), 0, 0);
-			};
-			auto HLine = [&](float Y, float Alpha) {
-				CUIRect{Work.x, Y, Work.w, 1}.Draw(Accent.WithAlpha(Alpha), 0, 0);
-			};
-			if(Grid)
-				for(int i = 1; i < 20; i++)
-				{
-					VLine(Work.x + i * Work.w / 20.f, i % 5 ? .06f : .13f);
-					HLine(Work.y + i * Work.h / 20.f, i % 5 ? .06f : .13f);
-				}
-			CUIRect Hit[2]{};
-			EroPerf::Draw(G, Work, true, 1, &Draft[14], &Hit[0]);
-			EroTeam::Draw(G, Work, true, &Draft[18], &Hit[1]);
-			static vec2 Grab;
-			for(int k = 0; Part == 2 && k < 2; k++)
-			{
-				int Id = k ? Target : 1 - Target;
-				if(Hit[Id].w > 0 && U->MouseHovered(&Hit[Id]))
-				{
-					U->SetHotItem(&Keys[12 + Id]);
-					if(U->MouseButtonClicked(0))
-					{
-						Target = Id;
-						Grab = {U->MouseX() - Hit[Id].x, U->MouseY() - Hit[Id].y};
-						U->SetActiveItem(&Keys[12 + Id]);
-						break;
-					}
-				}
-			}
-			auto Box = Hit[Target];
-			int *P = &Draft[14 + Target * 4];
-			if(Box.w > 0)
-			{
-				if(Part == 2 && U->CheckActiveItem(&Keys[12 + Target]))
-				{
-					if(!U->MouseButton(0))
-						U->SetActiveItem(nullptr);
-					else
-					{
-						auto Locate = [](float X, float Width) {
-							float A = 100.f * X / std::max(1.f, Width);
-							int N = Grid ? 5 : 1;
-							return A < 2 ? 0 : A > 98 ? 100 :
-										    N * round_to_int(A / N);
-						};
-						P[0] = Locate(U->MouseX() - Grab.x - Work.x, Work.w - Box.w);
-						P[1] = Locate(U->MouseY() - Grab.y - Work.y, Work.h - Box.h);
-						VLine(Box.x, .65f);
-						HLine(Box.y, .65f);
-					}
-				}
-				for(int i = 0; i < 2; i++)
-				{
-					CUIRect{Box.x, Box.y + i * (Box.h - 1), Box.w, 1}.Draw(Accent, 0, 0);
-					CUIRect{Box.x + i * (Box.w - 1), Box.y, 1, Box.h}.Draw(Accent, 0, 0);
-				}
-			}
-			else
-				Label(Work, Localize("Enable at least one Performance+ metric"), 11, Ink, TEXTALIGN_MC);
-			if(Part == 3)
-			{
-			Row = Line(Body, 49);
-			Slider(20 + Target * 2, Cell(Row, 0, 2), P[2], 70, 160, Localize("Scale"), "Resize the selected panel within the screen.");
-			Slider(21 + Target * 2, Cell(Row, 1, 2), P[3], 15, 100, Localize("Panel opacity"), "Adjust panel fill without fading labels.");
-			}
-			Row = Line(Body, 27);
-			if(Button(8, Cell(Row, 0, 3), Localize("Reset")))
-			{
-				const auto Defaults = Snapshot(true);
-				for(int i = 14 + (Part == 3 ? 2 : 0); i < 22; i += 4)
-				{
-					Draft[i] = Defaults[i];
-					Draft[i + 1] = Defaults[i + 1];
-				}
-			}
-			if(Button(9, Cell(Row, 1, 3), Localize("Cancel"), false, SOUND_PICKUP_HEALTH))
-				Draft = Snapshot();
-			if(Button(10, Cell(Row, 2, 3), Localize("Save"), true, SOUND_CHAT_SERVER))
-			{
-				Apply(Draft, LAYOUT);
-				Status = "Layout saved";
-			}
-			char Position[128];
-			str_format(Position, sizeof(Position), "%s   ·   X %d%%    Y %d%%   ·   %s", Target ? "Team" : "Performance", P[0], P[1],
-				(Target ? g_Config.m_EroTeamHud : g_Config.m_EroPerfEnabled) ? Localize("HUD enabled") : Localize("Preview only"));
-			Label(Line(Body, 20), Position, 11, Muted);
 			}
 		}
 		else if(M == 4)
@@ -1647,7 +1469,7 @@ namespace EroExperience
 					Found = true;
 				if(i == 4 && Match("Backup diagnostics reset backgrounds"))
 					Found = true;
-				if(i == 3 && Match("Grid"))
+				if(i == 3 && Match("Configure HUD"))
 					Found = true;
 				if(!Found)
 					continue;
@@ -1819,8 +1641,6 @@ namespace EroExperience
 			Bounds.Draw(T.m_Back.WithAlpha(.55f * (1.f - float((Now - Start) / PanelTime))), 0, 0);
 		Scroll.End();
 		EroMemory::Set(48 + M, Help);
-		EroMemory::Set(46, Grid, true);
-		EroMemory::Values[EroMemory::HUD_TARGET] = Target;
 		static const char *LastTip = nullptr;
 		static double TipStart = 0;
 		if(Tip != LastTip)

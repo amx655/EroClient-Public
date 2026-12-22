@@ -6236,3 +6236,36 @@ Blue
 
 Recent searches
 == Недавние запросы
+
+Configure HUD
+== Настроить HUD
+
+Join a game to configure the HUD.
+== Для настройки HUD войдите в игру.
+
+Select a widget or panel in a live game.
+== Выберите виджет или панель во время игры.
+
+Drag to snap to edges or the centre.
+== Перетащите элемент к краю или центру для привязки.
+
+Hidden items use previews. Reset affects the selection.
+== Скрытые элементы показаны в предпросмотре. Сброс действует на выбранный элемент.
+
+Save to apply or press Esc to cancel.
+== Сохраните изменения или нажмите Esc для отмены.
+
+Move panel
+== Переместить панель
+
+Snap
+== Привязка
+
+Visible
+== Видимость
+
+Style
+== Стиль
+
+Color
+== Цвет

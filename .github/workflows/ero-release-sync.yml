@@ -1,0 +1,58 @@
+name: EroClient signed update channel
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published tag (empty = newest)'
+        type: string
+        required: false
+      verify_only:
+        description: 'Verify without changing updates/latest.json'
+        type: boolean
+        default: true
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ero-release-sync.yml'
+      - '.github/ero-release/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ero-signed-update-channel
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'amx655/EroClient-Public' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - name: Load trusted default-branch implementation
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse --branch main --single-branch https://github.com/amx655/EroClient-Public.git trusted
+          git -C trusted sparse-checkout set .github/ero-release
+      - name: Check verifier
+        working-directory: trusted/.github/ero-release
+        run: python3 -m unittest -v test_sync
+      - name: Verify published release and advance channel
+        working-directory: trusted/.github/ero-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+          VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only || false }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$REQUEST_TAG" ]]; then args+=(--tag "$REQUEST_TAG"); fi
+          if [[ "$VERIFY_ONLY" == "true" ]]; then args+=(--verify-only); fi
+          python3 sync.py "${args[@]}"

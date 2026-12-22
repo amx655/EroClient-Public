@@ -168,7 +168,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				char aPath[384];
 				const char *apGroups[] = {"Appearance", "Gameplay", "Chat", "Performance", "Team", "Session", "Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
 				const char *pGroupName = Item.Folder ? Localize(apGroups[Item.Folder / 10]) : "";
-				const char *pSub = Item.Widget >= 0 ? Localize("HUD widgets") : Item.Folder == 95 ? Localize("Ero Notifications") : Item.Folder == 91 ? Localize("HUD elements") : "";
+				const char *pSub = Item.Widget >= 0 ? Localize("Configure HUD") : Item.Folder == 93 ? Localize("Ero Notifications") : Item.Folder == 91 ? Localize("HUD elements") : "";
 				str_format(aPath, sizeof(aPath), "%s / %s%s%s%s%s", apTabs[Item.Page], pGroupName, Item.Folder ? " / " : "", pSub, *pSub ? " / " : "", Localize(Item.Title));
 				if(!DoButton_MenuTab(&s_Results[Slot], aPath, false, &Row, IGraphics::CORNER_ALL))
 					continue;
@@ -499,10 +499,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{"Players", "Map", "Effects", "TAB"},
 			{"Profiles", "Import settings", "Backups"},
 			{"Volume", "Audio Studio", "Background music", "Interface sounds"},
-			{"HUD elements", "Position", "Appearance", "HUD widgets", "Ero Notifications"},
+			{"HUD elements", "Configure HUD", "Ero Notifications"},
 			{"Recovery", "Error diagnostics"},
 			{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};
 		const int BaseKey = MainSection * 10;
+		if(MainSection == 9 && SavedFolder == 95)
+			SavedFolder = 93;
+		if(MainSection == 9 && (SavedFolder == 92 || SavedFolder == 94))
+			SavedFolder = 0;
 		const int FolderIndex = SavedFolder - BaseKey - 1;
 		if(FolderIndex < 0 || FolderIndex >= 8 || !apFolders[MainSection][FolderIndex])
 			SavedFolder = 0;
@@ -549,6 +553,18 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Ui()->DoLabel(&Consent, Localize("Ero Presence unavailable"), 12, TEXTALIGN_ML);
 			GameClient()->m_Tooltips.DoToolTip(&s_Presence, &Consent, Localize("Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds."));
 		}
+		auto ConfigureHud = [&](CButtonContainer *pId, CUIRect Row, int Index) {
+			const bool Online = Client()->State() == IClient::STATE_ONLINE;
+			if(Tab(pId, Row, Localize("Configure HUD"), s_HighlightFolder == 92 && EroMotion::Now() < s_HighlightUntil) && Online)
+			{
+				GameClient()->OnRelease();
+				GameClient()->m_Controls.ResetInput(g_Config.m_ClDummy);
+				GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
+				EroWidgets::Begin(Index);
+			}
+			if(!Online)
+				GameClient()->m_Tooltips.DoToolTip(pId, &Row, Localize("Join a game to configure the HUD."));
+		};
 		// Keep all headers in view. Only the active body owns a scrolling region.
 		int CategoryCount = 0;
 		while(CategoryCount < 8 && apFolders[MainSection][CategoryCount])
@@ -559,6 +575,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 		for(int i = 0; i < CategoryCount; ++i)
 		{
 			const int Key = BaseKey + i + 1;
+			if(Key == 92)
+			{
+				CUIRect Row;
+				Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
+				ConfigureHud(&s_aFolders[Key], Row, EroWidgets::Selected);
+				continue;
+			}
 			const bool Active = Key == Folder;
 			CUIRect Row, Icon, Label, Arrow;
 			Remaining.HSplitTop(CategoryHeight, &Row, &Remaining);
@@ -817,7 +840,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						EroSession::NextSave = EroSession::Now() + 15000;
 						EroSession::Save(Storage());
 						break;
-					case 91: g_Config.m_EroPerfEnabled = g_Config.m_EroTeamHud = 0; break;
+					case 91: g_Config.m_EroMenuLogo = g_Config.m_EroTabClock = 1; break;
 					case 32: EroLab::Box.m_Enabled = EroLab::Box.m_Alerts = false; break;
 					case 64:
 						std::fill(EroMemory::Values.begin() + EroMemory::TAB_CLASSIC, EroMemory::Values.begin() + EroMemory::TAB_OPEN, 0);
@@ -1032,15 +1055,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			if(TeamPanel)
 			{
 				auto Options = Group(Left, Localize("Team panel"));
-				Switch(Options, 0, "Team HUD", g_Config.m_EroTeamHud, 1);
-				Options.HSplitTop(6, nullptr, &Options);
-				Slider(Options, 0, Localize("Scale"), g_Config.m_EroTeamScale, 70, 160, "%");
-				Slider(Options, 1, Localize("Opacity"), g_Config.m_EroTeamOpacity, 15, 100, "%");
-				CUIRect A, B;
-				Options.VSplitMid(&A, &B, 10);
-				Slider(A, 2, "X", g_Config.m_EroTeamX, 0, 100, "%");
-				Slider(B, 3, "Y", g_Config.m_EroTeamY, 0, 100, "%");
-				Options.HSplitTop(36, nullptr, &Options);
+				static CButtonContainer EditHud;
+				ConfigureHud(&EditHud, Line(Options, 25), 7);
 				Slider(Options, 4, Localize("Visible players"), g_Config.m_EroTeamRows, 2, 12, "");
 				auto Sample = Group(Line(Right, 190), Localize("HUD preview"));
 				Sample.Draw4(Back, Card, Card, Back, IGraphics::CORNER_ALL, 5);
@@ -1124,13 +1140,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Ui()->DoLabel(&Sample, Localize("Select a metric"), 11, TEXTALIGN_MC);
 				}
 				auto Controls = Right;
-				CUIRect A, B;
-				Controls.VSplitMid(&A, &B, 14);
-				Slider(A, 0, Localize("Scale"), g_Config.m_EroPerfScale, 70, 160, "%");
-				Slider(B, 1, Localize("HUD opacity"), g_Config.m_EroPerfOpacity, 15, 100, "%");
-				Slider(A, 2, "X", g_Config.m_EroPerfX, 0, 100, "%");
-				Slider(B, 3, "Y", g_Config.m_EroPerfY, 0, 100, "%");
-				Controls.HSplitTop(73, nullptr, &Controls);
+				static CButtonContainer EditHud;
+				ConfigureHud(&EditHud, Line(Controls, 25), 6);
 				if(EroBrowserStyle::Disclosure(Ui(), &AdvancedId, Line(Controls, 21), Localize("Advanced settings"), Advanced))
 					Advanced = !Advanced;
 				if(Advanced)

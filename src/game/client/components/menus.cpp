@@ -1,3 +1,5 @@
+#include "ero_performance.h"
+#include "ero_team.h"
 #include "ero_widgets.h"
 #include "ero_session.h"
 #include "ero_lab.h"
@@ -2596,6 +2598,8 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	if(!Active && EroWidgets::Editing)
+		EroWidgets::Finish(false);
 	if(Active != m_MenuActive)
 	{
 		m_MenuOpened = EroMotion::Now();
@@ -2669,6 +2673,8 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	if(NewState != IClient::STATE_ONLINE && EroWidgets::Editing)
+		EroWidgets::Finish(false);
 	if(NewState == IClient::STATE_OFFLINE)
 	{
 		EroWidgets::Mention = -10;
@@ -2740,6 +2746,150 @@ void CMenus::OnWindowResize()
 	TextRender()->DeleteTextContainer(m_MotdTextContainerIndex);
 }
 
+// The menu retains its input context, but the game remains the background.
+static void RenderHudEditor(CGameClient *pGame)
+{
+	using namespace EroWidgets;
+	auto *pUi = pGame->Ui();
+	pUi->MapScreen();
+	const CUIRect Screen = *pUi->Screen();
+	const auto Theme = EroThemes::Current();
+	const auto Accent = Theme.m_Accent;
+	const auto Old = pGame->TextRender()->GetTextColor();
+	static CButtonContainer s_aButtons[20];
+	static vec2 s_Grab;
+	static bool s_Right = false;
+	CUIRect Panel{s_Right ? Screen.w - 306 : 14.f, (Screen.h - 310) / 2, 292, 310};
+	CUIRect Work;
+	Screen.Margin(Screen.h / 100, &Work);
+	CUIRect aBox[8]{};
+	if(!pUi->MouseButton(0))
+		Drag = -1;
+
+	// The same renderers supply the bounds for hit testing and drag offsets.
+	for(int i = 0; i < 8; ++i)
+	{
+		const auto &D = Draft[i];
+		if(!D.Enabled && i != Selected)
+			continue;
+		const int Layout[] = {D.X, D.Y, D.Scale, D.Opacity};
+		if(i == 6)
+			EroPerf::Draw(pGame, Work, true, 1, Layout, &aBox[i]);
+		else if(i == 7)
+			EroTeam::Draw(pGame, Work, true, Layout, &aBox[i]);
+		else
+			aBox[i] = Draw(pGame->TextRender(), Screen, i, Values[i][0] ? Values[i] : Items[i].Example, true);
+	}
+	const bool HasData = Selected >= 6 || Values[Selected][0];
+	for(auto &aValue : Values)
+		aValue[0] = 0;
+
+	if(!pUi->MouseHovered(&Panel) && pUi->MouseButtonClicked(0))
+	{
+		for(int i = 7; i >= 0; --i)
+		{
+			const int Index = (Selected + i + 1) % 8;
+			const auto &Box = aBox[Index];
+			if(Box.w > 0 && pUi->MouseHovered(&Box))
+			{
+				Selected = Drag = Index;
+				s_Grab = pUi->MousePos() - vec2(Box.x, Box.y);
+				break;
+			}
+		}
+	}
+	const auto &Box = aBox[Selected];
+	auto &D = Draft[Selected];
+	if(Drag >= 0)
+	{
+		const auto &Area = Selected < 6 ? Screen : Work;
+		D.X = Position(pUi->MouseX() - s_Grab.x - Area.x, Area.w - Box.w);
+		D.Y = Position(pUi->MouseY() - s_Grab.y - Area.y, Area.h - Box.h);
+		if(Snap)
+		{
+			const auto Guide = Accent.WithAlpha(.5f);
+			if(D.X % 50 == 0)
+				CUIRect{Area.x + (Area.w - 1) * D.X / 100, Area.y, 1, Area.h}.Draw(Guide, 0, 0);
+			if(D.Y % 50 == 0)
+				CUIRect{Area.x, Area.y + (Area.h - 1) * D.Y / 100, Area.w, 1}.Draw(Guide, 0, 0);
+		}
+	}
+	if(Box.w > 0)
+		Box.DrawOutline(Accent);
+	if(Drag < 0)
+	{
+		Panel.Draw(Theme.m_Back.WithAlpha(.97f), IGraphics::CORNER_ALL, 9);
+		CUIRect Body;
+		Panel.Margin(12, &Body);
+		auto Line = [&](float Height) {
+			CUIRect Row;
+			Body.HSplitTop(Height, &Row, &Body);
+			Body.HSplitTop(5, nullptr, &Body);
+			return Row;
+		};
+		auto Label = [&](CUIRect R, const char *pName) {
+			pGame->TextRender()->TextColor(Theme.m_Text);
+			pUi->DoLabel(&R, pName, 11, TEXTALIGN_MC);
+		};
+		auto Button = [&](int Id, CUIRect R, const char *pName, bool Active = false) {
+			const bool Hover = pUi->MouseHovered(&R);
+			const float Mix = EroBrowserStyle::Motion(&s_aButtons[Id], Hover || Active ? 1.f : 0.f, true, .12f);
+			R.Draw(EroThemes::Blend(Theme.m_Panel, Accent, .28f * Mix), IGraphics::CORNER_ALL, 5);
+			if(Active)
+				R.DrawOutline(Accent);
+			Label(R, pName);
+			return pUi->DoButtonLogic(&s_aButtons[Id], 0, &R, BUTTONFLAG_LEFT);
+		};
+		CUIRect A, B, C;
+		Line(23).VSplitRight(124, &A, &B);
+		Label(A, !D.Enabled || (Selected < 6 && !HasData) ? Localize("Preview") : "Ero HUD Studio");
+		if(Button(8, B, Localize("Move panel")))
+			s_Right = !s_Right;
+		int NextSelection = Selected;
+		for(int i = 0; i < 8; i += 2)
+		{
+			Line(21).VSplitMid(&A, &B, 5);
+			for(int j = i; j < i + 2; ++j)
+				if(Button(j, j == i ? A : B, Localize(Items[j].Name), Selected == j))
+					NextSelection = j;
+		}
+		Line(21).VSplitMid(&A, &B, 5);
+		if(Button(9, A, Localize("Visible"), D.Enabled))
+			D.Enabled ^= 1;
+		if(Button(10, B, Localize("Snap"), Snap))
+			Snap = !Snap;
+		auto Slider = [&](int Id, const char *pName, int &Value, int Min, int Max) {
+			Line(19).VSplitLeft(126, &A, &B);
+			char aText[96];
+			str_format(aText, sizeof(aText), "%s  %d%%", pName, Value);
+			Label(A, aText);
+			Value = Min + round_to_int((Max - Min) * pUi->DoScrollbarH(&s_aButtons[Id], &B, float(Value - Min) / (Max - Min), &Accent));
+		};
+		Slider(11, Localize("Scale"), D.Scale, Selected < 6 ? 50 : 70, Selected < 6 ? 200 : 160);
+		Slider(12, Localize("Opacity"), D.Opacity, Selected < 6 ? 10 : 15, 100);
+		const char *apColors[] = {"Theme", "Accent", "White", "Mint", "Gold", "Blue"};
+		const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
+		Line(23).VSplitMid(&A, &B, 5);
+		if(Button(13, A, Localize(apColors[D.Color])))
+			D.Color = (D.Color + 1) % 6;
+		if(Button(14, B, Localize(apStyles[D.Style])))
+			D.Style = (D.Style + 1) % 3;
+		Line(25).VSplitLeft(86, &A, &B);
+		B.VSplitLeft(5, nullptr, &B);
+		B.VSplitMid(&B, &C, 5);
+		if(Button(15, A, Localize("Reset")))
+			D = {0, Items[Selected].DefaultX, Items[Selected].DefaultY, 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
+		if(Button(16, B, Localize("Cancel")))
+			Finish(false);
+		if(Button(17, C, Localize("Save"), true))
+			Finish(true);
+		Selected = NextSelection;
+	}
+	if(pUi->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		Finish(false);
+	pGame->TextRender()->TextColor(Old);
+}
+
 void CMenus::OnRender()
 {
 	if(EroWait::Approved && EroWait::s_Next && Client()->State() == IClient::STATE_OFFLINE)
@@ -2783,6 +2933,17 @@ void CMenus::OnRender()
 	UpdateColors();
 
 	Ui()->Update();
+
+	if(EroWidgets::Editing && m_Popup != POPUP_NONE)
+		EroWidgets::Finish(false);
+	if(EroWidgets::Editing)
+	{
+		RenderHudEditor(GameClient());
+		RenderTools()->RenderCursor(Ui()->MousePos(), 24.f);
+		Ui()->FinishCheck();
+		Ui()->ClearHotkeys();
+		return;
+	}
 
 	if(IsActive())
 		Ui()->DoBackButton();

@@ -1,17 +1,19 @@
-# EroClient 11.6.0-alpha.12 — HUD & Quality of Life
+## 🇷🇺 Живой редактор HUD
 
-## 🇷🇺 HUD и удобство игры
+В игре откройте **HUD Studio → Настроить HUD**. Перетаскивайте элементы на экране или выберите один из восьми элементов на панели. Привязка к краям и центру отключается. Если панель мешает, перенесите её на другую сторону.
 
-- **HUD Studio → Виджеты HUD.** Настройте FPS, предсказание, пинг, координаты, таймер и прогноз финиша. Выберите элемент, перетащите его в предпросмотре, измените размер, цвет, прозрачность и стиль. Для таймера без фона выберите минимальный стиль. Прогноз доступен в течение шести секунд после контрольной точки при наличии личного рекорда и данных сервера.
-- **HUD Studio → Элементы HUD.** Логотип главного меню, музыка и местное время на табло переключаются отдельно.
-- **Ero Search.** Откройте поиск над вкладками настроек. Поиск по русским и английским названиям и ключевым словам показывает путь и запоминает четыре последних запроса в текущем сеансе.
-- **HUD Studio → Уведомления Ero.** Включите баннер упоминаний, знак над своим Tee или уведомления Windows при свёрнутой игре. Тайм-аут определяется по сигналу локального транспорта. Для оповещений Windows включите также системные уведомления.
+- Настройте видимость, размер, прозрачность, цвет и стиль. Для Team и Performance прозрачность меняет фон панели.
+- **Сброс** возвращает исходные значения выбранного элемента. **Сохранить** применяет все правки. **Esc** и **Отмена** отбрасывают их.
+- До сохранения можно увидеть примеры вместо отсутствующих данных. Для отображения в игре нужны включённый HUD и соответствующие данные. Редактор перехватывает игровой ввод, матч продолжается.
 
-## 🇬🇧 HUD & Quality of Life
+Windows x64, OpenGL / Vulkan. Сохранены параметры Alpha.12, темы, Ero Motion и Seamless Update 2.0. Проверки логики редактора и поиска выполнялись отдельно. Проверка на Windows и замеры FPS ещё нужны.
 
-- **HUD Studio** adds six draggable widgets, selectable colors, styles, size, opacity and reset. The optional finish estimate uses a personal best and a checkpoint delta for up to six seconds. Menu logo, music and scoreboard clock have separate switches.
-- **Ero Search** finds indexed settings and sections in English and Russian, highlights destinations and remembers four recent searches for the session.
-- **Ero Notifications** adds an optional mention banner, local Tee marker and minimized Windows alerts. Timeout alerts require a confirmed local connection timeout.
+## 🇬🇧 Ero HUD Live Editor
 
-### Windows x64 · Pre-release
-OpenGL / Vulkan · Seamless Update 2.0 · Video recording disabled. Windows UI, notification delivery and frame times await native testing. Back up settings before testing. Перед тестированием сохраните копию настроек.
+While connected, open **HUD Studio → Configure HUD**. Drag an element on the game screen or pick one of eight items in the panel. Toggle snapping to edges and centre, or move the panel to the opposite side.
+
+- Adjust visibility, size, opacity, colour and style. Team and Performance opacity controls the panel background.
+- **Reset** restores defaults for the selection. **Save** applies all edits. **Esc** and **Cancel** discard them.
+- The editor can show samples for missing data. Actual display requires an enabled HUD and relevant data. Gameplay input is captured while the match continues.
+
+Windows x64, OpenGL / Vulkan. Keeps Alpha.12 settings, themes, Ero Motion and Seamless Update 2.0. Editor logic and search were checked separately. Native Windows testing and FPS measurements are still pending.
