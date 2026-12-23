@@ -1,15 +1,15 @@
 {
-  "tag_name": "v11.6.0-alpha.18",
+  "tag_name": "v11.6.0-alpha.19",
   "draft": false,
   "prerelease": true,
   "assets": [
     {
-      "name": "EroClient-11.6.0-alpha.18-windows-x64.zip",
-      "size": 67950030,
-      "digest": "sha256:025f255298241190ff7b0da9911466f8e7c8cddadaf037b41eff7ceca2b8ec01"
+      "name": "EroClient-11.6.0-alpha.19-windows-x64.zip",
+      "size": 67956846,
+      "digest": "sha256:fa7a7b8430459b2b23d1416c3cbe25797c625c22902ec738db5185391bb7c5c5"
     },
     {
-      "name": "EroClient-11.6.0-alpha.18-windows-x64.zip.sig",
+      "name": "EroClient-11.6.0-alpha.19-windows-x64.zip.sig",
       "size": 384
     }
   ]
