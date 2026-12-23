@@ -9,7 +9,7 @@ components = root / "src/game/client/components"
 source = (components / "ero_widgets.h").read_text()
 state = source[source.index(" inline int Selected"):source.index(" inline ColorRGBA Tint")]
 fields = sorted(set(re.findall(r"g_Config\.(m_\w+)", state)))
-assert len(fields) == 56
+assert len(fields) == 112
 program = """
 #include <algorithm>
 #include <cassert>
@@ -18,7 +18,7 @@ int round_to_int(float v) {return std::round(v);}
 struct Config {int """ + ", ".join(fields) + """;} g_Config{};
 """ + state + """
 int main() {
- for (int i=0;i<8;i++) {
+ for (int i=0;i<Count;i++) {
   Items[i].X = i+1;
   Items[i].Scale = 100;
  }
@@ -27,7 +27,7 @@ int main() {
  for(auto &d:Draft) {d.X=44; d.Scale=135; d.Enabled=1;}
  Finish(false);
  assert(!Editing);
- for(int i=0;i<8;i++) {
+ for(int i=0;i<Count;i++) {
   assert(Items[i].X==i+1 && Items[i].Scale==100 && !Enabled(i));
  }
  Begin(0);
@@ -49,4 +49,4 @@ with tempfile.TemporaryDirectory() as tmp:
     exe = Path(tmp) / "hud"
     subprocess.run(["c++", "-std=c++17", "-x", "c++", "-", "-o", exe], input=program, text=True, check=True)
     subprocess.run([exe], check=True)
-print("Eight elements: isolation, cancel, save, snap, free drag and bounds OK")
+print("Sixteen elements: isolation, cancel, save, snap, free drag and bounds OK")

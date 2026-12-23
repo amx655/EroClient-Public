@@ -1484,6 +1484,8 @@ void CChat::OnRender()
 
 	const float Height = 300.0f;
 	const bool Ero = g_Config.m_EroChat;
+	if(Ero && EroWidgets::Editing)
+		return;
 	// The world stretch changes the camera projection. Chat uses the native UI viewport.
 	const CUIRect Screen = Ero ? *Ui()->Screen() : CUIRect{};
 	const float Width = Ero ? Screen.w / 2 : Height * Graphics()->ScreenAspect();
@@ -1524,6 +1526,8 @@ void CChat::OnRender()
 	{
 		x = Box.x + 4;
 		y = Box.y + Box.h - ScaledFontSize * 2.25f - 3;
+		if(g_Config.m_EroWidgetChatStyle == 2)
+			CUIRect{Box.x, Box.y, 1, Box.h}.Draw(EroThemes::Current().m_Accent.WithAlpha(g_Config.m_EroWidgetChatOpacity / 100.f), 0, 0);
 		if(IsActive() || m_Show)
 			Box.Draw(Sakura::BACK.WithAlpha(.78f), IGraphics::CORNER_ALL, 5);
 	}
@@ -1681,13 +1685,17 @@ void CChat::OnRender()
 
 		float Blend = Now > Line.m_Time + 14 * time_freq() && !m_PrevShowChat ? 1.0f - (Now - Line.m_Time - 14 * time_freq()) / (2.0f * time_freq()) : 1.0f;
 
+		if(Ero)
+			Blend *= g_Config.m_EroWidgetChatOpacity / 100.f;
 		// Draw backgrounds for messages in one batch
-		if(!g_Config.m_ClChatOld)
+		if(!g_Config.m_ClChatOld && (!Ero || g_Config.m_EroWidgetChatStyle))
 		{
 			Graphics()->TextureClear();
 			if(Line.m_QuadContainerIndex != -1)
 			{
-				Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true)).WithMultipliedAlpha(Blend));
+				const auto Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true));
+				const auto Fill = Ero ? EroWidgets::Tint(g_Config.m_EroWidgetChatColor, Background).WithAlpha(Background.a) : Background;
+				Graphics()->SetColor(Fill.WithMultipliedAlpha(Blend));
 				Graphics()->RenderQuadContainerEx(Line.m_QuadContainerIndex, 0, -1, XOffset, ((y + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset));
 			}
 		}

@@ -6560,3 +6560,78 @@ Ero Friends
 
 Ero Motion 2.0
 == Анимации Ero Motion 2.0
+
+Audio
+== Звук
+
+HUD Studio
+== Редактор HUD
+
+Stability
+== Стабильность
+
+Sakura: Ready?
+== Сакура: Готовы?
+
+You: Let's go!
+== Вы: Вперёд!
+
+KoG: Checkpoint reached.
+== KoG: Контрольная точка пройдена.
+
+Ero: Have a good run!
+== Ero: Удачного забега!
+
+Search by nickname
+== Поиск по нику
+
+Free-view
+== Свободная камера
+
+Classic selector
+== Обычный список
+
+Map progress
+== Прохождение карты
+
+Aim angle
+== Угол прицеливания
+
+Dummy position
+== Позиция дамми
+
+Local time
+== Местное время
+
+Ero Chat
+== Чат Ero
+
+Ero Spectator+
+== Наблюдение Ero+
+
+Mark duration
+== Длительность
+
+Mark size
+== Размер знака
+
+Bright red
+== Ярко-красный
+
+ s
+==  с
+
+Show progress
+== Показывать прогресс
+
+Estimates use checkpoints or a completed route. A dash means unknown.
+== Оценка по точкам или пройденному маршруту. Прочерк — нет данных.
+
+Exact unique names switch the camera. Enter selects the first result.
+== Точное уникальное имя переключает камеру. Enter выбирает первый результат.
+
+Dummy speed
+== Скорость дамми
+
+Dummy angle
+== Угол дамми

@@ -8,6 +8,7 @@
 
 #include <game/client/component.h>
 #include <game/client/ui.h>
+#include <game/client/lineinput.h>
 
 class CSpectator : public CComponent
 {
@@ -17,6 +18,11 @@ class CSpectator : public CComponent
 		NO_SELECTION = -3,
 	};
 
+	CLineInputBuffered<64> m_Query;
+	bool m_Classic = false, m_Enter = false, m_Click = false;
+	int m_First = 0;
+	double m_Opened = 0;
+	void RenderSearch();
 	bool m_Active;
 	bool m_WasActive;
 

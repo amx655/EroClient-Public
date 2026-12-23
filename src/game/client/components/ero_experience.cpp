@@ -566,7 +566,7 @@ namespace EroExperience
 			EroBrowserStyle::SettingsSwitch(Track, EroBrowserStyle::Motion(&Keys[Id], Value ? 1.f : 0.f, true));
 			return Click;
 		};
-		auto Slider = [&](int Id, CUIRect L, int &Value, int Min, int Max, const char *Title, const char *Info) {
+		auto Slider = [&](int Id, CUIRect L, int &Value, int Min, int Max, const char *Title, const char *Info, const char *pUnit = "%") {
 			L = Card(L);
 			auto Head = Line(L, 15, 0);
 			CUIRect Number;
@@ -600,7 +600,7 @@ namespace EroExperience
 				Glow[Id] = 1;
 			}
 			char Buf[32];
-			str_format(Buf, sizeof(Buf), "%d%%", Value);
+			str_format(Buf, sizeof(Buf), "%d%s", Value, pUnit);
 			Label(Number, Buf, 11, EroThemes::Blend(Accent, Ink, Ease(Glow[Id], 0, .14f)), TEXTALIGN_MR);
 			EroBrowserStyle::SettingsRail(Rail, K, U->MouseHovered(&Hit));
 			if(Info && L.h >= 12)
@@ -720,7 +720,7 @@ namespace EroExperience
 				"Both HUD scales start at 100%. Keep panels clear of the center.",
 				"Checks run on request. Back up before resetting.",
 				"Search starts empty. Try a setting name in either language."};
-			Label(Line(A, 24), M == 3 ? Localize("Welcome to Ero HUD Studio!") : Titles[M], 15, Accent);
+			Label(Line(A, 24), M == 3 ? Localize("Welcome to Ero HUD Studio!") : Localize(Titles[M]), 15, Accent);
 			for(int i = 0; i < 4; i++)
 			{
 				char B[384];
@@ -1314,10 +1314,15 @@ namespace EroExperience
 			CUIRect Left, Right;
 			if(Part == 3)
 			{
-				Pair(108, 136, Left, Right);
+				Pair(248, 136, Left, Right);
 				CardHeader(Left, "Mentions");
 				Switch(70, Line(Left, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
 				Switch(71, Line(Left, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
+				const char *apColors[] = {"Bright red", "Accent", "White", "Mint", "Gold", "Blue"};
+				if(Button(75, Line(Left, 23), Localize(apColors[g_Config.m_EroMentionColor]), true))
+					g_Config.m_EroMentionColor = (g_Config.m_EroMentionColor + 1) % 6;
+				Slider(76, Line(Left, 49), g_Config.m_EroMentionSize, 14, 48, Localize("Mark size"), nullptr, "");
+				Slider(77, Line(Left, 49), g_Config.m_EroMentionSeconds, 1, 10, Localize("Mark duration"), nullptr, Localize(" s"));
 				CardHeader(Right, "Notifications");
 				Switch(72, Line(Right, 26), g_Config.m_ClShowNotifications, Localize("System notifications"), nullptr);
 				Switch(73, Line(Right, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
@@ -1361,7 +1366,7 @@ namespace EroExperience
 				auto &Item = EroWidgets::Items[Index];
 				if(CardHeader(Right, "Widget appearance", 112))
 				{
-					Item.Scale = 100;
+					Item.Scale = Index == 13 ? 12 : 100;
 					Item.Opacity = Index == 6 ? 90 : Index == 7 ? 87 : 100;
 				}
 				auto Picker = Line(Right, 22, 2);
@@ -1369,12 +1374,20 @@ namespace EroExperience
 				Picker.VSplitLeft(26, &Prev, &Picker);
 				Picker.VSplitRight(26, &Picker, &Next);
 				if(Button(93, Prev, "<"))
-					EroWidgets::Selected = (Index + 7) % 8;
+					EroWidgets::Selected = (Index + EroWidgets::Count - 1) % EroWidgets::Count;
 				if(Button(94, Next, ">"))
-					EroWidgets::Selected = (Index + 1) % 8;
+					EroWidgets::Selected = (Index + 1) % EroWidgets::Count;
 				Label(Picker, Localize(Item.Name), 11, Accent, TEXTALIGN_MC);
-				Slider(95, Line(Right, 49, 1), Item.Scale, Index < 6 ? 50 : 70, Index < 6 ? 200 : 160, Localize("Scale"), nullptr);
-				Slider(96, Line(Right, 49, 1), Item.Opacity, Index < 6 ? 10 : 15, 100, Localize("Opacity"), nullptr);
+				if(Index == 13)
+					Slider(95, Line(Right, 49, 1), Item.Scale, 8, 24, Localize("Font size"), nullptr, "");
+				else
+					Slider(95, Line(Right, 49, 1), Item.Scale, !EroWidgets::PanelWidget(Index) ? 50 : 70, !EroWidgets::PanelWidget(Index) ? 200 : 160, Localize("Scale"), nullptr);
+				Slider(96, Line(Right, 49, 1), Item.Opacity, !EroWidgets::PanelWidget(Index) ? 10 : 15, 100, Localize("Opacity"), nullptr);
+				Pair(80, 80, Left, Right);
+				CardHeader(Left, "Map progress");
+				Switch(106, Line(Left, 28), g_Config.m_EroWidgetProgressEnabled, Localize("Show progress"), "Estimates use checkpoints or a completed route. A dash means unknown.");
+				CardHeader(Right, "Ero Spectator+");
+				Switch(107, Line(Right, 28), g_Config.m_EroSpectatorPlus, Localize("Search by nickname"), "Exact unique names switch the camera. Enter selects the first result.");
 			}
 		}
 		else if(M == 4)
@@ -1447,7 +1460,7 @@ namespace EroExperience
 					auto Row = Line(Modules, 22, 3);
 					CUIRect Icon;
 					Row.VSplitRight(25, &Row, &Icon);
-					Label(Row, Titles[i == 0 ? 0 : i + 1], 12, Ink);
+					Label(Row, Localize(Titles[i == 0 ? 0 : i + 1]), 12, Ink);
 					if(U->MouseHovered(&Icon))
 						G->m_Tooltips.DoToolTip(&Keys[7+i], &Icon, Localize("Reset"));
 					if(EroBrowserStyle::SettingsReset(U, Text, &Keys[7+i], Icon))
@@ -1577,7 +1590,7 @@ namespace EroExperience
 					Page = -1;
 				}
 				Row.Margin(7, &Row);
-				Label(Line(Row, 16), Titles[i], 12, Accent);
+				Label(Line(Row, 16), Localize(Titles[i]), 12, Accent);
 				Label(Row, Detail, 10.5f, Ink);
 			}
 			}

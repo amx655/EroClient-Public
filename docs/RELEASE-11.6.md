@@ -1,11 +1,17 @@
-## 🇷🇺 Настройки EroClient
+## 🇷🇺 Наблюдение и HUD Studio 2.0
 
-В **Настройках → EroClient** сохранены восемь разделов и поиск **Ctrl+K**. В правой колонке активная вкладка отмечена полоской. Переключатели и ползунки стали крупнее. На узких экранах палитра переходит под галерею. Для встроенных тем добавлены русские названия.
+- **Ero Spectator+**. Откройте список наблюдения и введите ник. Точное уникальное совпадение переключает камеру. Колесо прокручивает список, Enter выбирает первый видимый результат, Esc закрывает окно. Доступны свободная камера и обычный список.
+- **Прохождение карты**. Включите виджет в HUD. Знак ~ обозначает оценку по контрольным точкам или собственному завершённому маршруту текущей сессии. Прочерк означает, что данных недостаточно. 100% появляется только после подтверждения финиша сервером.
+- **HUD Studio 2.0**. В редакторе 16 элементов, включая чат Ero, скорость, угол, данные дамми и часы. Сохранены привязки и индивидуальный сброс. Отключение чата Ero возвращает классический режим.
+- **Mention+**. В HUD → Уведомления Ero можно включить красный знак с обводкой над своим Tee и настроить цвет, размер и длительность. Пульсация следует настройке анимаций.
 
-Закрепление, сброс с подтверждением и переход к дополнительным настройкам находятся в одной строке там, где доступны. Настройки Alpha.16 совместимы. Перед обновлением сохраните копию конфигурации. Тестовая версия для Windows x64.
+Тестовая версия Windows x64. Перед обновлением сохраните копию настроек.
 
-## 🇬🇧 EroClient settings
+## 🇬🇧 Spectator & HUD Studio 2.0
 
-**Settings → EroClient** keeps all eight categories and **Ctrl+K** search. The right sidebar marks the active tab with a thin line. Switches and sliders are larger. On narrow screens the palette moves below the gallery. Built-in themes have Russian display names.
+- **Ero Spectator+**. Type a nickname in the spectator selector. A unique exact match switches cameras. Scroll with the wheel, press Enter for the first visible result or Esc to close. Free camera and the classic selector remain available.
+- **Map progress**. Enable the widget under HUD. A tilde marks estimates from checkpoints or a completed local route in this session. A dash means insufficient data. Only a server-confirmed finish shows 100%.
+- **HUD Studio 2.0**. Edit 16 elements including Ero Chat, speed, angle, dummy metrics and local time. Snapping and individual reset remain available. Disabling Ero Chat restores classic chat.
+- **Mention+**. Enable a red outlined mark above your Tee under HUD → Ero Notifications. Change its color, size and duration. Pulsing follows the animation setting.
 
-Pinning, confirmed reset and advanced options share one row where available. Alpha.16 settings remain compatible. Back up your configuration before updating. Windows x64 prerelease.
+Windows x64 test build. Back up your settings before updating.

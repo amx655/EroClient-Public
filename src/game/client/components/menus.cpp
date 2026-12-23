@@ -2756,18 +2756,18 @@ static void RenderHudEditor(CGameClient *pGame)
 	const auto Theme = EroThemes::Current();
 	const auto Accent = Theme.m_Accent;
 	const auto Old = pGame->TextRender()->GetTextColor();
-	static CButtonContainer s_aButtons[20];
+	static CButtonContainer s_aButtons[32];
 	static vec2 s_Grab;
 	static bool s_Right = false;
-	CUIRect Panel{s_Right ? Screen.w - 306 : 14.f, (Screen.h - 310) / 2, 292, 310};
+	CUIRect Panel{s_Right ? Screen.w - 306 : 14.f, (Screen.h - 414) / 2, 292, 414};
 	CUIRect Work;
 	Screen.Margin(Screen.h / 100, &Work);
-	CUIRect aBox[8]{};
+	CUIRect aBox[Count]{};
 	if(!pUi->MouseButton(0))
 		Drag = -1;
 
 	// The same renderers supply the bounds for hit testing and drag offsets.
-	for(int i = 0; i < 8; ++i)
+	for(int i = 0; i < Count; ++i)
 	{
 		const auto &D = Draft[i];
 		if(!D.Enabled && i != Selected)
@@ -2777,18 +2777,31 @@ static void RenderHudEditor(CGameClient *pGame)
 			EroPerf::Draw(pGame, Work, true, 1, Layout, &aBox[i]);
 		else if(i == 7)
 			EroTeam::Draw(pGame, Work, true, Layout, &aBox[i]);
+		else if(i == 13)
+		{
+			CUIRect Safe;
+			Screen.Margin(8, &Safe);
+			const float W = std::min(Safe.w, float(g_Config.m_EroChatWidth));
+			const float H = std::min(Safe.h, float(g_Config.m_EroChatHeight));
+			const float X = std::min(Safe.w - W, float(D.X));
+			const float Y = std::min(Safe.h - H, float(D.Y));
+			aBox[i] = {Safe.x + ((g_Config.m_EroChatAnchor & 1) ? Safe.w - W - X : X),
+				Safe.y + ((g_Config.m_EroChatAnchor & 2) ? Safe.h - H - Y : Y), W, H};
+			aBox[i].Draw(Tint(D.Color, Theme.m_Panel).WithAlpha(.55f * D.Opacity / 100), IGraphics::CORNER_ALL, D.Style == 1 ? 6 : 0);
+			pUi->DoLabel(&aBox[i], Localize("Ero Chat"), D.Scale, TEXTALIGN_MC);
+		}
 		else
 			aBox[i] = Draw(pGame->TextRender(), Screen, i, Values[i][0] ? Values[i] : Items[i].Example, true);
 	}
-	const bool HasData = Selected >= 6 || Values[Selected][0];
+	const bool HasData = PanelWidget(Selected) || Selected == 13 || Values[Selected][0];
 	for(auto &aValue : Values)
 		aValue[0] = 0;
 
 	if(!pUi->MouseHovered(&Panel) && pUi->MouseButtonClicked(0))
 	{
-		for(int i = 7; i >= 0; --i)
+		for(int i = Count - 1; i >= 0; --i)
 		{
-			const int Index = (Selected + i + 1) % 8;
+			const int Index = (Selected + i + 1) % Count;
 			const auto &Box = aBox[Index];
 			if(Box.w > 0 && pUi->MouseHovered(&Box))
 			{
@@ -2802,10 +2815,23 @@ static void RenderHudEditor(CGameClient *pGame)
 	auto &D = Draft[Selected];
 	if(Drag >= 0)
 	{
-		const auto &Area = Selected < 6 ? Screen : Work;
+		const auto &Area = !PanelWidget(Selected) ? Screen : Work;
 		D.X = Position(pUi->MouseX() - s_Grab.x - Area.x, Area.w - Box.w);
 		D.Y = Position(pUi->MouseY() - s_Grab.y - Area.y, Area.h - Box.h);
-		if(Snap)
+		if(Selected == 13)
+		{
+			auto Offset = [&](float Mouse, float Span, int Bit, int Max) {
+				float V = Mouse - 8;
+				if(Snap)
+					for(float Anchor : {0.f, Span / 2, Span})
+						if(std::abs(V - Anchor) <= 7)
+							V = Anchor;
+				return std::clamp(round_to_int((g_Config.m_EroChatAnchor & Bit) ? Span - V : V), 0, Max);
+			};
+			D.X = Offset(pUi->MouseX() - s_Grab.x, Screen.w - 16 - Box.w, 1, 4096);
+			D.Y = Offset(pUi->MouseY() - s_Grab.y, Screen.h - 16 - Box.h, 2, 600);
+		}
+		else if(Snap)
 		{
 			const auto Guide = Accent.WithAlpha(.5f);
 			if(D.X % 50 == 0)
@@ -2842,15 +2868,15 @@ static void RenderHudEditor(CGameClient *pGame)
 		};
 		CUIRect A, B, C;
 		Line(23).VSplitRight(124, &A, &B);
-		Label(A, !D.Enabled || (Selected < 6 && !HasData) ? Localize("Preview") : "Ero HUD Studio");
+		Label(A, !D.Enabled || (!PanelWidget(Selected) && !HasData) ? Localize("Preview") : "Ero HUD Studio");
 		if(Button(8, B, Localize("Move panel")))
 			s_Right = !s_Right;
 		int NextSelection = Selected;
-		for(int i = 0; i < 8; i += 2)
+		for(int i = 0; i < Count; i += 2)
 		{
 			Line(21).VSplitMid(&A, &B, 5);
 			for(int j = i; j < i + 2; ++j)
-				if(Button(j, j == i ? A : B, Localize(Items[j].Name), Selected == j))
+				if(Button(j < 8 ? j : j + 10, j == i ? A : B, Localize(Items[j].Name), Selected == j))
 					NextSelection = j;
 		}
 		Line(21).VSplitMid(&A, &B, 5);
@@ -2861,12 +2887,15 @@ static void RenderHudEditor(CGameClient *pGame)
 		auto Slider = [&](int Id, const char *pName, int &Value, int Min, int Max) {
 			Line(19).VSplitLeft(126, &A, &B);
 			char aText[96];
-			str_format(aText, sizeof(aText), "%s  %d%%", pName, Value);
+			str_format(aText, sizeof(aText), Selected == 13 && Id == 11 ? "%s  %d" : "%s  %d%%", pName, Value);
 			Label(A, aText);
 			Value = Min + round_to_int((Max - Min) * pUi->DoScrollbarH(&s_aButtons[Id], &B, float(Value - Min) / (Max - Min), &Accent));
 		};
-		Slider(11, Localize("Scale"), D.Scale, Selected < 6 ? 50 : 70, Selected < 6 ? 200 : 160);
-		Slider(12, Localize("Opacity"), D.Opacity, Selected < 6 ? 10 : 15, 100);
+		if(Selected == 13)
+			Slider(11, Localize("Font size"), D.Scale, 8, 24);
+		else
+			Slider(11, Localize("Scale"), D.Scale, !PanelWidget(Selected) ? 50 : 70, !PanelWidget(Selected) ? 200 : 160);
+		Slider(12, Localize("Opacity"), D.Opacity, !PanelWidget(Selected) ? 10 : 15, 100);
 		const char *apColors[] = {"Theme", "Accent", "White", "Mint", "Gold", "Blue"};
 		const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
 		Line(23).VSplitMid(&A, &B, 5);
@@ -2878,7 +2907,7 @@ static void RenderHudEditor(CGameClient *pGame)
 		B.VSplitLeft(5, nullptr, &B);
 		B.VSplitMid(&B, &C, 5);
 		if(Button(15, A, Localize("Reset")))
-			D = {0, Items[Selected].DefaultX, Items[Selected].DefaultY, 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
+			D = {0, Items[Selected].DefaultX, Items[Selected].DefaultY, Selected == 13 ? 12 : 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
 		if(Button(16, B, Localize("Cancel")))
 			Finish(false);
 		if(Button(17, C, Localize("Save"), true))

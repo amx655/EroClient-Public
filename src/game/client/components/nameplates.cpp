@@ -1107,13 +1107,19 @@ void CNamePlates::OnRender()
 
 	if(g_Config.m_EroMentionMark && GameClient()->m_Snap.m_pLocalCharacter && Client()->State() == IClient::STATE_ONLINE)
 	{
-		const float Fade = EroThemes::NoticeOpacity(float(EroMotion::Now() - EroWidgets::Mention), 3.f);
+		const float Age = float(EroMotion::Now() - EroWidgets::Mention);
+		const float Fade = EroThemes::NoticeOpacity(Age, g_Config.m_EroMentionSeconds);
 		if(Fade > 0)
 		{
 			const auto Old = TextRender()->GetTextColor();
 			const vec2 P = GameClient()->m_LocalCharacterPos;
-			TextRender()->TextColor(EroThemes::Current().m_Accent.WithAlpha(Fade));
-			TextRender()->Text(P.x - 4, P.y - 92, 22, "!");
+			const auto Outline = TextRender()->GetTextOutlineColor();
+			const float Size = g_Config.m_EroMentionSize * (1.f + (g_Config.m_EroTransitions ? .065f * std::sin(Age * 7.f) : 0.f));
+			const auto Color = EroWidgets::Tint(g_Config.m_EroMentionColor, ColorRGBA(1, .05f, .05f));
+			TextRender()->TextOutlineColor(EroThemes::Readable(ColorRGBA(0, 0, 0), Color).WithAlpha(Fade));
+			TextRender()->TextColor(Color.WithAlpha(Fade));
+			TextRender()->Text(P.x - TextRender()->TextWidth(Size, "!") / 2, P.y - 70 - Size, Size, "!");
+			TextRender()->TextOutlineColor(Outline);
 			TextRender()->TextColor(Old);
 		}
 	}

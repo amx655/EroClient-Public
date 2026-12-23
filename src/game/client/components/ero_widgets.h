@@ -25,34 +25,44 @@ namespace EroWidgets
 
   {g_Config.m_EroPerfEnabled, g_Config.m_EroPerfX, g_Config.m_EroPerfY, g_Config.m_EroPerfScale, g_Config.m_EroPerfOpacity, g_Config.m_EroPerfColor, g_Config.m_EroPerfStyle, 98, 14, "Performance HUD", ""},
   {g_Config.m_EroTeamHud, g_Config.m_EroTeamX, g_Config.m_EroTeamY, g_Config.m_EroTeamScale, g_Config.m_EroTeamOpacity, g_Config.m_EroTeamColor, g_Config.m_EroTeamStyle, 2, 43, "Team HUD", ""},
+  {g_Config.m_EroWidgetProgressEnabled, g_Config.m_EroWidgetProgressX, g_Config.m_EroWidgetProgressY, g_Config.m_EroWidgetProgressScale, g_Config.m_EroWidgetProgressOpacity, g_Config.m_EroWidgetProgressColor, g_Config.m_EroWidgetProgressStyle, 50, 17, "Map progress", "~ 48%"},
+  {g_Config.m_EroWidgetSpeedEnabled, g_Config.m_EroWidgetSpeedX, g_Config.m_EroWidgetSpeedY, g_Config.m_EroWidgetSpeedScale, g_Config.m_EroWidgetSpeedOpacity, g_Config.m_EroWidgetSpeedColor, g_Config.m_EroWidgetSpeedStyle, 97, 33, "Speed", "18.2 / 3.1"},
+  {g_Config.m_EroWidgetAngleEnabled, g_Config.m_EroWidgetAngleX, g_Config.m_EroWidgetAngleY, g_Config.m_EroWidgetAngleScale, g_Config.m_EroWidgetAngleOpacity, g_Config.m_EroWidgetAngleColor, g_Config.m_EroWidgetAngleStyle, 97, 40, "Aim angle", "90°"},
+  {g_Config.m_EroWidgetDummyEnabled, g_Config.m_EroWidgetDummyX, g_Config.m_EroWidgetDummyY, g_Config.m_EroWidgetDummyScale, g_Config.m_EroWidgetDummyOpacity, g_Config.m_EroWidgetDummyColor, g_Config.m_EroWidgetDummyStyle, 97, 47, "Dummy position", "128 / 72"},
+  {g_Config.m_EroWidgetLocalEnabled, g_Config.m_EroWidgetLocalX, g_Config.m_EroWidgetLocalY, g_Config.m_EroWidgetLocalScale, g_Config.m_EroWidgetLocalOpacity, g_Config.m_EroWidgetLocalColor, g_Config.m_EroWidgetLocalStyle, 97, 54, "Local time", "12:34"},
+  {g_Config.m_EroChat, g_Config.m_EroChatX, g_Config.m_EroChatY, g_Config.m_EroChatFont, g_Config.m_EroWidgetChatOpacity, g_Config.m_EroWidgetChatColor, g_Config.m_EroWidgetChatStyle, 0, 28, "Ero Chat", "Ero Chat"},
+  {g_Config.m_EroWidgetDummySpeedEnabled, g_Config.m_EroWidgetDummySpeedX, g_Config.m_EroWidgetDummySpeedY, g_Config.m_EroWidgetDummySpeedScale, g_Config.m_EroWidgetDummySpeedOpacity, g_Config.m_EroWidgetDummySpeedColor, g_Config.m_EroWidgetDummySpeedStyle, 97, 61, "Dummy speed", "12 / 8"},
+  {g_Config.m_EroWidgetDummyAngleEnabled, g_Config.m_EroWidgetDummyAngleX, g_Config.m_EroWidgetDummyAngleY, g_Config.m_EroWidgetDummyAngleScale, g_Config.m_EroWidgetDummyAngleOpacity, g_Config.m_EroWidgetDummyAngleColor, g_Config.m_EroWidgetDummyAngleStyle, 97, 68, "Dummy angle", "90°"},
  };
+ inline constexpr int Count = sizeof(Items) / sizeof(Items[0]);
+ inline bool PanelWidget(int i) { return i == 6 || i == 7; }
  // Keep previews out of the persistent configuration until Save.
  struct CLayout
  {
   int Enabled, X, Y, Scale, Opacity, Color, Style;
  };
- inline CLayout Draft[8];
+ inline CLayout Draft[Count];
  inline bool Editing = false, Snap = true;
  inline int Drag = -1;
- inline char Values[6][64]{};
+ inline char Values[Count][64]{};
  inline bool Enabled(int i) { return Editing ? Draft[i].Enabled : Items[i].Enabled; }
  inline void Begin(int Index = Selected)
  {
   Selected = Index;
   Drag = -1;
   Editing = true;
-  for(int i = 0; i < 8; ++i)
+  for(int i = 0; i < Count; ++i)
   {
    const auto &W = Items[i];
    Draft[i] = {W.Enabled,W.X,W.Y,W.Scale,W.Opacity,W.Color,W.Style};
-   if(i < 6)
+   if(!PanelWidget(i))
     Values[i][0] = 0;
   }
  }
  inline void Finish(bool Save)
  {
   if(Save && Editing)
-   for(int i = 0; i < 8; ++i)
+   for(int i = 0; i < Count; ++i)
    {
     auto &W = Items[i];
     const auto &D = Draft[i];

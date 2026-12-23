@@ -2856,6 +2856,7 @@ if(CLIENT)
     components/ero_menu_style.h
     components/ero_motion.h
     components/ero_widgets.h
+    components/ero_progress.h
     components/ero_performance.h
     components/ero_sakura.h
     components/ero_review.h

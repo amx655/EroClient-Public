@@ -3422,7 +3422,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Messages.h = std::min(Messages.h, float(g_Config.m_EroChatHeight));
 			Ui()->ClipEnable(&Messages);
 			const float TextSize = g_Config.m_EroChatFont;
-			const char *apMessages[] = {"Sakura: Ready?", "You: Let's go!", "KoG: Checkpoint reached.", "Ero: Have a good run!"};
+			const char *apMessages[] = {Localize("Sakura: Ready?"), Localize("You: Let's go!"), Localize("KoG: Checkpoint reached."), Localize("Ero: Have a good run!")};
 			const ColorRGBA aColors[] = {Highlight, Sakura::INK, Sakura::GREEN, Highlight};
 			CUIRect Sample = Messages;
 			Sample.w = std::min(Sample.w, float(g_Config.m_EroChatWidth));
