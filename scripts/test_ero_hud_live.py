@@ -7,9 +7,9 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 components = root / "src/game/client/components"
 source = (components / "ero_widgets.h").read_text()
-state = source[source.index(" inline int Selected"):source.index(" inline ColorRGBA Tint")]
+state = source[source.index(" inline double Mention"):source.index(" inline ColorRGBA Tint")]
 fields = sorted(set(re.findall(r"g_Config\.(m_\w+)", state)))
-assert len(fields) == 112
+assert len(fields) == 113
 program = """
 #include <algorithm>
 #include <cassert>
@@ -22,7 +22,10 @@ int main() {
   Items[i].X = i+1;
   Items[i].Scale = 100;
  }
+ assert(AcceptMention(0.) && !AcceptMention(.1) && !AcceptMention(2.99) && AcceptMention(3.));
  Begin(7);
+ Locks = 1 << 15;
+ assert(Locked(15) && !Locked(7));
  assert(Editing && Selected==7);
  for(auto &d:Draft) {d.X=44; d.Scale=135; d.Enabled=1;}
  Finish(false);
@@ -31,8 +34,11 @@ int main() {
   assert(Items[i].X==i+1 && Items[i].Scale==100 && !Enabled(i));
  }
  Begin(0);
+ assert(!Locked(15));
+ Locks = 1 << 9;
  for(auto &d:Draft) d={1, 50, 100, 125, 77, 3, 2};
  Finish(true);
+ assert(g_Config.m_EroHudLocks == (1 << 9));
  for(auto &w:Items)
   assert(w.Enabled && w.X==50 && w.Y==100 && w.Scale==125 && w.Opacity==77 && w.Color==3 && w.Style==2);
  for(int span:{200,600,1200}) {

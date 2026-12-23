@@ -2649,17 +2649,23 @@ void CHud::OnRender()
 			str_timestamp_format(aTime, sizeof(aTime), g_Config.m_TcShowLocalTimeSeconds ? "%H:%M:%S" : "%H:%M");
 			EroWidgets::Draw(TextRender(), Area, 12, aTime);
 		}
-		if(g_Config.m_EroMentionFlash)
+		if(g_Config.m_EroMentionFlash && EroWidgets::Sender[0])
 		{
 			const float Fade = EroThemes::NoticeOpacity(float(EroMotion::Now() - EroWidgets::Mention), 3.f);
 			if(Fade > 0)
 			{
 				const auto Old = TextRender()->GetTextColor();
-				const char *pText = Localize("You were mentioned");
-				const float W = TextRender()->TextWidth(8, pText);
-				CUIRect{(m_Width-W)/2-5, 44, W+10, 14}.Draw(EroThemes::Current().m_Back.WithAlpha(.9f*Fade), IGraphics::CORNER_ALL, 4);
-				TextRender()->TextColor(EroThemes::Current().m_Accent.WithAlpha(Fade));
-				TextRender()->Text((m_Width-W)/2, 47, 8, pText);
+				char aNotice[96];
+				str_format(aNotice, sizeof(aNotice), "@ %s", EroWidgets::Sender);
+				const auto Theme = EroThemes::Current();
+				const float Width = TextRender()->TextWidth(6.5f, aNotice);
+				const float Y = 37.f - (1.f - Fade) * 3.f;
+				CUIRect{(m_Width - Width) / 2 - 5, Y, Width + 10, 11}.Draw(Theme.m_Panel.WithAlpha(.94f * Fade), IGraphics::CORNER_ALL, 4);
+				TextRender()->TextColor(Theme.m_Text.WithAlpha(Fade));
+				const auto Outline = TextRender()->GetTextOutlineColor();
+				TextRender()->TextOutlineColor(Outline.WithAlpha(Outline.a * Fade));
+				TextRender()->Text((m_Width - Width) / 2, Y + 2, 6.5f, aNotice);
+				TextRender()->TextOutlineColor(Outline);
 				TextRender()->TextColor(Old);
 			}
 		}

@@ -6,6 +6,14 @@
 namespace EroWidgets
 {
  inline double Mention = -10;
+ inline char Sender[64]{};
+ inline bool AcceptMention(double Now)
+ {
+  if(Now - Mention < 3.0)
+   return false;
+  Mention = Now;
+  return true;
+ }
  inline int Selected = 0;
  inline char Highlight[192]{};
  inline double HighlightUntil = 0;
@@ -43,11 +51,13 @@ namespace EroWidgets
  };
  inline CLayout Draft[Count];
  inline bool Editing = false, Snap = true;
- inline int Drag = -1;
+ inline int Drag = -1, Locks = 0;
+ inline bool Locked(int Index) { return (Locks & (1 << Index)) != 0; }
  inline char Values[Count][64]{};
  inline bool Enabled(int i) { return Editing ? Draft[i].Enabled : Items[i].Enabled; }
  inline void Begin(int Index = Selected)
  {
+  Locks = g_Config.m_EroHudLocks;
   Selected = Index;
   Drag = -1;
   Editing = true;
@@ -74,6 +84,8 @@ namespace EroWidgets
     W.Color = D.Color;
     W.Style = D.Style;
    }
+  if(Save && Editing)
+   g_Config.m_EroHudLocks = Locks;
   Editing = false;
   Drag = -1;
  }

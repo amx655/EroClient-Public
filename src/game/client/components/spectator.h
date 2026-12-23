@@ -20,7 +20,17 @@ class CSpectator : public CComponent
 
 	CLineInputBuffered<64> m_Query;
 	bool m_Classic = false, m_Enter = false, m_Click = false;
-	int m_First = 0;
+	int m_First = 0, m_Cursor = 0;
+	bool m_Observing = false;
+	struct CRecent
+	{
+		int m_Id = -1;
+		char m_aName[64]{};
+	};
+	CRecent m_aRecent[4];
+	int m_LastTarget = -1;
+	void Remember(int Id);
+	void CloseSelector();
 	double m_Opened = 0;
 	void RenderSearch();
 	bool m_Active;

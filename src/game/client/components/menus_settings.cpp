@@ -231,6 +231,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Ui()->DoLabel(&R, pText, Size * std::min(1.f, std::max(1.f, R.w - 4) / std::max(1.f, Width)), Align);
 	};
 	auto NavButton = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active, const char *pIcon = nullptr) {
+		const CUIRect Hit = R;
 		const auto Fill = EroBrowserStyle::SettingsSegment(Ui(), pId, R, Active);
 		TextRender()->TextColor(EroBrowserStyle::SettingsInk(NavTheme.m_Text, Fill));
 		if(pIcon)
@@ -245,11 +246,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 		else
 			FitLabel(R, pText, 11.5f, TEXTALIGN_MC);
 		TextRender()->TextColor(OldText);
-		return Ui()->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
+		return Ui()->DoButtonLogic(pId, 0, &Hit, BUTTONFLAG_LEFT);
 	};
 	static CButtonContainer s_Results[16], s_Back, s_Next;
 	static CLineInputBuffered<96> s_Query;
 	static bool s_Search = false;
+	static int s_QuickFilter = 0;
+	static CButtonContainer s_aFilters[2];
 	static char s_aHistory[4][96]{};
 	static int s_First = 0;
 	static double s_HighlightUntil = 0;
@@ -267,6 +270,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		s_First = 0;
 	};
 	auto Navigate = [&](int Id) {
+		s_QuickFilter = 0;
 		CloseSearch();
 		if(Id == 92)
 			Id = 91;
@@ -383,6 +387,22 @@ void CMenus::RenderSettings(CUIRect MainView)
 		CUIRect RouteHeading, Query, Close;
 		MainView.HSplitTop(29, &RouteHeading, &MainView);
 		RouteHeading.VSplitRight(std::min(410.f, RouteHeading.w * .58f), &RouteHeading, &Query);
+		if(EroPage && !s_Search)
+		{
+			for(int i = 1; i >= 0; --i)
+			{
+				CUIRect Filter;
+				Query.VSplitRight(32, &Query, &Filter);
+				Filter.VSplitLeft(4, nullptr, &Filter);
+				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+				const bool Pressed = NavButton(&s_aFilters[i], Filter, i ? "\uF1DE" : FontIcon::STAR, s_QuickFilter == i + 1);
+				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+				if(Pressed)
+					s_QuickFilter = s_QuickFilter == i + 1 ? 0 : i + 1;
+				if(Ui()->MouseHovered(&Filter) && g_Config.m_EroSmartHints)
+					GameClient()->m_Tooltips.DoToolTip(&s_aFilters[i], &Filter, i ? Localize("Changed settings") : Localize("Favorite settings"));
+			}
+		}
 		if(s_Search)
 		{
 			Query.VSplitRight(34, &Query, &Close);
@@ -626,6 +646,24 @@ void CMenus::RenderSettings(CUIRect MainView)
 			EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Head, GroupInfo.m_pIcon, Title);
 			return R;
 		};
+		auto Rail = [&](CUIRect Track, const void *pId, int &V, int Min, int Max) {
+			CUIRect L;
+			Track.VMargin(7, &L);
+			if(Ui()->MouseHovered(&Track))
+			{
+				Ui()->SetHotItem(pId);
+				if(Ui()->MouseButtonClicked(0))
+					Ui()->SetActiveItem(pId);
+			}
+			if(Ui()->CheckActiveItem(pId))
+			{
+				if(!Ui()->MouseButton(0))
+					Ui()->SetActiveItem(nullptr);
+				else
+					V = Min + round_to_int(std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f) * (Max - Min));
+			}
+			EroBrowserStyle::SettingsRail(L, float(V - Min) / std::max(1, Max - Min), Ui()->MouseHovered(&Track));
+		};
 		auto Control = [&](CUIRect &R, const char *Title, int &V, int Min, int Max, const char *Suffix = "") {
 			auto L = Line(R, 16);
 			CUIRect Value;
@@ -634,22 +672,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			str_format(Buf, sizeof(Buf), "%d%s", V, Suffix);
 			Ui()->DoLabel(&L, Title, 11, TEXTALIGN_ML);
 			Ui()->DoLabel(&Value, Buf, 11, TEXTALIGN_MR);
-			auto Track = Line(R, 12);
-			Track.VMargin(5, &L);
-			if(Ui()->MouseHovered(&Track))
-			{
-				Ui()->SetHotItem(&V);
-				if(Ui()->MouseButtonClicked(0))
-					Ui()->SetActiveItem(&V);
-			}
-			if(Ui()->CheckActiveItem(&V))
-			{
-				if(!Ui()->MouseButton(0))
-					Ui()->SetActiveItem(nullptr);
-				else
-					V = Min + round_to_int(std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f) * (Max - Min));
-			}
-			EroBrowserStyle::SettingsRail(L, float(V - Min) / std::max(1, Max - Min), Ui()->MouseHovered(&Track));
+			Rail(Line(R, 12), &V, V, Min, Max);
 		};
 		auto Choices = [&](CUIRect &R, CButtonContainer *Ids, const char **Labels, int Count, int &Option, int Columns) {
 			CUIRect Row;
@@ -793,8 +816,28 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{49, 8, 6, "Module alerts", &g_Config.m_EroUiAlerts, 1, 0, 1, 0},
 			{50, 8, 6, "Mute interface", &g_Config.m_EroUiMute, 0, 0, 1, 0},
 			{51, 8, 6, "Performance+ sounds", &g_Config.m_EroPerfSounds, 0, 0, 1, 0},
+			{52, 9, 7, "FPS", &g_Config.m_EroWidgetFramesEnabled, 0, 0, 1, 0},
+			{53, 9, 7, "Prediction", &g_Config.m_EroWidgetPredictionEnabled, 0, 0, 1, 0},
+			{54, 9, 7, "Ping", &g_Config.m_EroWidgetPingEnabled, 0, 0, 1, 0},
+			{55, 9, 7, "Coordinates", &g_Config.m_EroWidgetCoordsEnabled, 0, 0, 1, 0},
+			{56, 9, 7, "Timer", &g_Config.m_EroWidgetClockEnabled, 0, 0, 1, 0},
+			{57, 9, 7, "Estimated finish", &g_Config.m_EroWidgetEstimateEnabled, 0, 0, 1, 0},
+			{58, 9, 7, "Map progress", &g_Config.m_EroWidgetProgressEnabled, 0, 0, 1, 0},
+			{59, 9, 7, "Speed", &g_Config.m_EroWidgetSpeedEnabled, 0, 0, 1, 0},
+			{60, 9, 7, "Aim angle", &g_Config.m_EroWidgetAngleEnabled, 0, 0, 1, 0},
+			{61, 9, 7, "Dummy position", &g_Config.m_EroWidgetDummyEnabled, 0, 0, 1, 0},
+			{62, 9, 7, "Local time", &g_Config.m_EroWidgetLocalEnabled, 0, 0, 1, 0},
+			{63, 9, 7, "Dummy speed", &g_Config.m_EroWidgetDummySpeedEnabled, 0, 0, 1, 0},
+			{64, 9, 7, "Dummy angle", &g_Config.m_EroWidgetDummyAngleEnabled, 0, 0, 1, 0},
+			{65, 9, 7, "Ero Spectator+", &g_Config.m_EroSpectatorPlus, 1, 0, 1, 0},
+			{66, 9, 7, "Main menu logo", &g_Config.m_EroMenuLogo, 1, 0, 1, 0},
+			{67, 9, 7, "Local time on scoreboard", &g_Config.m_EroTabClock, 1, 0, 1, 0},
+			{68, 9, 7, "Show ! above my Tee", &g_Config.m_EroMentionMark, 1, 0, 1, 0},
+			{69, 9, 7, "Compact notice", &g_Config.m_EroMentionFlash, 0, 0, 1, 0},
+			{70, 9, 7, "Mark size", &g_Config.m_EroMentionSize, 26, 14, 48, 0},
+			{71, 9, 7, "Mark duration", &g_Config.m_EroMentionSeconds, 3, 1, 10, 0},
 		};
-		const char *apGroups[] = {Localize("Interface"), Localize("Menu scenery"), "Ero Chat", Localize("Monitoring"), Localize("Input"), "Team", "Audio", "HUD Studio"};
+		const char *apGroups[] = {Localize("Interface"), Localize("Menu scenery"), "Ero Chat", Localize("Monitoring"), Localize("Input"), Localize("Team"), Localize("Audio"), Localize("HUD Studio")};
 		static CButtonContainer ManageId, ConfirmId, CancelId, StarIds[96], DefaultIds[96], ValueIds[96], GroupIds[8];
 		static int PendingReset = -1, PrevSection = -1;
 		static double LastSettings = -1;
@@ -818,6 +861,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Target = 42;
 			if(Q.m_Page == 8)
 				Target = 84;
+			if(Q.m_Id >= 68)
+				Target = 93;
 			if(Target != Folder)
 				return false;
 			if((Q.m_Id >= 5 && Q.m_Id <= 9) || Q.m_Id == 12)
@@ -858,6 +903,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			}
 			if(QuickCount && Tab(&ManageId, ManageButton, Localize(Manage ? "Done" : "Manage pins"), Manage))
 			{
+				s_QuickFilter = 0;
 				Manage = !Manage;
 				EroMemory::Set(ManageKey, Manage);
 				PendingReset = -1;
@@ -966,7 +1012,21 @@ void CMenus::RenderSettings(CUIRect MainView)
 				}
 			}
 		}
-		if(QuickCount && (Manage || Pins))
+		auto Listed = [&](const CQuick &Q) {
+			const bool Pinned = EroMemory::Values[EroMemory::PINS + Q.m_Id] != 0;
+			if(!s_QuickFilter)
+				return Available(Q) && (Manage || Pinned);
+			if(((Q.m_Id >= 5 && Q.m_Id <= 9) || Q.m_Id == 12) && !EroBg::PhotoSlot(g_Config.m_EroHomeScene))
+				return false;
+			if(s_QuickFilter == 1)
+				return Pinned;
+			return EroMemory::ResetValue(*Q.m_pValue, Q.m_Default, Q.m_Bit) != *Q.m_pValue;
+		};
+		static int LastFilter = 0;
+		if(s_QuickFilter != LastFilter)
+			PendingReset = -1;
+		LastFilter = s_QuickFilter;
+		if(s_QuickFilter || (QuickCount && (Manage || Pins)))
 		{
 			if(PendingReset >= 0)
 			{
@@ -984,8 +1044,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Tab(&ConfirmId, Yes, Localize("Confirm"), true))
 				{
 					for(const auto &Q : s_aQuick)
-						if(Available(Q) && (PendingReset == Q.m_Id || PendingReset == 96 + Q.m_Group))
+						if(Listed(Q) && (PendingReset == Q.m_Id || PendingReset == 96 + Q.m_Group))
+						{
 							*Q.m_pValue = EroMemory::ResetValue(*Q.m_pValue, Q.m_Default, Q.m_Bit);
+							if(Q.m_Page == 1)
+								EroBg::Save();
+						}
 					if(s_Section == 1)
 						EroBg::Save();
 					PendingReset = -1;
@@ -994,32 +1058,36 @@ void CMenus::RenderSettings(CUIRect MainView)
 					PendingReset = -1;
 			}
 			CUIRect Quick;
-			MainView.HSplitTop(Manage ? std::min(145.f, MainView.h * .34f) : std::min(75.f, Pins * 25.f), &Quick, &MainView);
+			MainView.HSplitTop((Manage || s_QuickFilter) ? std::min(145.f, MainView.h * .34f) : std::min(75.f, Pins * 25.f), &Quick, &MainView);
 			MainView.HSplitTop(4, nullptr, &MainView);
 			EroMemory::CScope QuickScope(64 + MainSection + (Manage ? 12 : 0));
-			static CScrollRegion QuickScroll;
+			static CScrollRegion s_aQuickScroll[3];
+			auto &QuickScroll = s_aQuickScroll[s_QuickFilter];
 			const auto Params = EroBrowserStyle::ScrollStyle();
 			QuickScroll.Begin(&Quick, &Params);
 			CUIRect List = Quick;
 			List.h = 4000;
 			int LastGroup = -1;
+			if(s_QuickFilter)
+				EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Line(List, 22), FontIcon::STAR,
+					s_QuickFilter == 1 ? Localize("Favorite settings") : Localize("Changed settings"));
 			for(const auto &Q : s_aQuick)
 			{
 				const int Id = Q.m_Id;
 				auto &Pin = EroMemory::Values[EroMemory::PINS + Id];
-				if(!Available(Q) || (!Manage && !Pin))
+				if(!Listed(Q))
 					continue;
-				if(Manage && LastGroup != Q.m_Group)
+				if((Manage || s_QuickFilter) && LastGroup != Q.m_Group)
 				{
 					LastGroup = Q.m_Group;
 					auto Title = Line(List, 20);
 					CUIRect Reset;
 					Title.VSplitRight(26, &Title, &Reset);
-					Ui()->DoLabel(&Title, apGroups[LastGroup], 12, TEXTALIGN_ML);
-					if(ResetIcon(&GroupIds[LastGroup], Reset, Localize("Reset category")))
+					EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Title, GroupInfo.m_pIcon, apGroups[LastGroup]);
+					if(!s_QuickFilter && ResetIcon(&GroupIds[LastGroup], Reset, Localize("Reset category")))
 						PendingReset = 96 + LastGroup;
 				}
-				auto Row = Line(List, 20);
+				auto Row = Line(List, 22);
 				if(QuickScroll.RectClipped(Row))
 					continue;
 				CUIRect Star, Reset, Value;
@@ -1032,6 +1100,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 				if(Ui()->MouseHovered(&Star) && g_Config.m_EroSmartHints)
 					GameClient()->m_Tooltips.DoToolTip(&StarIds[Id], &Star, Localize(Pin ? "Unpin" : "Pin setting"));
+				if(Ui()->MouseHovered(&Row) && g_Config.m_EroSmartHints)
+				{
+					static char s_aDefault[128];
+					str_format(s_aDefault, sizeof(s_aDefault), Localize("Default value: %d"), Q.m_Bit ? int((Q.m_Default & Q.m_Bit) != 0) : Q.m_Default);
+					GameClient()->m_Tooltips.DoToolTip(&ValueIds[Id], &Row, s_aDefault);
+				}
 				if(ResetIcon(&DefaultIds[Id], Reset, Localize("Reset")))
 					PendingReset = Id;
 				Row.VSplitLeft(5, nullptr, &Row);
@@ -1049,19 +1123,17 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Ui()->DoLabel(&Row, Localize(Q.m_pName), 11, TEXTALIGN_ML);
 					CUIRect Number;
 					Value.VSplitRight(36, &Value, &Number);
-					const float K = float(V - Q.m_Min) / (Q.m_Max - Q.m_Min);
-					const float New = Ui()->DoScrollbarH(&ValueIds[Id], &Value, K, &Highlight);
-					if(New != K)
-					{
-						V = std::clamp(Q.m_Min + round_to_int(New * (Q.m_Max - Q.m_Min)), Q.m_Min, Q.m_Max);
-						if(s_Section == 1)
-							EroBg::Save();
-					}
+					const int Previous = V;
+					Rail(Value, &ValueIds[Id], V, Q.m_Min, Q.m_Max);
+					if(Previous != V && Q.m_Page == 1)
+						EroBg::Save();
 					char aValue[24];
 					str_format(aValue, sizeof(aValue), "%d", V);
 					Ui()->DoLabel(&Number, aValue, 11, TEXTALIGN_MR);
 				}
 			}
+			if(s_QuickFilter && LastGroup == -1)
+				FitLabel(Line(List), s_QuickFilter == 1 ? Localize("Use Manage pins and select a star.") : Localize("No changed quick settings."), 11, TEXTALIGN_ML);
 			Quick.h = List.y - Quick.y;
 			QuickScroll.AddRect(Quick);
 			QuickScroll.End();

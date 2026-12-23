@@ -1079,8 +1079,9 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 	}
 	else if(Highlighted && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
-		if((g_Config.m_EroMentionFlash || g_Config.m_EroMentionMark) && ClientId != GameClient()->m_Snap.m_LocalClientId)
-			EroWidgets::Mention = EroMotion::Now();
+		if((g_Config.m_EroMentionFlash || g_Config.m_EroMentionMark) && ClientId != GameClient()->m_Snap.m_LocalClientId &&
+			ClientId >= 0 && ClientId < MAX_CLIENTS && EroWidgets::AcceptMention(EroMotion::Now()))
+			str_copy(EroWidgets::Sender, GameClient()->m_aClients[ClientId].m_aName);
 		if(Now - m_aLastSoundPlayed[CHAT_HIGHLIGHT] >= time_freq() * 3 / 10)
 		{
 			char aBuf[1024];

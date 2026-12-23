@@ -1,17 +1,17 @@
-## 🇷🇺 Наблюдение и HUD Studio 2.0
+## 🇷🇺 Наблюдение, упоминания и HUD
 
-- **Ero Spectator+**. Откройте список наблюдения и введите ник. Точное уникальное совпадение переключает камеру. Колесо прокручивает список, Enter выбирает первый видимый результат, Esc закрывает окно. Доступны свободная камера и обычный список.
-- **Прохождение карты**. Включите виджет в HUD. Знак ~ обозначает оценку по контрольным точкам или собственному завершённому маршруту текущей сессии. Прочерк означает, что данных недостаточно. 100% появляется только после подтверждения финиша сервером.
-- **HUD Studio 2.0**. В редакторе 16 элементов, включая чат Ero, скорость, угол, данные дамми и часы. Сохранены привязки и индивидуальный сброс. Отключение чата Ero возвращает классический режим.
-- **Mention+**. В HUD → Уведомления Ero можно включить красный знак с обводкой над своим Tee и настроить цвет, размер и длительность. Пульсация следует настройке анимаций.
+- **Spectator+** открывается при входе в наблюдение. Нажмите колесо, чтобы открыть или закрыть список. Выбирайте игрока стрелками и Enter, мышью или по точному нику. До четырёх недавно просмотренных игроков показываются первыми. Полоска отмечает текущую камеру.
+- **Mention+** в HUD → Уведомления Ero. На выбор доступны отключение, знак над Tee, компактное уведомление с именем и оба способа. По умолчанию включён знак. Интервал между визуальными уведомлениями — три секунды.
+- **HUD Studio**. Фиксируйте положение отдельных элементов. Направляющие подсказывают, когда элемент приближается к краю или центру. Сохраните изменения или отмените их клавишей Esc.
+- **Настройки**. Рядом с поиском находятся фильтры избранных и изменённых быстрых настроек. Откройте «Закрепить настройки», нажмите звезду у нужной строки. Значок сброса возвращает значение по умолчанию после подтверждения.
 
-Тестовая версия Windows x64. Перед обновлением сохраните копию настроек.
+Тестовая версия для Windows x64. Сохраните копию настроек перед обновлением.
 
-## 🇬🇧 Spectator & HUD Studio 2.0
+## 🇬🇧 Spectator, mentions and HUD
 
-- **Ero Spectator+**. Type a nickname in the spectator selector. A unique exact match switches cameras. Scroll with the wheel, press Enter for the first visible result or Esc to close. Free camera and the classic selector remain available.
-- **Map progress**. Enable the widget under HUD. A tilde marks estimates from checkpoints or a completed local route in this session. A dash means insufficient data. Only a server-confirmed finish shows 100%.
-- **HUD Studio 2.0**. Edit 16 elements including Ero Chat, speed, angle, dummy metrics and local time. Snapping and individual reset remain available. Disabling Ero Chat restores classic chat.
-- **Mention+**. Enable a red outlined mark above your Tee under HUD → Ero Notifications. Change its color, size and duration. Pulsing follows the animation setting.
+- **Spectator+** opens when you start spectating. Middle-click to toggle it. Use arrows and Enter, click a player or type an exact nickname. Up to four recently watched players appear first. A stripe marks the current target.
+- **Mention+** under HUD → Ero Notifications offers off, mark only, a compact sender notice or both. Mark only is the default. Visual alerts have a three-second cooldown.
+- **HUD Studio**. Lock individual positions. Guides appear near the edges and center. Save or cancel with Esc.
+- **Settings**. Filter favorite and changed quick settings next to search. Open Manage pins to star a row. The reset icon restores its default after confirmation.
 
 Windows x64 test build. Back up your settings before updating.

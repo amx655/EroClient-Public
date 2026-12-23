@@ -1316,8 +1316,22 @@ namespace EroExperience
 			{
 				Pair(248, 136, Left, Right);
 				CardHeader(Left, "Mentions");
-				Switch(70, Line(Left, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
-				Switch(71, Line(Left, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
+				const char *apModes[] = {"Off", "Mark only", "Compact notice", "Both"};
+				const int Mode = g_Config.m_EroMentionMark + 2 * g_Config.m_EroMentionFlash;
+				for(int Row = 0; Row < 2; ++Row)
+				{
+					const auto Options = Line(Left, 26);
+					for(int Col = 0; Col < 2; ++Col)
+					{
+						const int Choice = 2 * Row + Col;
+						if(Button(180 + Choice, Cell(Options, Col, 2), Localize(apModes[Choice]), Mode == Choice))
+						{
+							g_Config.m_EroMentionMark = Choice & 1;
+							g_Config.m_EroMentionFlash = Choice >> 1;
+							EroWidgets::Mention = -10;
+						}
+					}
+				}
 				const char *apColors[] = {"Bright red", "Accent", "White", "Mint", "Gold", "Blue"};
 				if(Button(75, Line(Left, 23), Localize(apColors[g_Config.m_EroMentionColor]), true))
 					g_Config.m_EroMentionColor = (g_Config.m_EroMentionColor + 1) % 6;
@@ -1387,7 +1401,7 @@ namespace EroExperience
 				CardHeader(Left, "Map progress");
 				Switch(106, Line(Left, 28), g_Config.m_EroWidgetProgressEnabled, Localize("Show progress"), "Estimates use checkpoints or a completed route. A dash means unknown.");
 				CardHeader(Right, "Ero Spectator+");
-				Switch(107, Line(Right, 28), g_Config.m_EroSpectatorPlus, Localize("Search by nickname"), "Exact unique names switch the camera. Enter selects the first result.");
+				Switch(107, Line(Right, 28), g_Config.m_EroSpectatorPlus, Localize("Search by nickname"), "Wheel opens the list. Use arrows and Enter to choose a player.");
 			}
 		}
 		else if(M == 4)

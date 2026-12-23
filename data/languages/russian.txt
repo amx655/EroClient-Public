@@ -6635,3 +6635,39 @@ Dummy speed
 
 Dummy angle
 == Угол дамми
+
+Mark only
+== Только знак
+
+Compact notice
+== Уведомление
+
+Both
+== Оба
+
+Lock
+== Блокировка
+
+Unlock
+== Разблок.
+
+Lock this position against dragging.
+== Зафиксировать положение элемента.
+
+Wheel opens the list. Use arrows and Enter to choose a player.
+== Колесо открывает список. Выберите игрока стрелками и нажмите Enter.
+
+Changed settings
+== Изменённые настройки
+
+Favorite settings
+== Избранные настройки
+
+Use Manage pins and select a star.
+== Нажмите «Закрепить настройки» и выберите звезду.
+
+No changed quick settings.
+== Изменённых быстрых настроек нет.
+
+Default value: %d
+== По умолчанию: %d

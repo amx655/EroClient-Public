@@ -95,7 +95,7 @@ MACRO_CONFIG_INT(EroWidgetEstimateStyle, ero_widget_estimate_style, 1, 0, 2, CFG
 MACRO_CONFIG_INT(EroMenuLogo, ero_menu_logo, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MenuLogo")
 MACRO_CONFIG_INT(EroTabClock, ero_tab_clock, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero TabClock")
 MACRO_CONFIG_INT(EroMentionFlash, ero_mention_flash, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MentionFlash")
-MACRO_CONFIG_INT(EroMentionMark, ero_mention_mark, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MentionMark")
+MACRO_CONFIG_INT(EroMentionMark, ero_mention_mark, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MentionMark")
 MACRO_CONFIG_INT(EroTimeoutAlert, ero_timeout_alert, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero TimeoutAlert")
 MACRO_CONFIG_INT(EroDesktopAlerts, ero_desktop_alerts, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Windows alerts when minimized")
 MACRO_CONFIG_INT(EroHudSeen, ero_hud_seen, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "HUD Studio introduction seen")
@@ -481,3 +481,4 @@ MACRO_CONFIG_INT(EroWidgetDummyAngleScale, ero_widget_dummy_angle_scale, 100, 50
 MACRO_CONFIG_INT(EroWidgetDummyAngleOpacity, ero_widget_dummy_angle_opacity, 100, 10, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero WidgetDummyAngleOpacity")
 MACRO_CONFIG_INT(EroWidgetDummyAngleColor, ero_widget_dummy_angle_color, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero WidgetDummyAngleColor")
 MACRO_CONFIG_INT(EroWidgetDummyAngleStyle, ero_widget_dummy_angle_style, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero WidgetDummyAngleStyle")
+MACRO_CONFIG_INT(EroHudLocks, ero_hud_locks, 0, 0, 65535, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Locked HUD positions")

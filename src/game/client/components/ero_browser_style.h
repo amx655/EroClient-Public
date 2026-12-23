@@ -42,7 +42,7 @@ namespace EroBrowserStyle
 	inline void SettingsCard(const CUIRect &R)
 	{
 		const auto T = Palette();
-		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .18f), IGraphics::CORNER_ALL, 6);
+		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .13f), IGraphics::CORNER_ALL, 6);
 		CUIRect Inner;
 		R.Margin(.65f, &Inner);
 		Inner.Draw(SettingsSurface(), IGraphics::CORNER_ALL, 5.5f);
@@ -60,12 +60,12 @@ namespace EroBrowserStyle
 	inline void SettingsRail(CUIRect R, float Fraction, bool Hot)
 	{
 		const auto T = Palette();
-		R.HMargin((R.h - 6) / 2, &R);
+		R.HMargin((R.h - 5) / 2, &R);
 		R.Draw(T.m_Text.WithAlpha(.32f), IGraphics::CORNER_ALL, 2);
 		R.w *= std::clamp(Fraction, 0.f, 1.f);
 		if(R.w > 0)
 			R.Draw(T.m_Accent, IGraphics::CORNER_ALL, std::min(2.f, R.w / 2));
-		CUIRect{R.x + R.w - 7, R.y - 4, 14, 14}.Draw(Hot ? T.m_Text : EroThemes::Blend(T.m_Accent, T.m_Text, .65f), IGraphics::CORNER_ALL, 7);
+		CUIRect{R.x + R.w - 6.5f, R.y - 4, 13, 13}.Draw(Hot ? T.m_Text : EroThemes::Blend(T.m_Accent, T.m_Text, .65f), IGraphics::CORNER_ALL, 7);
 	}
 
 	inline bool Field(CUi *pUi, CLineInput *pInput, CUIRect R, float Size, const ColorRGBA &Fill)
@@ -168,7 +168,7 @@ namespace EroBrowserStyle
 		const auto T = Palette();
 		const auto Old = pText->GetTextColor();
 		CUIRect Icon;
-		R.VSplitLeft(21, &Icon, &R);
+		R.VSplitLeft(22, &Icon, &R);
 		pText->SetFontPreset(EFontPreset::ICON_FONT);
 		pText->TextColor(SettingsInk(T.m_Accent, SettingsSurface()));
 		pUi->DoLabel(&Icon, pIcon, 11, TEXTALIGN_ML);
@@ -184,8 +184,8 @@ namespace EroBrowserStyle
 		const auto T = Palette();
 		const float Select = Motion(pId, Active ? 1.f : 0.f, true, .14f);
 		const float Light = Feedback(pUi, pId, R);
-		const auto Base = EroThemes::Blend(T.m_Panel, T.m_Text, .075f);
-		const auto Fill = EroThemes::Blend(Base, T.m_Accent, .22f * Select + .13f * Light);
+		const auto Base = EroThemes::Blend(T.m_Panel, T.m_Text, .055f);
+		const auto Fill = EroThemes::Blend(Base, T.m_Accent, .20f * Select + .16f * Light);
 		R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
 		if(Select > .01f)
 			CUIRect{R.x + 5, R.y + R.h - 2, std::max(1.f, R.w - 10), 1.5f}.Draw(T.m_Accent.WithAlpha(Select), 0, 0);
@@ -210,7 +210,7 @@ namespace EroBrowserStyle
 		const float Light = Feedback(pUi, pId, R);
 		if(Light > .01f)
 			R.Draw(T.m_Accent.WithAlpha(.13f * Light), IGraphics::CORNER_ALL, 4);
-		CUIRect{R.x + 3, R.y + R.h - .5f, R.w - 6, .5f}.Draw(T.m_Text.WithAlpha(.11f), 0, 0);
+		CUIRect{R.x + 3, R.y + R.h - .5f, R.w - 6, .5f}.Draw(T.m_Text.WithAlpha(.075f), 0, 0);
 	}
 
 	inline void SwitchRow(CUi *pUi, const void *pId, CUIRect R, const char *pLabel, bool On)

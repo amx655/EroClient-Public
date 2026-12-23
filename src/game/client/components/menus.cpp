@@ -2678,6 +2678,7 @@ void CMenus::OnStateChange(int NewState, int OldState)
 	if(NewState == IClient::STATE_OFFLINE)
 	{
 		EroWidgets::Mention = -10;
+		EroWidgets::Sender[0] = 0;
 		if(EroConnect::TimeoutNotice && OldState == IClient::STATE_ONLINE && g_Config.m_EroTimeoutAlert)
 			Client()->Notify("EroClient", Localize("Connection timed out"));
 		EroConnect::TimeoutNotice = false;
@@ -2805,7 +2806,8 @@ static void RenderHudEditor(CGameClient *pGame)
 			const auto &Box = aBox[Index];
 			if(Box.w > 0 && pUi->MouseHovered(&Box))
 			{
-				Selected = Drag = Index;
+				Selected = Index;
+				Drag = Locked(Index) ? -1 : Index;
 				s_Grab = pUi->MousePos() - vec2(Box.x, Box.y);
 				break;
 			}
@@ -2831,13 +2833,22 @@ static void RenderHudEditor(CGameClient *pGame)
 			D.X = Offset(pUi->MouseX() - s_Grab.x, Screen.w - 16 - Box.w, 1, 4096);
 			D.Y = Offset(pUi->MouseY() - s_Grab.y, Screen.h - 16 - Box.h, 2, 600);
 		}
-		else if(Snap)
+		if(Snap)
 		{
-			const auto Guide = Accent.WithAlpha(.5f);
-			if(D.X % 50 == 0)
-				CUIRect{Area.x + (Area.w - 1) * D.X / 100, Area.y, 1, Area.h}.Draw(Guide, 0, 0);
-			if(D.Y % 50 == 0)
-				CUIRect{Area.x, Area.y + (Area.h - 1) * D.Y / 100, Area.w, 1}.Draw(Guide, 0, 0);
+			CUIRect Bounds = Area;
+			if(Selected == 13)
+				Screen.Margin(8, &Bounds);
+			const float X = pUi->MouseX() - s_Grab.x - Bounds.x;
+			const float Y = pUi->MouseY() - s_Grab.y - Bounds.y;
+			for(float K : {0.f, .5f, 1.f})
+			{
+				const float Dx = X - (Bounds.w - Box.w) * K;
+				const float Dy = Y - (Bounds.h - Box.h) * K;
+				if(std::abs(Dx) < 22 || (K == 0 && Dx < 0) || (K == 1 && Dx > 0))
+					CUIRect{Bounds.x + (Bounds.w - 1) * K, Bounds.y, 1, Bounds.h}.Draw(Accent.WithAlpha(std::abs(Dx) <= 7 ? .95f : .4f), 0, 0);
+				if(std::abs(Dy) < 22 || (K == 0 && Dy < 0) || (K == 1 && Dy > 0))
+					CUIRect{Bounds.x, Bounds.y + (Bounds.h - 1) * K, Bounds.w, 1}.Draw(Accent.WithAlpha(std::abs(Dy) <= 7 ? .95f : .4f), 0, 0);
+			}
 		}
 	}
 	if(Box.w > 0)
@@ -2879,7 +2890,12 @@ static void RenderHudEditor(CGameClient *pGame)
 				if(Button(j < 8 ? j : j + 10, j == i ? A : B, Localize(Items[j].Name), Selected == j))
 					NextSelection = j;
 		}
-		Line(21).VSplitMid(&A, &B, 5);
+		Line(21).VSplitLeft(86, &A, &B);
+		B.VSplitMid(&B, &C, 4);
+		if(Button(26, C, Localize(Locked(Selected) ? "Unlock" : "Lock"), Locked(Selected)))
+			Locks ^= 1 << Selected;
+		if(pUi->MouseHovered(&C) && g_Config.m_EroSmartHints)
+			pGame->m_Tooltips.DoToolTip(&s_aButtons[26], &C, Localize("Lock this position against dragging."));
 		if(Button(9, A, Localize("Visible"), D.Enabled))
 			D.Enabled ^= 1;
 		if(Button(10, B, Localize("Snap"), Snap))
@@ -2907,7 +2923,10 @@ static void RenderHudEditor(CGameClient *pGame)
 		B.VSplitLeft(5, nullptr, &B);
 		B.VSplitMid(&B, &C, 5);
 		if(Button(15, A, Localize("Reset")))
+		{
+			Locks &= ~(1 << Selected);
 			D = {0, Items[Selected].DefaultX, Items[Selected].DefaultY, Selected == 13 ? 12 : 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
+		}
 		if(Button(16, B, Localize("Cancel")))
 			Finish(false);
 		if(Button(17, C, Localize("Save"), true))
