@@ -17,7 +17,10 @@ namespace EroBrowserStyle
 	inline void SettingsCard(const CUIRect &R)
 	{
 		const auto T = Palette();
-		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .045f), IGraphics::CORNER_ALL, 6);
+		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .18f), IGraphics::CORNER_ALL, 6);
+		CUIRect Inner;
+		R.Margin(.65f, &Inner);
+		Inner.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .045f), IGraphics::CORNER_ALL, 5.5f);
 	}
 
 	inline void SettingsSwitch(CUIRect R, float Value)
@@ -126,16 +129,73 @@ namespace EroBrowserStyle
 		return Motion(pId, pUi->ActiveItem() == pId ? 1.f : pUi->MouseHovered(&R) ? .5f : 0.f);
 	}
 
-	inline void SwitchRow(CUi *pUi, const void *pId, CUIRect R, const char *pLabel, bool On, const EroThemes::Palette &T)
+	// Settings share geometry with their hit targets. Motion only changes paint.
+	inline bool SettingsColumns(const CUIRect &R, CUIRect &Left, CUIRect &Right, float Minimum = 248.f)
 	{
-		Divider(R);
+		if(R.w < Minimum * 2 + 8)
+			return false;
+		R.VSplitMid(&Left, &Right, 8);
+		return true;
+	}
+
+	inline void SettingsHeading(CUi *pUi, ITextRender *pText, CUIRect R, const char *pIcon, const char *pLabel)
+	{
+		const auto T = Palette();
+		const auto Old = pText->GetTextColor();
+		CUIRect Icon;
+		R.VSplitLeft(21, &Icon, &R);
+		pText->SetFontPreset(EFontPreset::ICON_FONT);
+		pText->TextColor(EroThemes::Readable(T.m_Accent, T.m_Panel));
+		pUi->DoLabel(&Icon, pIcon, 11, TEXTALIGN_ML);
+		pText->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		pText->TextColor(EroThemes::Readable(T.m_Text, T.m_Panel));
+		const float Width = pText->TextWidth(13.f, pLabel);
+		pUi->DoLabel(&R, pLabel, 13.f * std::clamp((R.w - 3) / std::max(1.f, Width), .65f, 1.f), TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = true});
+		pText->TextColor(Old);
+	}
+
+	inline ColorRGBA SettingsSegment(CUi *pUi, const void *pId, CUIRect R, bool Active)
+	{
+		const auto T = Palette();
+		const float Select = Motion(pId, Active ? 1.f : 0.f, true, .14f);
+		const float Light = Feedback(pUi, pId, R);
+		const auto Base = EroThemes::Blend(T.m_Panel, T.m_Text, .075f);
+		const auto Fill = EroThemes::Blend(Base, T.m_Accent, .34f * Select + .19f * Light);
+		R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
+		if(Select > .01f)
+			CUIRect{R.x + 5, R.y + R.h - 2, std::max(1.f, R.w - 10), 1.5f}.Draw(T.m_Accent.WithAlpha(Select), 0, 0);
+		return Fill;
+	}
+
+	inline bool SettingsReset(CUi *pUi, ITextRender *pText, const void *pId, CUIRect R)
+	{
+		SettingsSegment(pUi, pId, R, false);
+		const auto Old = pText->GetTextColor();
+		pText->SetFontPreset(EFontPreset::ICON_FONT);
+		pText->TextColor(Palette().m_Text);
+		pUi->DoLabel(&R, "\uF0E2", 11, TEXTALIGN_MC);
+		pText->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		pText->TextColor(Old);
+		return pUi->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT);
+	}
+
+	inline void SettingsListRow(CUi *pUi, const void *pId, CUIRect R)
+	{
+		const auto T = Palette();
+		const float Light = Feedback(pUi, pId, R);
+		if(Light > .01f)
+			R.Draw(T.m_Accent.WithAlpha(.13f * Light), IGraphics::CORNER_ALL, 4);
+		CUIRect{R.x + 3, R.y + R.h - .5f, R.w - 6, .5f}.Draw(T.m_Text.WithAlpha(.11f), 0, 0);
+	}
+
+	inline void SwitchRow(CUi *pUi, const void *pId, CUIRect R, const char *pLabel, bool On)
+	{
+		SettingsListRow(pUi, pId, R);
 		CUIRect Track;
 		R.VSplitRight(27, &R, &Track);
-		pUi->DoLabel(&R, pLabel, 12, TEXTALIGN_ML);
-		Track.HMargin((Track.h - 13) / 2, &Track);
-		const float Phase = Motion(pId, On ? 1.f : 0.f, true);
-		Track.Draw(EroThemes::Blend(T.m_Text.WithAlpha(.19f), T.m_Accent, Phase), IGraphics::CORNER_ALL, 6.5f);
-		CUIRect{Track.x + 2 + 14 * Phase, Track.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+		R.VSplitRight(4, &R, nullptr);
+		pUi->DoLabel(&R, pLabel, 11.5f, TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = true});
+		SettingsSwitch(Track, Motion(pId, On ? 1.f : 0.f, true));
 	}
 
 	// One transition per visible surface. Never retain list entries or move hitboxes.

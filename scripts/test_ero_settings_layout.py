@@ -31,6 +31,22 @@ font=ImageFont.truetype(str(root/'data/fonts/DejaVuSans.ttf'),115)
 def measure(text):
     return font.getlength(text)/10
 
+hints = {int(i): t for i,t in re.findall(r'case (\d+): return Localize\("([^"]+)"\);',ui.split('auto RouteHint')[1].split('default:')[0])}
+assert set(hints) == set(labels)
+assert all(hints[k] in ru for k in hints)
+experience=(root/'src/game/client/components/ero_experience.cpp').read_text()
+style=(root/'src/game/client/components/ero_browser_style.h').read_text()
+assert all(name in style for name in ['SettingsColumns','SettingsReset','SettingsSwitch','SettingsHeading','SettingsSegment','SettingsListRow','SettingsRail'])
+markers=[
+    ['SettingsCard(Style)', 'PreviewTile(Inner', 'ResetIcon(&Reset,'],
+    ['Folder == 15 || Folder == 33','Toggle(40,','auto &Margin = EroAntiPing','Folder == 14','Folder == 13'],
+    ['ConfigureHud(&s_EditHud', 'CardHeader(Left, "Indicators"', 'SettingsColumns(MainView, Notices','EroTab()'],
+    ['Group(Left, Localize("Monitoring HUD"))','RenderPart(MEASURE)','RenderPart(OPTIMIZE)','RenderPart(EVENTS)','NET_STATS'],
+    ['SettingsColumns(Content, Incoming','SettingsColumns(MainView, Binding','SettingsCard(PreviewPane)'],
+    ['Pair(49, 49, Player','Pair(62, 62','Pair(134, 134','EroAudio::KeepPreview'],
+    ['EroMigration::Draw','Pair(44, 44','const int Cols = Body.w >= 504','SettingsListRow(Ui(), &Buttons[i + 3]'],
+    ['Pair(118, 118','Pair(40, 40','EroUpdates::CanCheck','Search guides']]
+checked=[0]*8
 resolutions=[(800,600),(1024,768),(1280,720),(1280,1024),(1366,768),(1440,900),(1920,1080),(2560,1440),(3440,1440),(3840,2160)]
 cases=0
 for x,y in resolutions:
@@ -67,11 +83,24 @@ for x,y in resolutions:
                     available=h-58-restart-35-top-30-(29 if i==7 else 0)
                     assert available>=340,(x,y,name,available)
                     cases+=1
+                    checked[i]+=1
+                    for minimum in [248,288]:
+                        inner=body-18
+                        if inner>=2*minimum+8:
+                            col=(inner-8)/2
+                            assert col>=minimum and col+8+col<=inner+.001
+                        else:
+                            assert inner>=minimum
+
     content=body-6-12
-    column=(content-7)/2 if content>=510 else content
-    assert column >= 251 and column-16-59 >= measure(ru["Widget appearance"])*13/11.5
+    column=(content-8)/2 if content>=504 else content
+    assert column >= 248 and column-16-24-21 >= measure(ru["Widget appearance"])*13/11.5
     gallery=content if content<485 else content-10-min(265,max(206,content*.28))
     cols=min(5,max(1,int((gallery-14)/108)))
     tile=(gallery-14)/cols
     assert tile>=108 and min(81,max(65,tile*.59))>=65
 print(f'{cases} shell layouts, {len(resolutions)} resolutions, RU/EN, {len(labels)} unique destinations')
+for i,(name,primary,advanced) in enumerate(groups):
+    assert all(mark in ui+experience for mark in markers[i]),name
+    assert checked[i]==len(resolutions)*4*(1+bool(advanced))
+    print(name,len(primary+advanced),checked[i],'layouts, routes, translations and control markers OK')

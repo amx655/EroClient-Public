@@ -6323,3 +6323,147 @@ Mentions
 
 Widget appearance
 == Оформление виджета
+
+Star a palette to keep it in Favorites.
+== Звёздочка добавляет палитру в избранное.
+
+Choose a scene or adjust how a local image fits.
+== Выберите сцену или подгоните локальное изображение.
+
+Compare aspect ratios before changing the game view.
+== Сравните пропорции до изменения вида игры.
+
+Tune menu density and motion without changing gameplay.
+== Настройте компоновку и анимации меню без изменения игры.
+
+Use the offline tester to check key responses.
+== Проверьте отклик клавиш в автономном тестере.
+
+Extra prediction margin may add latency.
+== Дополнительный запас предсказания может увеличить задержку.
+
+Check aim timing on a practice map first.
+== Сначала проверьте момент прицеливания на тренировочной карте.
+
+Check server rules before using optional input modes.
+== Проверьте правила сервера перед включением режимов ввода.
+
+Debounce filters repeated presses. Releases still pass through.
+== Фильтр подавляет повторные нажатия, но пропускает отпускания.
+
+Drag the preview to position Ero Chat.
+== Перетащите окно предпросмотра, чтобы разместить Ero Chat.
+
+Translation sends text to the selected service. Use a trusted endpoint.
+== Текст передаётся выбранному сервису. Используйте доверенный адрес.
+
+Review the binding used for chat actions.
+== Проверьте клавишу для действий с сообщениями.
+
+Prediction time and server ping are different measurements.
+== Время предсказания и пинг сервера измеряются отдельно.
+
+Inspect recent spikes before changing graphics settings.
+== Проверьте недавние скачки перед изменением графики.
+
+Compare proposed changes with current values before applying.
+== Сравните предложенные значения с текущими до применения.
+
+Use the same map, resolution and renderer for repeatable comparisons.
+== Сравнивайте на одной карте с одинаковым разрешением и рендерером.
+
+Sample age indicates when the last measurement arrived.
+== Возраст показывает, как давно получен последний замер.
+
+Use the HUD editor to move the team panel.
+== Переместите панель команды в редакторе HUD.
+
+Choose when to show team alerts.
+== Выберите условия для командных уведомлений.
+
+Review activity from the current session.
+== Просмотрите статистику текущей сессии.
+
+Select a map to inspect previous sessions.
+== Выберите карту для просмотра прошлых сессий.
+
+Review a run using available session data.
+== Разберите забег по доступным данным сессии.
+
+Preview player labels before applying changes.
+== Проверьте подписи игроков до применения.
+
+Preview map details with the current palette.
+== Оцените детали карты с текущей палитрой.
+
+Compare effects before applying changes.
+== Сравните эффекты перед применением.
+
+Choose how the scoreboard appears while TAB is held.
+== Настройте вид таблицы при удержании TAB.
+
+Select a profile to inspect differences before applying.
+== Выберите профиль для сравнения до применения.
+
+Review supported settings before importing.
+== Проверьте список поддерживаемых настроек до импорта.
+
+Back up the current layout before restoring another one.
+== Сохраните текущую компоновку перед восстановлением другой.
+
+Master volume affects both game and interface sounds.
+== Общая громкость влияет и на игру, и на интерфейс.
+
+Preview a sound before assigning it to an event.
+== Прослушайте звук до назначения событию.
+
+Change the menu music level independently.
+== Настройте громкость музыки меню отдельно.
+
+Test interface cues and mute individual categories.
+== Проверьте звуки интерфейса и отключите лишние категории.
+
+Select a widget to resize it. Connect to edit positions in game.
+== Выберите виджет для изменения размера. Для перемещения подключитесь к игре.
+
+Desktop alerts require system notifications.
+== Для оповещений рабочего стола нужны системные уведомления.
+
+Inspect differences before confirming a module reset.
+== Проверьте изменения до подтверждения сброса модуля.
+
+Check local files and settings for problems.
+== Проверьте локальные файлы и настройки на ошибки.
+
+Search guides by feature name.
+== Ищите инструкции по названию функции.
+
+Review friend features and privacy options.
+== Просмотрите возможности списка друзей и настройки приватности.
+
+Learn how to interpret frame and network samples.
+== Узнайте, как читать показатели кадров и сети.
+
+Review asset installation and recovery steps.
+== Изучите установку и восстановление ресурсов.
+
+Review what gets sent to the translation service.
+== Проверьте, что передаётся сервису перевода.
+
+Learn how to read network variation.
+== Узнайте, что означают колебания задержки.
+
+Compare smoothing and prediction options.
+== Сравните параметры сглаживания и предсказания.
+
+Review input settings and the offline tester.
+== Изучите настройки ввода и автономный тестер.
+
+Details
+== Подробности
+
+Choose a module to review changes.
+== Выберите модуль для сравнения.
+
+Nothing changes until you confirm.
+== Изменения требуют подтверждения.

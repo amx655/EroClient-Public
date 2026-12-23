@@ -17,7 +17,7 @@ namespace EroExperience
 	void Init(CGameClient *G);
 	void Update(CGameClient *G, bool Shutdown = false);
 	void Open(int Section);
-	void Draw(CGameClient *G, CUIRect R, int &Section, int Folder, bool ResetNow);
+	void Draw(CGameClient *G, CUIRect R, int &Section, int Folder, bool ResetNow, const char *pSectionIcon, const char *pSectionTitle);
 	void Cue(CGameClient *G, int Sound, bool Alert = false, bool Test = false);
 	// Only visual interpolation uses this duration. Actions are always immediate.
 	inline float MotionSeconds(int Level, float Balanced)

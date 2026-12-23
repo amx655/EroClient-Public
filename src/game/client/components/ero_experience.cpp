@@ -469,7 +469,7 @@ namespace EroExperience
 		const char *ProfileNames[] = {"KoG Competitive", "Comfort", "Visual", "DDNet / Ero"};
 		const char *VisualNames[] = {"Competitive", "Balanced", "Beautiful", "Custom"};
 	}
-	void Draw(CGameClient *G, CUIRect R, int &Section, int Folder, bool ResetNow)
+	void Draw(CGameClient *G, CUIRect R, int &Section, int Folder, bool ResetNow, const char *pSectionIcon, const char *pSectionTitle)
 	{
 		static int PreviousFolder = 0;
 		if(Section != Page || PreviousFolder != Folder)
@@ -517,7 +517,7 @@ namespace EroExperience
 			return L;
 		};
 		static CButtonContainer Keys[248];
-		static float Hover[248]{}, On[248]{}, Press[248]{}, Pos[128]{}, Glow[128]{};
+		static float Pos[128]{}, Glow[128]{};
 		static int LastValue[128]{};
 		const char *Tip = nullptr;
 		auto Hint = [&](CUIRect L, const char *S) {
@@ -527,22 +527,15 @@ namespace EroExperience
 				Tip = Localize(S);
 		};
 		auto Button = [&](int Id, CUIRect L, const char *S, bool Active = false, int Sound = SOUND_CHAT_CLIENT) {
-			float H = Ease(Hover[Id], U->MouseHovered(&L), .10f);
-			float K = Ease(On[Id], Active, .15f);
-			float P = Ease(Press[Id], U->ActiveItem() == &Keys[Id], .08f);
-			bool Click = U->DoButtonLogic(&Keys[Id], 0, &L, BUTTONFLAG_LEFT);
-			auto Fill = EroThemes::Blend(Raised, T.m_Accent, .30f * K + .10f * H + .15f * P);
-			if(S)
-				L.Draw(Fill, IGraphics::CORNER_ALL, 4);
-			else
-				EroBrowserStyle::Divider(L);
-			if(S && K > .01f)
-				CUIRect{L.x + 3, L.y + 6, 2, L.h - 12}.Draw(Accent.WithAlpha(K), IGraphics::CORNER_ALL, 1);
+			const bool Click = U->DoButtonLogic(&Keys[Id], 0, &L, BUTTONFLAG_LEFT);
 			if(S)
 			{
-				L.VMargin(5, &L);
+				const auto Fill = EroBrowserStyle::SettingsSegment(U, &Keys[Id], L, Active);
+				L.VMargin(4, &L);
 				Label(L, S, 11.5f, EroThemes::Readable(Ink, Fill), TEXTALIGN_MC);
 			}
+			else
+				EroBrowserStyle::SettingsListRow(U, &Keys[Id], L);
 			if(Click)
 			{
 				if(Sound >= 0)
@@ -564,7 +557,7 @@ namespace EroExperience
 				L.VSplitRight(18, &L, nullptr);
 			}
 			Label(L, Title, 11.5f, Ink);
-			EroBrowserStyle::SettingsSwitch(Track, On[Id]);
+			EroBrowserStyle::SettingsSwitch(Track, EroBrowserStyle::Motion(&Keys[Id], Value ? 1.f : 0.f, true));
 			return Click;
 		};
 		auto Slider = [&](int Id, CUIRect L, int &Value, int Min, int Max, const char *Title, const char *Info) {
@@ -636,17 +629,16 @@ namespace EroExperience
 		// Reserve both cards before rendering so the scroll extent also works
 		// when narrow windows stack the right column below the left one.
 		auto Pair = [&](float LeftHeight, float RightHeight, CUIRect &Left, CUIRect &Right) {
-			if(Body.w < 510)
+			if(EroBrowserStyle::SettingsColumns(Body, Left, Right))
 			{
-				Left = Line(Body, LeftHeight, 7);
-				Right = Line(Body, RightHeight, 7);
+				Left.h = LeftHeight;
+				Right.h = RightHeight;
+				Line(Body, std::max(LeftHeight, RightHeight), 8);
 			}
 			else
 			{
-				auto Row = Line(Body, std::max(LeftHeight, RightHeight), 7);
-				Row.VSplitMid(&Left, &Right, 7);
-				Left.h = LeftHeight;
-				Right.h = RightHeight;
+				Left = Line(Body, LeftHeight, 8);
+				Right = Line(Body, RightHeight, 8);
 			}
 		};
 		auto CardHeader = [&](CUIRect &Area, const char *pTitle, int ResetId = -1) {
@@ -656,16 +648,21 @@ namespace EroExperience
 			if(ResetId >= 0)
 			{
 				CUIRect Action;
-				Head.VSplitRight(59, &Head, &Action);
-				Reset = Button(ResetId, Action, Localize("Reset"));
+				Head.VSplitRight(24, &Head, &Action);
+				if(U->MouseHovered(&Action))
+					G->m_Tooltips.DoToolTip(&Keys[ResetId], &Action, Localize("Reset"));
+				Reset = EroBrowserStyle::SettingsReset(U, Text, &Keys[ResetId], Action);
+				if(Reset)
+					Feedback(CONFIRM);
 			}
-			Label(Head, Localize(pTitle), 13, Ink);
+			EroBrowserStyle::SettingsHeading(U, Text, Head, pSectionIcon, Localize(pTitle));
 			return Reset;
 		};
 		auto Banner = Line(Body, 23, 4);
 		CUIRect More;
 		Banner.VSplitRight(106, &Banner, &More);
 		Banner.VSplitRight(6, &Banner, nullptr);
+		EroBrowserStyle::SettingsHeading(U, Text, Banner, pSectionIcon, pSectionTitle);
 		Hint(More, Summary[M]);
 		if(Button(0, More,
 			   Help   ? Localize("Back") :
@@ -891,7 +888,7 @@ namespace EroExperience
 		else if(M == 1)
 		{
 			if(Part == 2)
-				EroMigration::Draw(G, Line(Body, 260), false);
+				EroMigration::Draw(G, Card(Line(Body, 276)), false);
 			else
 			{
 			const auto Live = Snapshot();
@@ -956,7 +953,7 @@ namespace EroExperience
 			for(int k = 0; k < 4 + Profiles.Size && Active < 0; k++)
 				if(Get(k) == Live)
 					Active = k;
-			int Cols = Body.w > 750 ? 4 : Body.w > 520 ? 3 : Body.w > 310 ? 2 : 1;
+			const int Cols = Body.w >= 504 ? 2 : 1;
 			CUIRect Row;
 			for(int i = 0; i < 4 + Profiles.Size; i++)
 			{
@@ -964,6 +961,9 @@ namespace EroExperience
 					Row = Line(Body, 54);
 				auto A = Cell(Row, i % Cols, Cols);
 				auto V = Get(i);
+				EroBrowserStyle::SettingsCard(A);
+				if(Selected == i)
+					A.DrawOutline(Accent.WithAlpha(.75f));
 				if(Button(10 + i, A, nullptr, Selected == i))
 					SelectProfile(i);
 				A.Margin(7, &A);
@@ -1088,9 +1088,12 @@ namespace EroExperience
 			auto &Mix = EroAudio::Mixes[0];
 			if(Part == 3)
 			{
-			if(Switch(120, Line(Body, 24), g_Config.m_SndMusic, Localize("Sakura Lo-Fi"), "Local menu music. Fades when connecting."))
+			CUIRect Player, Volume;
+			Pair(49, 49, Player, Volume);
+			Player = Card(Player);
+			if(Switch(120, Player, g_Config.m_SndMusic, Localize("Sakura Lo-Fi"), "Local menu music. Fades when connecting."))
 				G->m_Menus.UpdateMusicState();
-			Slider(121, Line(Body, 49), g_Config.m_SndBackgroundMusicVolume, 0, 100, Localize("Background music volume"), nullptr);
+			Slider(121, Volume, g_Config.m_SndBackgroundMusicVolume, 0, 100, Localize("Background music volume"), nullptr);
 			}
 			if(Part == 2)
 			{
@@ -1373,8 +1376,13 @@ namespace EroExperience
 			CUIRect L;
 			if(Folder == 102)
 			{
-				L = Line(Body, 29);
-			if(Button(4, L, Localize("Run check"), true))
+				CUIRect Check, Result;
+				Pair(40, 40, Check, Result);
+				if(!Checked)
+					Label(Card(Result), Localize("No checks have run yet"), 11, Muted);
+				else
+					Label(Card(Result), Faults ? Localize("Problem found") : MissingSlots ? Localize("Needs attention") : Localize("All checked items passed"), 12, Accent);
+			if(Button(4, Check, Localize("Run check"), true))
 			{
 				Checked = false;
 				Pending = Task::Check;
@@ -1384,13 +1392,14 @@ namespace EroExperience
 			}
 			if(Folder == 73)
 			{
-				L = Line(Body, 29);
-			if(Button(5, Cell(L, 0, 2), Localize("Back up")))
+				CUIRect Save, Restore;
+				Pair(44, 44, Save, Restore);
+			if(Button(5, Card(Save), Localize("Back up")))
 			{
 				ConfirmAction = 1;
 				BackupReady = false;
 			}
-			if(Button(6, Cell(L, 1, 2), Localize("Restore")))
+			if(Button(6, Card(Restore), Localize("Restore")))
 			{
 				ConfirmAction = 0;
 				Pending = Task::ReadBackup;
@@ -1401,12 +1410,6 @@ namespace EroExperience
 			{
 			if(Checked)
 			{
-				auto Result = Card(Line(Body, 40));
-				Label(Result,
-					Faults       ? Localize("Problem found") :
-					MissingSlots ? Localize("Needs attention") :
-						       Localize("All checked items passed"),
-					13, Accent);
 				const char *Problems[] = {"Invalid values. Review the affected module before saving.",
 					"Missing scenery atlas. Restore data/ero_scenes.png from the release.",
 					"Menu maps missing. Restore the data/themes folder.", "Cannot read profiles. Recover ero_profiles_112.bin from a copy.",
@@ -1423,19 +1426,30 @@ namespace EroExperience
 						Label(Line(Body, 23), B, 11, Ink);
 					}
 			}
-			else
-				Label(Line(Body, 26), Localize("No checks have run yet"), 12, Muted);
+
 			}
 			if(Folder == 101)
 			{
-			Label(Line(Body, 22), Localize("Reset one module"), 13, Ink);
-			L = Line(Body, 28);
-			for(int i = 0; i < 3; i++)
-				if(Button(7 + i, Cell(L, i, 3), Titles[i == 0 ? 0 : i + 1], ConfirmAction == 2 && ResetGroup == i))
+				CUIRect Modules, Explanation;
+				Pair(118, 118, Modules, Explanation);
+				CardHeader(Modules, "Reset one module");
+				CardHeader(Explanation, "Preview");
+				Label(Line(Explanation, 21), Localize("Choose a module to review changes."), 11, Muted);
+				Label(Line(Explanation, 21), Localize("Nothing changes until you confirm."), 11, Muted);
+				for(int i = 0; i < 3; i++)
 				{
-					ResetGroup = i;
-					ConfirmAction = 2;
-					BackupReady = false;
+					auto Row = Line(Modules, 22, 3);
+					CUIRect Icon;
+					Row.VSplitRight(25, &Row, &Icon);
+					Label(Row, Titles[i == 0 ? 0 : i + 1], 12, Ink);
+					if(U->MouseHovered(&Icon))
+						G->m_Tooltips.DoToolTip(&Keys[7+i], &Icon, Localize("Reset"));
+					if(EroBrowserStyle::SettingsReset(U, Text, &Keys[7+i], Icon))
+					{
+						ResetGroup = i;
+						ConfirmAction = 2;
+						BackupReady = false;
+					}
 				}
 			}
 			if(BackupReady || ConfirmAction)
