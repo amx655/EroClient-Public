@@ -6467,3 +6467,96 @@ Choose a module to review changes.
 
 Nothing changes until you confirm.
 == Изменения требуют подтверждения.
+
+Settings search
+== Поиск настроек
+
+Manage pins
+== Закрепить настройки
+
+Reset section
+== Сбросить раздел
+
+More settings
+== Дополнительные настройки
+
+Ero Guide
+== Справка Ero
+
+Fast Input · local prediction
+== Fast Input · локальное предсказание
+
+Subtick Aiming 2.0 · aim timing
+== Subtick Aiming 2.0 · момент прицеливания
+
+Auto Margin · prediction margin
+== Автозапас предсказания
+
+Sakura Lo-Fi
+== Сакура · лоу-фай
+
+Obsidian
+== Обсидиан
+
+Ember
+== Уголёк
+
+Orbit
+== Орбита
+
+Lotus
+== Лотос
+
+Glacier
+== Ледник
+
+Verdant
+== Зелень
+
+Midnight
+== Полночь
+
+Crimson
+== Багрянец
+
+Abyss
+== Бездна
+
+Neon
+== Неон
+
+Sakura
+== Сакура
+
+Royal
+== Королевская
+
+Emerald
+== Изумруд
+
+Summer
+== Лето
+
+Autumn
+== Осень
+
+Winter
+== Зима
+
+Network Monitor 2.0  /  Latency Benchmark
+== Мониторинг сети · тест задержки
+
+Gameplay  /  AntiPing
+== Игра · компенсация задержки
+
+Gameplay  /  Input
+== Игра · ввод
+
+Market 3.0
+== Магазин 3.0
+
+Ero Friends
+== Друзья Ero
+
+Ero Motion 2.0
+== Анимации Ero Motion 2.0

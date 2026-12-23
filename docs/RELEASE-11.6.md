@@ -1,21 +1,11 @@
-## 🇷🇺 Ero Settings — восемь категорий
+## 🇷🇺 Настройки EroClient
 
-Откройте **Настройки → EroClient**. Справа остаются 16 исходных вкладок DDNet/TClient. Внутри EroClient доступно 45 подвкладок с подсказками на русском и английском языках. Для поиска по всем настройкам нажмите **Ctrl+K**.
+В **Настройках → EroClient** сохранены восемь разделов и поиск **Ctrl+K**. В правой колонке активная вкладка отмечена полоской. Переключатели и ползунки стали крупнее. На узких экранах палитра переходит под галерею. Для встроенных тем добавлены русские названия.
 
-- **Оформление и Игра.** Миниатюры, группы настроек ввода и параметры AntiPing получили общие заголовки и кнопки. Значок со стрелкой возвращает исходные значения в соответствующей группе.
-- **HUD и Производительность.** Обновлены карточки виджетов и команды, мониторинг, диагностика и сравнение параметров оптимизации. Редактор HUD по-прежнему открывается в игре.
-- **Общение и Звук.** Настройки перевода входящих сообщений и черновиков разделены. Обновлены элементы выбора звуков и настройки музыки.
-- **Профили и Система.** Карточки профилей отмечают текущий выбор. Перед сбросом модуля можно проверить изменения и отменить действие.
+Закрепление, сброс с подтверждением и переход к дополнительным настройкам находятся в одной строке там, где доступны. Настройки Alpha.16 совместимы. Перед обновлением сохраните копию конфигурации. Тестовая версия для Windows x64.
 
-На узких экранах группы располагаются друг под другом. Широкие таблицы и предупреждения занимают всю строку. Сохранены конфиги Alpha.15, темы, Ero Motion и канал обновлений. Windows x64, OpenGL / Vulkan. Проверено 480 расчётных вариантов навигации. Отображение, ввод и частоту кадров необходимо проверить на Windows.
+## 🇬🇧 EroClient settings
 
-## 🇬🇧 Ero Settings — eight categories
+**Settings → EroClient** keeps all eight categories and **Ctrl+K** search. The right sidebar marks the active tab with a thin line. Switches and sliders are larger. On narrow screens the palette moves below the gallery. Built-in themes have Russian display names.
 
-Open **Settings → EroClient**. The original 16 DDNet/TClient tabs stay on the right. All 45 EroClient subpages have English and Russian hints. Press **Ctrl+K** for global search.
-
-- **Visual design and Game.** Theme previews, input groups and AntiPing share headings and controls. Arrow icons reset the corresponding settings.
-- **HUD and Performance.** Refined widget and team cards, monitoring, diagnostics and the optimizer comparison. The live HUD editor remains available in game.
-- **Communication and Sound.** Incoming and draft translation settings have separate sections. Updated sound selection and music controls.
-- **Profiles and System.** Profile cards highlight the selection. Module resets retain their review and confirmation step.
-
-Groups stack on narrow displays. Wide tables and notices retain full rows. Alpha.15 configuration, themes, Ero Motion and the update channel are preserved. Windows x64, OpenGL / Vulkan. 480 navigation layouts checked mathematically. Native Windows rendering, input and frame rate still need verification.
+Pinning, confirmed reset and advanced options share one row where available. Alpha.16 settings remain compatible. Back up your configuration before updating. Windows x64 prerelease.

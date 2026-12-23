@@ -68,7 +68,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	// render background
 	CUIRect Button, TabBar, RestartBar;
 	MainView.VSplitRight(120.0f, &MainView, &TabBar);
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	MainView.Draw(EroThemes::Current().m_Back.WithAlpha(1), IGraphics::CORNER_B, 10.0f);
 	MainView.Margin(g_Config.m_UiSettingsPage == SETTINGS_ERO ? 7.f : 20.f, &MainView);
 
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
@@ -200,7 +200,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 91: return Localize("HUD widgets");
 		case 21: return Localize("Chat style");
 		case 42: return Localize("Team alerts");
-		case 111: return "Ero Guide";
+		case 111: return Localize("Ero Guide");
 		default: return Id < 0 ? apTabs[-Id - 1] : Localize(apFolders[Id / 10][Id % 10 - 1]);
 		}
 	};
@@ -224,7 +224,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	const int ActiveGroup = CategoryOf(RouteId, &ShowAdvanced);
 	const auto &GroupInfo = s_aCategories[ActiveGroup];
 	const auto NavTheme = EroBrowserStyle::Palette();
-	const ColorRGBA NavBackground = EroThemes::Secondary().WithAlpha(.94f);
+	const ColorRGBA NavBackground = EroThemes::Current().m_Panel.WithAlpha(1);
 	const auto OldText = TextRender()->GetTextColor();
 	auto FitLabel = [&](CUIRect R, const char *pText, float Size, int Align) {
 		const float Width = TextRender()->TextWidth(Size, pText);
@@ -232,7 +232,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	};
 	auto NavButton = [&](CButtonContainer *pId, CUIRect R, const char *pText, bool Active, const char *pIcon = nullptr) {
 		const auto Fill = EroBrowserStyle::SettingsSegment(Ui(), pId, R, Active);
-		TextRender()->TextColor(EroThemes::Readable(NavTheme.m_Text, Fill));
+		TextRender()->TextColor(EroBrowserStyle::SettingsInk(NavTheme.m_Text, Fill));
 		if(pIcon)
 		{
 			CUIRect Icon;
@@ -287,11 +287,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 	// Preserve the native page selector and the original settings viewport.
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH], s_SearchButton;
 	TabBar.HSplitTop(50.f, &Button, &TabBar);
-	Button.Draw(ms_ColorTabbarActive, IGraphics::CORNER_BR, 10.f);
+	Button.Draw(NavBackground, IGraphics::CORNER_BR, 10.f);
 	Button.Margin(6, &Button);
 	if(g_Config.m_UiSettingsPage != SETTINGS_ERO)
 	{
-		if(DoButton_MenuTab(&s_SearchButton, "Ero Search", s_Search, &Button, IGraphics::CORNER_ALL))
+		if(DoButton_MenuTab(&s_SearchButton, Localize("Settings search"), s_Search, &Button, IGraphics::CORNER_ALL))
 		{
 			if(s_Search)
 				CloseSearch();
@@ -305,11 +305,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 	else
 		Ui()->DoLabel(&Button, Localize("Settings"), 14, TEXTALIGN_MC);
 	const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_LANGUAGE, SETTINGS_PLAYER, SETTINGS_TEE, SETTINGS_CONTROLS, SETTINGS_GRAPHICS, SETTINGS_SOUND, SETTINGS_APPEARANCE, SETTINGS_ASSETS, SETTINGS_DDNET, SETTINGS_TCLIENT, SETTINGS_ERO, SETTINGS_PROFILES, SETTINGS_CONFIGS, SETTINGS_CREDITS, SETTINGS_ERO_CREDITS};
-	const ColorRGBA NavSelected = NavTheme.m_Accent.WithAlpha(.36f);
-	const ColorRGBA NavHover = NavTheme.m_Text.WithAlpha(.08f);
+	const auto NavInk = EroBrowserStyle::SettingsInk(NavTheme.m_Text, NavBackground);
+	const auto SecondaryInk = EroBrowserStyle::SettingsInk(EroThemes::Blend(NavInk, NavBackground, .24f), NavBackground);
 	TabBar.Draw(NavBackground, IGraphics::CORNER_ALL, 9);
 	TabBar.Margin(5, &TabBar);
-	const float RowHeight = std::min(27.f, (TabBar.h - 60.f) / float(SETTINGS_LENGTH));
+	const float RowHeight = std::min(27.f, (TabBar.h - 72.f) / float(SETTINGS_LENGTH));
 	for(int Page : aOrder)
 	{
 		const char *pGroup = nullptr;
@@ -322,10 +322,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 
 		if(pGroup)
 		{
-			TabBar.HSplitTop(20, &Button, &TabBar);
+			TabBar.HSplitTop(24, &Button, &TabBar);
 			Button.VSplitLeft(6, nullptr, &Button);
-			TextRender()->TextColor(ColorRGBA(0.70f, 0.77f, 0.86f, 1));
-			Ui()->DoLabel(&Button, pGroup, 11, TEXTALIGN_ML);
+			TextRender()->TextColor(SecondaryInk);
+			FitLabel(Button, pGroup, 12, TEXTALIGN_ML);
 			TextRender()->TextColor(TextRender()->DefaultTextColor());
 		}
 
@@ -333,7 +333,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Button.HMargin(1, &Button);
 		if(-Page - 1 == s_HighlightFolder && EroMotion::Now() < s_HighlightUntil)
 			Button.DrawOutline(NavTheme.m_Accent);
-		if(DoButton_MenuTab(&s_aTabButtons[Page], apTabs[Page], g_Config.m_UiSettingsPage == Page, &Button, IGraphics::CORNER_ALL, nullptr, &NavBackground, &NavSelected, &NavHover, 6))
+		const bool Selected = g_Config.m_UiSettingsPage == Page;
+		const float Hover = EroBrowserStyle::Feedback(Ui(), &s_aTabButtons[Page], Button);
+		if(Selected || Hover > .01f)
+			CUIRect{Button.x + 2, Button.y + 2, 2, Button.h - 4}.Draw(NavTheme.m_Accent.WithAlpha(Selected ? 1.f : Hover * .55f), 0, 0);
+		CUIRect Caption;
+		Button.VSplitLeft(10, nullptr, &Caption);
+		TextRender()->TextColor(NavInk);
+		FitLabel(Caption, apTabs[Page], 11, TEXTALIGN_ML);
+		TextRender()->TextColor(OldText);
+		if(Ui()->DoButtonLogic(&s_aTabButtons[Page], 0, &Button, BUTTONFLAG_LEFT))
 		{
 			CloseSearch();
 			g_Config.m_UiSettingsPage = Page;
@@ -374,12 +383,15 @@ void CMenus::RenderSettings(CUIRect MainView)
 		CUIRect RouteHeading, Query, Close;
 		MainView.HSplitTop(29, &RouteHeading, &MainView);
 		RouteHeading.VSplitRight(std::min(410.f, RouteHeading.w * .58f), &RouteHeading, &Query);
-		Query.VSplitRight(34, &Query, &Close);
-		Close.VSplitLeft(5, nullptr, &Close);
+		if(s_Search)
+		{
+			Query.VSplitRight(34, &Query, &Close);
+			Close.VSplitLeft(5, nullptr, &Close);
+		}
 		if(EroPage)
 			EroBrowserStyle::SettingsHeading(Ui(), TextRender(), RouteHeading, GroupInfo.m_pIcon, Localize(GroupInfo.m_pName));
 		else
-			FitLabel(RouteHeading, "Ero Search", 16, TEXTALIGN_ML);
+			FitLabel(RouteHeading, Localize("Settings search"), 16, TEXTALIGN_ML);
 		s_Query.SetEmptyText(Localize("Search settings   ·   Ctrl+K"));
 		if(Ui()->MouseHovered(&Query) && Ui()->MouseButtonClicked(0))
 			s_Search = true;
@@ -388,14 +400,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			s_Search = true;
 			s_First = 0;
 		}
-		if(NavButton(&s_Close, Close, s_Search ? "×" : "?", s_Search))
-		{
-			if(s_Search)
-				CloseSearch();
-			else
-				Navigate(111);
-		}
-		if(s_Search && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		if(s_Search && NavButton(&s_Close, Close, "×", true))
 			CloseSearch();
 		MainView.HSplitTop(6, nullptr, &MainView);
 	}
@@ -479,14 +484,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		const int *pTabs = ShowAdvanced ? GroupInfo.m_aAdvanced : GroupInfo.m_aPrimary;
 		CUIRect Strip;
-		MainView.HSplitTop(24, &Strip, &MainView);
-		if(GroupInfo.m_aAdvanced[0])
-		{
-			CUIRect More;
-			Strip.VSplitRight(112, &Strip, &More);
-			if(NavButton(&s_Advanced, More, Localize(ShowAdvanced ? "Basic settings" : "Advanced"), ShowAdvanced))
-				Navigate(ShowAdvanced ? GroupInfo.m_aPrimary[0] : GroupInfo.m_aAdvanced[0]);
-		}
+		if(pTabs[1])
+			MainView.HSplitTop(24, &Strip, &MainView);
+		else
+			++pTabs;
 		for(; *pTabs; ++pTabs)
 		{
 			const int Id = *pTabs;
@@ -604,7 +605,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const auto SurfaceBase = EroThemes::Secondary();
 		const auto Panel = SurfaceBase.WithAlpha(g_Config.m_EroPanelOpacity * .01f);
 		const auto Card = EroThemes::Blend(SurfaceBase, ColorRGBA(0xffffffu), .045f);
-		Live.m_Text = EroThemes::Readable(Live.m_Text, SurfaceBase);
+		Live.m_Text = EroBrowserStyle::SettingsInk(Live.m_Text, SurfaceBase);
 		MainView.Margin(3, &MainView);
 		int s_Section = SavedSection == 12 ? 1 : SavedSection;
 		auto &Tab = NavButton;
@@ -835,25 +836,44 @@ void CMenus::RenderSettings(CUIRect MainView)
 		const bool CanReset = Folder == 33 || Folder == 35 || Folder == 53 ||
 			Folder == 82 || QuickCount || Folder == 3 || Folder == 12 || Folder == 13 ||
 			Folder == 22 || Folder == 32 || Folder == 64 || Folder == 81 || Folder == 83;
-		if(CanReset)
+		if(CanReset || GroupInfo.m_aAdvanced[0])
 		{
-			auto Tools = Line(MainView, 21);
+			auto Tools = Line(MainView, 24);
+			const int Actions = int(CanReset) + int(QuickCount != 0) + int(GroupInfo.m_aAdvanced[0] != 0);
+			const float Width = std::min(192.f, (Tools.w - 4 * (Actions - 1)) / Actions);
+			if(GroupInfo.m_aAdvanced[0])
+			{
+				CUIRect More;
+				Tools.VSplitRight(Width, &Tools, &More);
+				if(CanReset)
+					Tools.VSplitRight(4, &Tools, nullptr);
+				if(Tab(&s_Advanced, More, ShowAdvanced ? Localize("Basic settings") : Localize("More settings"), ShowAdvanced))
+					Navigate(ShowAdvanced ? GroupInfo.m_aPrimary[0] : GroupInfo.m_aAdvanced[0]);
+			}
 			CUIRect ManageButton;
-			Tools.VSplitLeft(std::min(Tools.w * .49f, 165.f), &ManageButton, &Tools);
-			if(QuickCount && Tab(&ManageId, ManageButton, Localize(Manage ? "Done" : "Pins and resets"), Manage))
+			if(QuickCount)
+			{
+				Tools.VSplitLeft(Width, &ManageButton, &Tools);
+				Tools.VSplitLeft(4, nullptr, &Tools);
+			}
+			if(QuickCount && Tab(&ManageId, ManageButton, Localize(Manage ? "Done" : "Manage pins"), Manage))
 			{
 				Manage = !Manage;
 				EroMemory::Set(ManageKey, Manage);
 				PendingReset = -1;
 			}
+			if(CanReset)
+				Tools.w = Width;
+			else
+				ResetFolder = 0;
 			static CButtonContainer ResetPage, AcceptPage, RejectPage;
 			if(ResetFolder != Folder || Now - LastResetTime > 5.0)
 			{
-				if(ResetIcon(&ResetPage, Tools, Localize("Reset category")))
-					{
-						ResetFolder = Folder;
-						LastResetTime = Now;
-					}
+				if(CanReset && Tab(&ResetPage, Tools, Localize("Reset section"), false))
+				{
+					ResetFolder = Folder;
+					LastResetTime = Now;
+				}
 			}
 			else
 			{
@@ -1077,9 +1097,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 				EroBrowserStyle::SettingsListRow(Ui(), &Switches[I], Cell);
 				Cell.VMargin(7, &Cell);
 				CUIRect Track;
-				Cell.VSplitRight(27, &Cell, &Track);
+				Cell.VSplitRight(34, &Cell, &Track);
 				auto Old = TextRender()->GetTextColor();
-				TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
+				TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Surface));
 				Ui()->DoLabel(&Cell, Name, I ? 11.5f : 12.5f, TEXTALIGN_ML);
 				TextRender()->TextColor(Old);
 				EroBrowserStyle::SettingsSwitch(Track, K);
@@ -1116,7 +1136,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			};
 			CUIRect Bounds = Area;
 			CUIRect Layout = Area, Left, Right;
-			bool Stack = Layout.w < 495;
+			bool Stack = Layout.w < 536;
 			Layout.w = std::min(Layout.w, 830.f);
 			bool Advanced = EroMemory::Flag(5);
 			static CButtonContainer AdvancedId;
@@ -1274,12 +1294,17 @@ void CMenus::RenderSettings(CUIRect MainView)
 					{
 						std::swap(Body, Other);
 						if(Body.y == Content.y)
-							BeginGroup(Folder == 12 ? "Auto Margin" : Folder == 15 ? Localize("Debounce intervals") :
+							BeginGroup(Folder == 12 ? Localize("Auto Margin · prediction margin") : Folder == 15 ? Localize("Debounce intervals") :
 								Folder == 11 ? Localize("Offline Input Tester") : Folder == 33 ? Localize("Preview") :
 								Folder == 34 ? Localize("Profiler") : Localize("Details"));
 					}
 					else
+					{
 						EroBrowserStyle::Divider(Line(Body, 6));
+						if(Folder == 11 || Folder == 12 || Folder == 15)
+							EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Line(Body), GroupInfo.m_pIcon,
+								Folder == 11 ? Localize("Offline Input Tester") : Folder == 12 ? Localize("Auto Margin · prediction margin") : Localize("Debounce intervals"));
+					}
 				};
 				enum EPart { EVENTS, PROFILER, MEASURE, OPTIMIZE, INPUT_SETTINGS, ANTIPING, NET_STATS };
 				auto RenderPart = [&](EPart View) {
@@ -1293,7 +1318,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						{
 							const auto Surface = EroBrowserStyle::SettingsSegment(Ui(), &Buttons[Id], R, Active);
 							auto Old = TextRender()->GetTextColor();
-							TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Surface));
+							TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Surface));
 							FitLabel(R, pTitle, 11.5f, TEXTALIGN_MC);
 							TextRender()->TextColor(Old);
 						}
@@ -1321,7 +1346,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						return Open;
 					};
 					auto Old = TextRender()->GetTextColor();
-					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+					TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Panel));
 					auto Label = [&](const char *pText) {
 						const float Height = TextRender()->TextBoundingBox(11.f, pText, -1, Body.w).m_H;
 						const auto R = Line(Body, std::max(15.f, Height + 2.f));
@@ -1343,7 +1368,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					};
 					if(View == NET_STATS)
 					{
-						Label("Network Monitor");
+						Label(Localize("Network Monitor"));
 						using EroNetwork::CMonitor;
 						auto &Monitor = EroNetwork::g_Live;
 						const int64_t SampleTime = time_get_nanoseconds().count() / 1000000;
@@ -1606,10 +1631,17 @@ void CMenus::RenderSettings(CUIRect MainView)
 							if(Action(ButtonRow, Id, pName, Value != 0))
 								Value ^= 1;
 							SmartHint(Id, ButtonRow, pHelp);
+							if(g_Config.m_EroSmartHints && TextRender()->TextWidth(9.5f, Localize(pHelp)) <= Body.w)
+							{
+								const auto PreviousInk = TextRender()->GetTextColor();
+								TextRender()->TextColor(SecondaryInk);
+								FitLabel(Line(Body, 15), Localize(pHelp), 10.5f, TEXTALIGN_ML);
+								TextRender()->TextColor(PreviousInk);
+							}
 						};
 						if(Folder == 11)
 						{
-						Toggle(34, "Fast Input", g_Config.m_TcFastInput, "Uses the existing local prediction path. Does not change server timing.");
+						Toggle(34, Localize("Fast Input · local prediction"), g_Config.m_TcFastInput, "Uses the existing local prediction path. Does not change server timing.");
 						if(Mode == EroInput::CUSTOM)
 							Control(Body, Localize("Prediction Offset"), Options.m_CustomMs, 0, 150, Localize(" ms"));
 						else if(Mode == EroInput::CLASSIC)
@@ -1631,7 +1663,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						}
 						}
 						if(Folder == 13)
-							Toggle(36, "Subtick Aiming 2.0", Options.m_Subtick, "Use the cursor at the last manual hook or attack press for the next input.");
+							Toggle(36, Localize("Subtick Aiming 2.0 · aim timing"), Options.m_Subtick, "Use the cursor at the last manual hook or attack press for the next input.");
 						if(Folder == 15)
 						{
 							const char *apSnap[] = {"Classic (off)", "Last Input", "Neutral"};
@@ -1922,7 +1954,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 									TitleBar.VMargin(5, &TitleBar);
 									TextRender()->TextColor(Theme.m_Text);
 									Ui()->DoLabel(&TitleBar, pTitle, 12, TEXTALIGN_ML);
-									TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+									TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Panel));
 								};
 								const int Flags = S.m_Flags;
 								const bool Context = Flags == B.FOCUS || Flags == B.CONNECT || Flags == B.LOAD;
@@ -2211,7 +2243,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(s_Subsection != (Subpage == 1 ? 0 : Subpage - 2))
 					continue;
 				CUIRect Content = Stream;
-				const bool Stack = Content.w < 485;
+				const bool Stack = Content.w < 536;
 				const float GalleryWidth = Stack ? Content.w : Content.w - 10 - std::clamp(Content.w * .28f, 206.f, 265.f);
 				const int Cols = std::clamp(int((GalleryWidth - 14) / 108), 1, 5);
 				const float TileHeight = std::clamp((GalleryWidth - 14) / Cols * .59f, 65.f, 81.f);
@@ -2241,7 +2273,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Appearance.y = std::clamp(Clip.y, Content.y, Content.y + Content.h - 340);
 						Appearance.h = 340;
 					}
-					TextRender()->TextColor(EroThemes::Readable(Live.m_Text, Panel));
+					TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Panel));
 				}
 				CUIRect Left = Content, Right;
 				if(s_Subsection != 0)
@@ -2367,8 +2399,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 						TextRender()->TextColor(Star ? Highlight : Live.m_Text.WithAlpha(.46f));
 						Ui()->DoLabel(&Icon, FontIcon::STAR, 11, TEXTALIGN_MC);
 						TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-						TextRender()->TextColor(Readable(Live.m_Text, Card));
-						FitLabel(Label, P.m_pName, 11, TEXTALIGN_ML);
+						TextRender()->TextColor(EroBrowserStyle::SettingsInk(Live.m_Text, Card));
+						FitLabel(Label, i >= 15 && i < 23 ? P.m_pName : Localize(P.m_pName), 11, TEXTALIGN_ML);
 						if(Ui()->DoButtonLogic(&s_Stars[i], 0, &Icon, BUTTONFLAG_LEFT))
 							g_Config.m_EroStars ^= 1 << i;
 						if(!Ui()->MouseHovered(&Icon) && Ui()->DoButtonLogic(&s_Choices[i], 0, &Button, BUTTONFLAG_LEFT))
@@ -2389,7 +2421,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 					if(s_Edit >= 0)
 						Ui()->DoEditBox(&s_Name, &Row, 12, IGraphics::CORNER_ALL, {}, &Card);
 					else
-						Ui()->DoLabel(&Row, s_Preview >= 0 ? Get(s_Preview).m_pName : Target.m_pName, 16, TEXTALIGN_ML);
+					{
+						const int DisplayId = s_Preview >= 0 ? s_Preview : Id;
+						const char *pName = s_Preview >= 0 ? Get(s_Preview).m_pName : Target.m_pName;
+						FitLabel(Row, DisplayId >= 15 && DisplayId < 23 ? pName : Localize(pName), 16, TEXTALIGN_ML);
+					}
 					Style.HSplitTop(5, nullptr, &Style);
 
 					auto Draft = [&](int i) { return s_Colors[i] == s_Initial[i] ? s_Original[i] : color_cast<ColorRGBA>(ColorHSLA(s_Colors[i])); };
@@ -2435,7 +2471,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 							CUIRect Chip;
 							Button.Margin(2, &Chip);
 							Chip.Draw(P.m_Accent, IGraphics::CORNER_ALL, 3);
-							GameClient()->m_Tooltips.DoToolTip(&s_Swatches[i], &Button, P.m_pName);
+							GameClient()->m_Tooltips.DoToolTip(&s_Swatches[i], &Button, Localize(P.m_pName));
 							if(Ui()->DoButtonLogic(&s_Swatches[i], 0, &Button, BUTTONFLAG_LEFT))
 								s_Preview = Presets[i];
 						}
@@ -2862,7 +2898,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Scroll.Begin(&MainView, &SessionStyle);
 			CUIRect Body = MainView;
 			Body.w = std::min(Body.w, 810.f);
-			bool Small = Body.w < 475;
+			bool Small = Body.w < 536;
 			const float RegularHeight = Small ? 445 : 375;
 			Body.h = 2400;
 			if(Subpage == 3)
@@ -3014,7 +3050,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Ui()->DoLabel(&L, Labels[i], 11, TEXTALIGN_ML);
 				Box.HSplitTop(26, &L, &Box);
 				auto Old = TextRender()->GetTextColor();
-				TextRender()->TextColor(EroThemes::Readable(Highlight, Panel));
+				TextRender()->TextColor(EroBrowserStyle::SettingsInk(Highlight, Panel));
 				Ui()->DoLabel(&L, Values[i], 18, TEXTALIGN_ML);
 				TextRender()->TextColor(Old);
 				Ui()->DoLabel(&Box, Extra[i], 10, TEXTALIGN_ML);
@@ -3485,7 +3521,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		MainView.Margin(10, &MainView);
 		CUIRect Title;
 		MainView.HSplitTop(44, &Title, &MainView);
-		Ui()->DoLabel(&Title, "Ero Credits", 24, TEXTALIGN_ML);
+		Ui()->DoLabel(&Title, Localize("Ero Credits"), 24, TEXTALIGN_ML);
 		MainView.HSplitTop(38, &Title, &MainView);
 		Ui()->DoLabel(&Title, Localize("BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity."), 11, TEXTALIGN_ML, {.m_MaxWidth = Title.w});
 		static CScrollRegion Scroll;

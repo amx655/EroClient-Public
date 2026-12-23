@@ -27,6 +27,6 @@ extern const char *GIT_SHORTREV_HASH;
 
 // custom
 #define CLIENT_NAME "eroclient"
-#define CLIENT_RELEASE_VERSION "11.6.0-alpha.16"
+#define CLIENT_RELEASE_VERSION "11.6.0-alpha.17"
 
 #endif

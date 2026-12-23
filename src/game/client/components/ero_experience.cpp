@@ -481,10 +481,10 @@ namespace EroExperience
 		auto *U = G->Ui();
 		auto *Text = G->TextRender();
 		const auto T = EroThemes::Current();
-		auto Base = EroThemes::Blend(ColorRGBA(0x202126u), T.m_Panel, .09f);
-		auto Ink = EroThemes::Readable(T.m_Text, Base);
-		auto Muted = EroThemes::Blend(Ink, Base, .22f);
-		auto Accent = EroThemes::Readable(T.m_Accent, Base);
+		auto Base = EroBrowserStyle::SettingsSurface();
+		auto Ink = EroBrowserStyle::SettingsInk(T.m_Text, Base);
+		auto Muted = EroBrowserStyle::SettingsInk(EroThemes::Blend(Ink, Base, .22f), Base);
+		auto Accent = EroBrowserStyle::SettingsInk(T.m_Accent, Base);
 		auto Raised = EroThemes::Blend(Base, Ink, .055f);
 		auto Old = Text->GetTextColor();
 		double Now = double(time_get()) / time_freq();
@@ -532,7 +532,7 @@ namespace EroExperience
 			{
 				const auto Fill = EroBrowserStyle::SettingsSegment(U, &Keys[Id], L, Active);
 				L.VMargin(4, &L);
-				Label(L, S, 11.5f, EroThemes::Readable(Ink, Fill), TEXTALIGN_MC);
+				Label(L, S, 11.5f, EroBrowserStyle::SettingsInk(Ink, Fill), TEXTALIGN_MC);
 			}
 			else
 				EroBrowserStyle::SettingsListRow(U, &Keys[Id], L);
@@ -550,11 +550,17 @@ namespace EroExperience
 				Value = !Value;
 			L.VMargin(7, &L);
 			CUIRect Track;
-			L.VSplitRight(30, &L, &Track);
+			L.VSplitRight(34, &L, &Track);
 			if(Info)
 			{
 				Hint(L, Info);
 				L.VSplitRight(18, &L, nullptr);
+			}
+			if(Info && L.h >= 24 && g_Config.m_EroSmartHints && Text->TextWidth(9.5f, Localize(Info)) <= L.w)
+			{
+				CUIRect Detail;
+				L.HSplitBottom(11, &L, &Detail);
+				Label(Detail, Localize(Info), 9.5f, Muted);
 			}
 			Label(L, Title, 11.5f, Ink);
 			EroBrowserStyle::SettingsSwitch(Track, EroBrowserStyle::Motion(&Keys[Id], Value ? 1.f : 0.f, true));
@@ -953,7 +959,7 @@ namespace EroExperience
 			for(int k = 0; k < 4 + Profiles.Size && Active < 0; k++)
 				if(Get(k) == Live)
 					Active = k;
-			const int Cols = Body.w >= 504 ? 2 : 1;
+			const int Cols = Body.w >= 536 ? 2 : 1;
 			CUIRect Row;
 			for(int i = 0; i < 4 + Profiles.Size; i++)
 			{
@@ -1580,7 +1586,7 @@ namespace EroExperience
 				++Hits;
 				auto Row = Line(Body, 78);
 				Row.Margin(7, &Row);
-				Label(Line(Row, 16), "Ero Motion 2.0", 12, Accent);
+				Label(Line(Row, 16), Localize("Ero Motion 2.0"), 12, Accent);
 				Label(Line(Row, 15), Localize("Standard at 100% is recommended and enabled by default."), 10, Ink);
 				Label(Line(Row, 15), Localize("Off is instant. Minimal is quick. Expressive staggers menu buttons."), 10, Ink);
 				Label(Row, Localize("Higher speed shortens UI transitions. FPS impact is unknown."), 10, Muted);
@@ -1591,7 +1597,7 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase(Localize("Search all players by nickname"), Q) || str_utf8_find_nocase("Ero Friends", Q) || str_utf8_find_nocase(Localize("All friends"), Q) || str_utf8_find_nocase(Localize("Recent players"), Q) || str_utf8_find_nocase(Localize("Favorites"), Q))
 			{
 				++Hits;
-				if(Topic(0, "Ero Friends"))
+				if(Topic(0, Localize("Ero Friends")))
 				{
 					auto Row = Line(Body, 99);
 					if(Button(15, Row, nullptr))
@@ -1600,7 +1606,7 @@ namespace EroExperience
 						Page = -1;
 					}
 					Row.Margin(7, &Row);
-					Label(Line(Row, 16), "Ero Friends", 12, Accent);
+					Label(Line(Row, 16), Localize("Ero Friends"), 12, Accent);
 					Label(Line(Row, 15), Localize("Type any nickname in the heart panel. Exact matches come first."), 11, Ink);
 					Label(Line(Row, 15), Localize("Search ignores filters and uses available lists only. No offline lookup."), 11, Ink);
 					Label(Line(Row, 15), Localize("A match in the browser does not verify identity."), 11, Ink);
@@ -1610,7 +1616,7 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase(Localize("Ero Gores Mode"), Q) || str_utf8_find_nocase(Localize("Wheel: hammer / gun · 90 ms guard"), Q) || str_utf8_find_nocase("Ero Gores Mode Gores 2.2 Performance+ Benchmark Profiler Diagnostics+ BlackBox Smart Advisor Smart Optimizer ero_why_lag", Q) || str_utf8_find_nocase(Localize("Optimizer"), Q) || str_utf8_find_nocase(Localize("Benchmark"), Q) || str_utf8_find_nocase(Localize("Profiler"), Q))
 			{
 				++Hits;
-				if(Topic(1, "Performance"))
+				if(Topic(1, Localize("Performance")))
 				{
 					auto Row = Line(Body, 286);
 					if(Button(16, Row, nullptr))
@@ -1619,7 +1625,7 @@ namespace EroExperience
 						Page = -1;
 					}
 					Row.Margin(7, &Row);
-					Label(Line(Row, 16), "Performance", 12, Accent);
+					Label(Line(Row, 16), Localize("Performance"), 12, Accent);
 					Label(Line(Row, 15), Localize("Input · Gores 2.2: left click hits once with the hammer, then selects the gun."), 10, Ink);
 					Label(Line(Row, 15), Localize("Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off."), 10, Muted);
 					Label(Line(Row, 15), Localize("Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling."), 10.5f, Ink);
@@ -1641,11 +1647,11 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase("Market TeeData Studio PNG .eropack", Q) || str_utf8_find_nocase(Localize("Collections"), Q) || str_utf8_find_nocase(Localize("Library"), Q) || str_utf8_find_nocase(Localize("Downloads"), Q))
 			{
 				++Hits;
-				if(Topic(2, "Market 3.0"))
+				if(Topic(2, Localize("Market 3.0")))
 				{
 					auto Row = Line(Body, 119);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Market 3.0", 12, Accent);
+					Label(Line(Row, 17), Localize("Market 3.0"), 12, Accent);
 					Label(Line(Row, 16), Localize("Library searches local PNGs by name or author, even offline."), 10, Ink);
 					Label(Line(Row, 16), Localize("Refresh after adding files. Open a card to try it in Studio."), 10, Ink);
 					Label(Line(Row, 16), Localize("Downloads: retry, clear cache or cycle its limit. Zero disables caching."), 10, Ink);
@@ -1674,11 +1680,11 @@ namespace EroExperience
 				str_utf8_find_nocase(Localize("Regional Profiles · save current network settings"), Q) || str_utf8_find_nocase(Localize("Network"), Q))
 			{
 				++Hits;
-				if(Topic(4, "Network Monitor 2.0  /  Latency Benchmark"))
+				if(Topic(4, Localize("Network Monitor 2.0  /  Latency Benchmark")))
 				{
 					auto Row = Line(Body, 122);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Network Monitor 2.0  /  Latency Benchmark", 12, Accent);
+					Label(Line(Row, 17), Localize("Network Monitor 2.0  /  Latency Benchmark"), 12, Accent);
 					Label(Line(Row, 16), Localize("Open Performance → Network Monitor to see existing measurements."), 10, Ink);
 					Label(Line(Row, 16), Localize("RTT uses a verified reply. Jitter tracks changes in reported ping."), 10, Ink);
 					Label(Line(Row, 16), Localize("Run each profile for 30 s. Compare average and peak packet age under similar conditions."), 10, Ink);
@@ -1689,11 +1695,11 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase("AntiPing Evolution Auto Margin Smart Smoothing Jitter Control Prediction Recovery Hook Stability Responsive Adaptive RTT", Q) || str_utf8_find_nocase(Localize("RTT is round-trip time. Jitter describes its variation."), Q))
 			{
 				++Hits;
-				if(Topic(5, "Gameplay  /  AntiPing"))
+				if(Topic(5, Localize("Gameplay  /  AntiPing")))
 				{
 					auto Row = Line(Body, 178);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Gameplay  /  AntiPing", 12, Accent);
+					Label(Line(Row, 17), Localize("Gameplay  /  AntiPing"), 12, Accent);
 					Label(Line(Row, 16), Localize("Responsive: up to 16 units and 40 ms. Large corrections can look sharper."), 10, Ink);
 					Label(Line(Row, 16), Localize("Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing."), 10, Ink);
 					Label(Line(Row, 16), Localize("Smart Smoothing affects other players only. The hook follows the rendered tee."), 10, Ink);
@@ -1707,11 +1713,11 @@ namespace EroExperience
 			if(!*Q || str_utf8_find_nocase("Input+ Offline Input Tester Debounce Smart Tooltips Fast Smooth Adaptive Custom Snap Tap Subtick Aiming Prediction Offset", Q) || str_utf8_find_nocase(Localize("Offline Input Tester"), Q) || str_utf8_find_nocase(Localize("Smart Tooltips"), Q) || str_utf8_find_nocase(Localize("Movement"), Q))
 			{
 				++Hits;
-				if(Topic(6, "Gameplay  /  Input"))
+				if(Topic(6, Localize("Gameplay  /  Input")))
 				{
 					auto Row = Line(Body, 140);
 					Row.Margin(6, &Row);
-					Label(Line(Row, 17), "Gameplay  /  Input", 12, Accent);
+					Label(Line(Row, 17), Localize("Gameplay  /  Input"), 12, Accent);
 					Label(Line(Row, 16), Localize("Profiles set the Fast Input offset. Classic uses the original setting."), 10, Ink);
 					Label(Line(Row, 16), Localize("Filter held-key repeats only. A release always permits a new press."), 10, Ink);
 					Label(Line(Row, 16), Localize("Subtick 2.0 captures manual aim. Snap Tap delay applies only while both directions are held."), 10, Ink);

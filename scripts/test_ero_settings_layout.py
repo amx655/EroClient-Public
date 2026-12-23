@@ -17,7 +17,7 @@ assert "MainView.VSplitRight(120.0f" in ui
 assert "if(EroPage)" in ui and "ConfigureHud(&s_EditHud" in ui
 for key,name in re.findall(r'case (-?\d+): return Localize\("([^"]+)"\);',ui.split('auto RouteTitle')[1].split('default:')[0]):
     labels[int(key)] = name
-labels[111]='Ero Guide'
+assert labels[111]=="Ero Guide"
 groups = []
 for line in ui.split('s_aCategories[] = {')[1].split('};')[0].strip().splitlines():
     primary,advanced = [[int(n) for n in re.findall('-?\\d+', part)] for part in re.findall(r'\{([-0-9, ]*)\}',line)]
@@ -44,7 +44,7 @@ markers=[
     ['Group(Left, Localize("Monitoring HUD"))','RenderPart(MEASURE)','RenderPart(OPTIMIZE)','RenderPart(EVENTS)','NET_STATS'],
     ['SettingsColumns(Content, Incoming','SettingsColumns(MainView, Binding','SettingsCard(PreviewPane)'],
     ['Pair(49, 49, Player','Pair(62, 62','Pair(134, 134','EroAudio::KeepPreview'],
-    ['EroMigration::Draw','Pair(44, 44','const int Cols = Body.w >= 504','SettingsListRow(Ui(), &Buttons[i + 3]'],
+    ['EroMigration::Draw','Pair(44, 44','const int Cols = Body.w >= 536','SettingsListRow(Ui(), &Buttons[i + 3]'],
     ['Pair(118, 118','Pair(40, 40','EroUpdates::CanCheck','Search guides']]
 checked=[0]*8
 resolutions=[(800,600),(1024,768),(1280,720),(1280,1024),(1366,768),(1440,900),(1920,1080),(2560,1440),(3440,1440),(3840,2160)]
@@ -67,9 +67,6 @@ for x,y in resolutions:
                             assert left+w<=a+.01 or top+height<=b+.01 or left>=c-.01 or top>=d-.01
                         boxes.append((left,top,left+w,top+height))
                     limit=body
-                    if advanced:
-                        limit-=112
-                        place(limit,0,112,24)
                     left=top=0
                     for key in keys:
                         label=local.get(labels[key],labels[key])
@@ -80,11 +77,16 @@ for x,y in resolutions:
                             limit=body
                         place(left,top,w-4,24)
                         left+=w
-                    available=h-58-restart-35-top-30-(29 if i==7 else 0)
+                    actions=2+bool(advanced)
+                    action_width=min(192,(body-4*(actions-1))/actions)
+                    for index,key in enumerate(["Manage pins","Reset section","More settings"][:actions]):
+                        place(index*(action_width+4),top+30,action_width,24)
+                        assert measure(local.get(key,key))*.80 < action_width
+                    available=h-58-restart-35-top-30-29-(29 if i==7 else 0)
                     assert available>=340,(x,y,name,available)
                     cases+=1
                     checked[i]+=1
-                    for minimum in [248,288]:
+                    for minimum in [264,288]:
                         inner=body-18
                         if inner>=2*minimum+8:
                             col=(inner-8)/2
@@ -93,9 +95,9 @@ for x,y in resolutions:
                             assert inner>=minimum
 
     content=body-6-12
-    column=(content-8)/2 if content>=504 else content
+    column=(content-8)/2 if content>=536 else content
     assert column >= 248 and column-16-24-21 >= measure(ru["Widget appearance"])*13/11.5
-    gallery=content if content<485 else content-10-min(265,max(206,content*.28))
+    gallery=content if content<536 else content-10-min(265,max(206,content*.28))
     cols=min(5,max(1,int((gallery-14)/108)))
     tile=(gallery-14)/cols
     assert tile>=108 and min(81,max(65,tile*.59))>=65

@@ -2,6 +2,7 @@
 #define GAME_CLIENT_COMPONENTS_ERO_BROWSER_STYLE_H
 #include "ero_themes.h"
 #include <base/time.h>
+#include <cmath>
 
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
@@ -13,6 +14,30 @@ namespace EroBrowserStyle
 
 	inline EroThemes::Palette Palette() { return EroThemes::Current(); }
 
+	// WCAG relative luminance in linear sRGB. The fallback is local to the UI.
+	inline float SettingsLuminance(ColorRGBA Color)
+	{
+		auto Linear = [](float V) {
+			return V <= .04045f ? V / 12.92f : std::pow((V + .055f) / 1.055f, 2.4f);
+		};
+		return .2126f * Linear(Color.r) + .7152f * Linear(Color.g) + .0722f * Linear(Color.b);
+	}
+
+	inline ColorRGBA SettingsInk(ColorRGBA Text, ColorRGBA Surface)
+	{
+		const float A = SettingsLuminance(Text);
+		const float B = SettingsLuminance(Surface);
+		if(std::max(A, B) + .05f >= 4.5f * (std::min(A, B) + .05f))
+			return Text.WithAlpha(1);
+		return B > .179128f ? ColorRGBA(0, 0, 0) : ColorRGBA(1, 1, 1);
+	}
+
+	inline ColorRGBA SettingsSurface()
+	{
+		const auto T = Palette();
+		return EroThemes::Blend(T.m_Panel, T.m_Text, .04f).WithAlpha(1);
+	}
+
 	// Shared settings controls. Interaction stays with the original binding.
 	inline void SettingsCard(const CUIRect &R)
 	{
@@ -20,27 +45,27 @@ namespace EroBrowserStyle
 		R.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .18f), IGraphics::CORNER_ALL, 6);
 		CUIRect Inner;
 		R.Margin(.65f, &Inner);
-		Inner.Draw(EroThemes::Blend(T.m_Panel, T.m_Text, .045f), IGraphics::CORNER_ALL, 5.5f);
+		Inner.Draw(SettingsSurface(), IGraphics::CORNER_ALL, 5.5f);
 	}
 
 	inline void SettingsSwitch(CUIRect R, float Value)
 	{
 		const auto T = Palette();
-		const float H = std::min({13.f, R.h, R.w * .5f});
+		const float H = std::min({16.f, R.h, R.w * .5f});
 		R.HMargin((R.h - H) / 2, &R);
-		R.Draw(EroThemes::Blend(EroThemes::Blend(T.m_Back, T.m_Text, .24f), T.m_Accent, Value), IGraphics::CORNER_ALL, H / 2);
+		R.Draw(EroThemes::Blend(EroThemes::Blend(T.m_Back, T.m_Text, .39f), T.m_Accent, Value), IGraphics::CORNER_ALL, H / 2);
 		CUIRect{R.x + 2 + (R.w - H) * Value, R.y + 2, H - 4, H - 4}.Draw(ColorRGBA(1,1,1), IGraphics::CORNER_ALL, H / 2 - 2);
 	}
 
 	inline void SettingsRail(CUIRect R, float Fraction, bool Hot)
 	{
 		const auto T = Palette();
-		R.HMargin((R.h - 4) / 2, &R);
-		R.Draw(T.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
+		R.HMargin((R.h - 6) / 2, &R);
+		R.Draw(T.m_Text.WithAlpha(.32f), IGraphics::CORNER_ALL, 2);
 		R.w *= std::clamp(Fraction, 0.f, 1.f);
 		if(R.w > 0)
 			R.Draw(T.m_Accent, IGraphics::CORNER_ALL, std::min(2.f, R.w / 2));
-		CUIRect{R.x + R.w - 5, R.y - 3, 10, 10}.Draw(Hot ? T.m_Text : EroThemes::Blend(T.m_Accent, T.m_Text, .65f), IGraphics::CORNER_ALL, 5);
+		CUIRect{R.x + R.w - 7, R.y - 4, 14, 14}.Draw(Hot ? T.m_Text : EroThemes::Blend(T.m_Accent, T.m_Text, .65f), IGraphics::CORNER_ALL, 7);
 	}
 
 	inline bool Field(CUi *pUi, CLineInput *pInput, CUIRect R, float Size, const ColorRGBA &Fill)
@@ -130,7 +155,7 @@ namespace EroBrowserStyle
 	}
 
 	// Settings share geometry with their hit targets. Motion only changes paint.
-	inline bool SettingsColumns(const CUIRect &R, CUIRect &Left, CUIRect &Right, float Minimum = 248.f)
+	inline bool SettingsColumns(const CUIRect &R, CUIRect &Left, CUIRect &Right, float Minimum = 264.f)
 	{
 		if(R.w < Minimum * 2 + 8)
 			return false;
@@ -145,10 +170,10 @@ namespace EroBrowserStyle
 		CUIRect Icon;
 		R.VSplitLeft(21, &Icon, &R);
 		pText->SetFontPreset(EFontPreset::ICON_FONT);
-		pText->TextColor(EroThemes::Readable(T.m_Accent, T.m_Panel));
+		pText->TextColor(SettingsInk(T.m_Accent, SettingsSurface()));
 		pUi->DoLabel(&Icon, pIcon, 11, TEXTALIGN_ML);
 		pText->SetFontPreset(EFontPreset::DEFAULT_FONT);
-		pText->TextColor(EroThemes::Readable(T.m_Text, T.m_Panel));
+		pText->TextColor(SettingsInk(T.m_Text, SettingsSurface()));
 		const float Width = pText->TextWidth(13.f, pLabel);
 		pUi->DoLabel(&R, pLabel, 13.f * std::clamp((R.w - 3) / std::max(1.f, Width), .65f, 1.f), TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = true});
 		pText->TextColor(Old);
@@ -160,7 +185,7 @@ namespace EroBrowserStyle
 		const float Select = Motion(pId, Active ? 1.f : 0.f, true, .14f);
 		const float Light = Feedback(pUi, pId, R);
 		const auto Base = EroThemes::Blend(T.m_Panel, T.m_Text, .075f);
-		const auto Fill = EroThemes::Blend(Base, T.m_Accent, .34f * Select + .19f * Light);
+		const auto Fill = EroThemes::Blend(Base, T.m_Accent, .22f * Select + .13f * Light);
 		R.Draw(Fill, IGraphics::CORNER_ALL, std::min(5.f, R.h * .22f));
 		if(Select > .01f)
 			CUIRect{R.x + 5, R.y + R.h - 2, std::max(1.f, R.w - 10), 1.5f}.Draw(T.m_Accent.WithAlpha(Select), 0, 0);
@@ -192,7 +217,7 @@ namespace EroBrowserStyle
 	{
 		SettingsListRow(pUi, pId, R);
 		CUIRect Track;
-		R.VSplitRight(27, &R, &Track);
+		R.VSplitRight(34, &R, &Track);
 		R.VSplitRight(4, &R, nullptr);
 		pUi->DoLabel(&R, pLabel, 11.5f, TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = true});
 		SettingsSwitch(Track, Motion(pId, On ? 1.f : 0.f, true));
