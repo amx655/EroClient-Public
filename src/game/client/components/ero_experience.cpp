@@ -633,6 +633,35 @@ namespace EroExperience
 		R.w = std::min(R.w, 850.f);
 		CUIRect Body = R;
 		Body.h = 8000;
+		// Reserve both cards before rendering so the scroll extent also works
+		// when narrow windows stack the right column below the left one.
+		auto Pair = [&](float LeftHeight, float RightHeight, CUIRect &Left, CUIRect &Right) {
+			if(Body.w < 510)
+			{
+				Left = Line(Body, LeftHeight, 7);
+				Right = Line(Body, RightHeight, 7);
+			}
+			else
+			{
+				auto Row = Line(Body, std::max(LeftHeight, RightHeight), 7);
+				Row.VSplitMid(&Left, &Right, 7);
+				Left.h = LeftHeight;
+				Right.h = RightHeight;
+			}
+		};
+		auto CardHeader = [&](CUIRect &Area, const char *pTitle, int ResetId = -1) {
+			Area = Card(Area);
+			auto Head = Line(Area, 22, 4);
+			bool Reset = false;
+			if(ResetId >= 0)
+			{
+				CUIRect Action;
+				Head.VSplitRight(59, &Head, &Action);
+				Reset = Button(ResetId, Action, Localize("Reset"));
+			}
+			Label(Head, Localize(pTitle), 13, Ink);
+			return Reset;
+		};
 		auto Banner = Line(Body, 23, 4);
 		CUIRect More;
 		Banner.VSplitRight(106, &Banner, &More);
@@ -1218,8 +1247,10 @@ namespace EroExperience
 			}
 			if(Part == 1)
 			{
-				for(int i = 8; i <= 9; ++i)
-						Slider(i, Line(Body, 62), *Fields[i].Ptr, 0, 100, Localize(Fields[i].Title), Hints[i]);
+				CUIRect Left, Right;
+				Pair(62, 62, Left, Right);
+				Slider(8, Left, *Fields[8].Ptr, 0, 100, Localize(Fields[8].Title), Hints[8]);
+				Slider(9, Right, *Fields[9].Ptr, 0, 100, Localize(Fields[9].Title), Hints[9]);
 			}
 			if(Part == 4)
 			{
@@ -1235,12 +1266,15 @@ namespace EroExperience
 				else
 					Cue(G, SOUND_CHAT_CLIENT, false, true);
 			}
-				Slider(10, Line(Body, 62), *Fields[10].Ptr, 0, 100, Localize(Fields[10].Title), Hints[10]);
+			CUIRect AudioLeft, AudioRight;
+			Pair(134, 134, AudioLeft, AudioRight);
+			CardHeader(AudioRight, "Interface sounds");
+				Slider(10, Line(AudioLeft, 62), *Fields[10].Ptr, 0, 100, Localize(Fields[10].Title), Hints[10]);
 			for(int i = 11; i <= 13; i++)
-				Switch(i, Line(Body, 25, 3), *Fields[i].Ptr, Localize(Fields[i].Title), Hints[i]);
-			Switch(14, Line(Body, 25, 3), g_Config.m_EroPerfSounds, Localize("Performance+ sounds"), "Play feedback when adjusting Performance+ controls.");
+				Switch(i, Line(AudioRight, 25, 3), *Fields[i].Ptr, Localize(Fields[i].Title), Hints[i]);
+			Switch(14, Line(AudioLeft, 25, 3), g_Config.m_EroPerfSounds, Localize("Performance+ sounds"), "Play feedback when adjusting Performance+ controls.");
 			int Focus = Quiet;
-			if(Switch(15, Line(Body, 25, 3), Focus, Localize("Focus mode"), "Temporarily silence Ero sounds until you exit."))
+			if(Switch(15, Line(AudioLeft, 25, 3), Focus, Localize("Focus mode"), "Temporarily silence Ero sounds until you exit."))
 				Quiet = Focus;
 			static CButtonContainer FeedbackId;
 			auto FeedbackRow = Line(Body, 22);
@@ -1268,21 +1302,70 @@ namespace EroExperience
 		}
 		else if(M == 3)
 		{
+			CUIRect Left, Right;
 			if(Part == 3)
 			{
-				Switch(70, Line(Body, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
-				Switch(71, Line(Body, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
-				Switch(72, Line(Body, 26), g_Config.m_ClShowNotifications, Localize("System notifications"), nullptr);
-				Switch(73, Line(Body, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
-				Switch(74, Line(Body, 26), g_Config.m_EroTimeoutAlert, Localize("Notify on confirmed timeout"), nullptr);
+				Pair(108, 136, Left, Right);
+				CardHeader(Left, "Mentions");
+				Switch(70, Line(Left, 26), g_Config.m_EroMentionFlash, Localize("Mention banner"), nullptr);
+				Switch(71, Line(Left, 26), g_Config.m_EroMentionMark, Localize("Show ! above my Tee"), nullptr);
+				CardHeader(Right, "Notifications");
+				Switch(72, Line(Right, 26), g_Config.m_ClShowNotifications, Localize("System notifications"), nullptr);
+				Switch(73, Line(Right, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
+				Switch(74, Line(Right, 26), g_Config.m_EroTimeoutAlert, Localize("Notify on confirmed timeout"), nullptr);
 				Label(Line(Body, 22), Localize("Desktop alerts require system notifications. Chat text stays private."), 11, Muted);
 			}
 			else if(Part == 1)
 			{
-				Switch(101, Line(Body, 25), g_Config.m_EroMenuLogo, Localize("Main menu logo"), nullptr);
-				if(Switch(102, Line(Body, 25), g_Config.m_SndMusic, Localize("Menu music player"), nullptr))
+				Pair(166, 166, Left, Right);
+				if(CardHeader(Left, "Indicators", 110))
+					for(int i = 0; i < 4; ++i)
+						EroWidgets::Items[i].Enabled = 0;
+				if(CardHeader(Right, "Timer", 111))
+				{
+					EroWidgets::Items[4].Enabled = EroWidgets::Items[5].Enabled = 0;
+					EroWidgets::Items[4].Style = 1;
+					g_Config.m_EroTabClock = 1;
+				}
+				for(int i = 0; i < 6; ++i)
+				{
+					auto &Item = EroWidgets::Items[i];
+					if(Switch(80 + i, Line(i < 4 ? Left : Right, 26, 4), Item.Enabled, Localize(Item.Name), nullptr))
+						EroWidgets::Selected = i;
+				}
+				Switch(103, Line(Right, 26, 4), g_Config.m_EroTabClock, Localize("Local time on scoreboard"), nullptr);
+				auto Style = Line(Right, 24);
+				const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
+				for(int i = 0; i < 3; ++i)
+					if(Button(86 + i, Cell(Style, i, 3), Localize(apStyles[i]), EroWidgets::Items[4].Style == i))
+						EroWidgets::Items[4].Style = i;
+
+				Pair(167, 167, Left, Right);
+				CardHeader(Left, "Visibility");
+				Switch(89, Line(Left, 26, 4), g_Config.m_EroPerfEnabled, Localize("Performance HUD"), nullptr);
+				Switch(90, Line(Left, 26, 4), g_Config.m_EroTeamHud, Localize("Team HUD"), nullptr);
+				Switch(101, Line(Left, 26, 4), g_Config.m_EroMenuLogo, Localize("Main menu logo"), nullptr);
+				if(Switch(102, Line(Left, 26, 4), g_Config.m_SndMusic, Localize("Menu music player"), nullptr))
 					G->m_Menus.UpdateMusicState();
-				Switch(103, Line(Body, 25), g_Config.m_EroTabClock, Localize("Local time on scoreboard"), nullptr);
+
+				const int Index = EroWidgets::Selected;
+				auto &Item = EroWidgets::Items[Index];
+				if(CardHeader(Right, "Widget appearance", 112))
+				{
+					Item.Scale = 100;
+					Item.Opacity = Index == 6 ? 90 : Index == 7 ? 87 : 100;
+				}
+				auto Picker = Line(Right, 22, 2);
+				CUIRect Prev, Next;
+				Picker.VSplitLeft(26, &Prev, &Picker);
+				Picker.VSplitRight(26, &Picker, &Next);
+				if(Button(93, Prev, "<"))
+					EroWidgets::Selected = (Index + 7) % 8;
+				if(Button(94, Next, ">"))
+					EroWidgets::Selected = (Index + 1) % 8;
+				Label(Picker, Localize(Item.Name), 11, Accent, TEXTALIGN_MC);
+				Slider(95, Line(Right, 49, 1), Item.Scale, Index < 6 ? 50 : 70, Index < 6 ? 200 : 160, Localize("Scale"), nullptr);
+				Slider(96, Line(Right, 49, 1), Item.Opacity, Index < 6 ? 10 : 15, 100, Localize("Opacity"), nullptr);
 			}
 		}
 		else if(M == 4)

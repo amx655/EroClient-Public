@@ -6314,3 +6314,12 @@ Subtick Aiming
 
 Ero Credits
 == Авторы Ero
+
+Indicators
+== Индикаторы
+
+Mentions
+== Упоминания
+
+Widget appearance
+== Оформление виджета

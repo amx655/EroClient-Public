@@ -1,4 +1,3 @@
-#include "ero_settings_memory.h"
 #include "ero_performance.h"
 #include "ero_team.h"
 #include "ero_widgets.h"
@@ -239,21 +238,6 @@ int CMenus::DoButton_Favorite(const void *pButtonId, const void *pParentId, bool
 
 int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const char *pBoxText, const CUIRect *pRect, const unsigned Flags)
 {
-	if(EroMemory::CScope::Page >= 0 && Flags == BUTTONFLAG_LEFT && pRect->w >= 65 &&
-		pRect->h >= 12 && pText && *pText && (!*pBoxText || *pBoxText == 'X'))
-	{
-		CUIRect Label, Track;
-		pRect->VSplitRight(27, &Label, &Track);
-		Label.VSplitRight(4, &Label, nullptr);
-		const float Size = std::min(12.f, Label.h * .72f);
-		Ui()->DoLabel(&Label, pText, Size * std::min(1.f, Label.w / std::max(1.f, TextRender()->TextWidth(Size, pText))), TEXTALIGN_ML);
-		EroBrowserStyle::SettingsSwitch(Track, EroBrowserStyle::Motion(pId, *pBoxText ? 1.f : 0.f, true));
-		const int Result = Ui()->DoButtonLogic(pId, 0, pRect, Flags);
-		if(Result)
-			EroExperience::Feedback(EroExperience::TOGGLE);
-		return Result;
-	}
-
 	CUIRect Box, Label;
 	pRect->VSplitLeft(pRect->h, &Box, &Label);
 	Label.VSplitLeft(5.0f, nullptr, &Label);

@@ -1,5 +1,3 @@
-#include "components/ero_browser_style.h"
-#include "components/ero_settings_memory.h"
 #include "components/ero_experience.h"
 #include "components/ero_widgets.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
@@ -1517,12 +1515,6 @@ float CUi::DoScrollbarH(const void *pId, const CUIRect *pRect, float Current, co
 		Slider.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f).Multiply(HandleColor), IGraphics::CORNER_ALL, 5.0f);
 		Slider.Margin(2.0f, &Slider);
 		Slider.Draw(pColorInner->Multiply(HandleColor), IGraphics::CORNER_ALL, 3.0f);
-	}
-	else if(EroMemory::CScope::Page >= 0 && Rail.w > Handle.w)
-	{
-		CUIRect Track;
-		Rail.VMargin(Handle.w * .5f, &Track);
-		EroBrowserStyle::SettingsRail(Track, ReturnValue, InsideHandle || Grabbed);
 	}
 	else
 	{

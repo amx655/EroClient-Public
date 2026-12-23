@@ -1,17 +1,17 @@
-## 🇷🇺 Настройки EroClient 3.0
+## 🇷🇺 Настройки EroClient и DDNet/TClient
 
-- **Восемь категорий.** Оформление, Игра, HUD, Производительность, Общение, Звук, Профили и Система. Подвкладки открываются напрямую. Редкие параметры доступны через «Дополнительно».
-- **Поиск по Ctrl+K.** Поле всегда вверху. Результаты показывают категорию и подвкладку. Поиск поддерживает русский и английский языки.
-- **Темы и элементы управления.** Миниатюры показывают цвета панелей и акцента. Сохранены избранное, пользовательские темы и Ero Motion.
-- **HUD → Настроить HUD** открывает живой редактор в игре. Ручная проверка обновлений находится в «Системе».
+- Справа снова доступны все 16 исходных вкладок. Категории EroClient открываются слева только во вкладке **EroClient**.
+- **HUD → Виджеты HUD** объединяет индикаторы, таймер, видимость и оформление выбранного виджета. Кнопка «Настроить HUD» открывает редактор поверх игры при подключении к серверу.
+- Карточки HUD, уведомлений и звука располагаются в две колонки и перестраиваются в одну при нехватке места. Сброс в карточке относится к её параметрам.
+- **Ctrl+K** ищет по всем вкладкам на русском и английском языках. Сохранены темы, Ero Motion, параметры виджетов и канал обновлений.
 
-Windows x64 · OpenGL / Vulkan. Сохранены идентификаторы настроек Alpha.13. Геометрия навигации и галереи проверена расчётно на десяти разрешениях. Для оценки отображения отдельных форм и ввода нужна проверка на Windows.
+Windows x64 · OpenGL / Vulkan. Проверена расчётная геометрия навигации на десяти разрешениях. Визуальная проверка на Windows и измерения FPS ещё нужны.
 
-## 🇬🇧 Ero Settings 3.0
+## 🇬🇧 EroClient and DDNet/TClient settings
 
-- **Eight categories.** Visual design, Game, HUD, Performance, Communication, Sound, Profiles and System. Horizontal tabs open pages directly. Use Advanced for less common options.
-- **Search with Ctrl+K.** The search field stays in the header. Results include category and tab names in the current language. English and Russian queries are supported.
-- **Themes and controls.** Compact previews show panel colours and accents. Favourites, custom themes and Ero Motion remain available.
-- **HUD → Configure HUD** opens the live editor in game. Manual update checks are under System.
+- All 16 original tabs are back on the right. The left category bar appears only inside **EroClient**.
+- **HUD → HUD widgets** groups indicators, timers, visibility and the selected widget’s appearance. Use Configure HUD while connected to open the live editor.
+- HUD, notification and audio groups use two columns when space permits and stack on narrow screens. Card resets affect their own settings.
+- **Ctrl+K** searches across tabs in English and Russian. Themes, Ero Motion, widget preferences and the update channel are preserved.
 
-Windows x64 · OpenGL / Vulkan. Preserves Alpha.13 settings IDs. Navigation and gallery geometry were checked mathematically at ten resolutions. Individual forms and input still need native Windows testing.
+Windows x64 · OpenGL / Vulkan. Navigation geometry was checked mathematically at ten resolutions. Native Windows visual checks and FPS measurements are pending.

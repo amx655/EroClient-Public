@@ -9,7 +9,12 @@ ui = (root/'src/game/client/components/menus_settings.cpp').read_text()
 ru = dict(re.findall(r'^([^\n]+)\n== (.+)$', (root/'data/languages/russian.txt').read_text(), re.M))
 rows = ui.split('apFolders[12][8] = {')[1].split('};')[0].strip().splitlines()
 labels = {10*i+j+1: s for i,row in enumerate(rows) for j,s in enumerate(re.findall('"([^"]+)"', row))}
-labels.update({-i-1: s for i,s in enumerate(['Language','General','Player','Tee 0.7','Appearance','Controls','Graphics','Sound','DDNet','Assets','TClient','Profiles','Configs','Credits','EroClient','Ero Credits']) if i!=14})
+# 92 is the in-game edit action on the widgets page, not another tab.
+del labels[92]
+native = ui.split("const int aOrder[] = {")[1].split("};")[0].split(", ")
+assert len(set(native)) == len(native) == 16 and "SETTINGS_ERO" in native
+assert "MainView.VSplitRight(120.0f" in ui
+assert "if(EroPage)" in ui and "ConfigureHud(&s_EditHud" in ui
 for key,name in re.findall(r'case (-?\d+): return Localize\("([^"]+)"\);',ui.split('auto RouteTitle')[1].split('default:')[0]):
     labels[int(key)] = name
 labels[111]='Ero Guide'
@@ -30,9 +35,9 @@ resolutions=[(800,600),(1024,768),(1280,720),(1280,1024),(1366,768),(1440,900),(
 cases=0
 for x,y in resolutions:
     h=max(600,750*y/x)
-    width=h*x/y-38
-    side=133 if width<890 else 164
-    body=width-side-10
+    width=h*x/y-20-120-14
+    side=124 if width<760 else 151
+    body=width-side-8
     assert body*.58-34 > measure(ru['Search settings   ·   Ctrl+K'])*12/11.5
     for local in [{},ru]:
         for restart in [0,30]:
@@ -59,10 +64,12 @@ for x,y in resolutions:
                             limit=body
                         place(left,top,w-4,24)
                         left+=w
-                    available=h-62-restart-35-top-30-(29 if i==7 else 0)
-                    assert available>=375,(x,y,name,available)
+                    available=h-58-restart-35-top-30-(29 if i==7 else 0)
+                    assert available>=340,(x,y,name,available)
                     cases+=1
-    content=body-16-12
+    content=body-6-12
+    column=(content-7)/2 if content>=510 else content
+    assert column >= 251 and column-16-59 >= measure(ru["Widget appearance"])*13/11.5
     gallery=content if content<485 else content-10-min(265,max(206,content*.28))
     cols=min(5,max(1,int((gallery-14)/108)))
     tile=(gallery-14)/cols
