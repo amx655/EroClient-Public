@@ -178,7 +178,21 @@ namespace EroThemes
 		};
 		P.m_Back = Blend(Dark(P.m_Back, .24f), P.m_Accent, .055f);
 		P.m_Panel = Blend(Dark(P.m_Panel, .32f), P.m_Accent, .09f);
-		P.m_Text = Readable(P.m_Text, P.m_Panel);
+		auto Filter = [](ColorRGBA C) {
+			const float L = .213f * C.r + .715f * C.g + .072f * C.b;
+			switch(g_Config.m_EroFilter)
+			{
+			case 1: return ColorRGBA(L, L, L, C.a);
+			case 2: return ColorRGBA(C.r, C.g * .91f, C.b * .70f, C.a);
+			case 3: return ColorRGBA(C.r * .78f, C.g * .94f, C.b, C.a);
+			default: return C;
+			}
+		};
+		const float Contrast = g_Config.m_EroContrast * .01f;
+		P.m_Back = Blend(Filter(P.m_Back), ColorRGBA(0,0,0), Contrast);
+		P.m_Panel = Blend(Filter(P.m_Panel), ColorRGBA(0,0,0), Contrast * .75f);
+		P.m_Accent = Filter(P.m_Accent);
+		P.m_Text = Readable(Blend(Filter(P.m_Text), ColorRGBA(1,1,1), Contrast), P.m_Panel);
 		return Transition(P, double(time_get()) / time_freq());
 	}
 	inline ColorRGBA Secondary()

@@ -2848,6 +2848,7 @@ if(CLIENT)
     components/ero_input.h
     components/ero_market.cpp
     components/ero_market.h
+    components/ero_studio_layout.h
     components/ero_market_assets.cpp
     components/ero_market_assets.h
     components/ero_migration.cpp

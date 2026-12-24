@@ -1114,7 +1114,7 @@ void CNamePlates::OnRender()
 			const auto Old = TextRender()->GetTextColor();
 			const vec2 P = GameClient()->m_LocalCharacterPos;
 			const auto Outline = TextRender()->GetTextOutlineColor();
-			const float Size = g_Config.m_EroMentionSize * (1.f + (g_Config.m_EroTransitions ? .065f * std::sin(Age * 7.f) : 0.f));
+			const float Size = g_Config.m_EroMentionSize * (1.f + (g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash ? .065f * std::sin(Age * 7.f) : 0.f));
 			const auto Color = EroWidgets::Tint(g_Config.m_EroMentionColor, ColorRGBA(1, .05f, .05f));
 			TextRender()->TextOutlineColor(EroThemes::Readable(ColorRGBA(0, 0, 0), Color).WithAlpha(Fade));
 			TextRender()->TextColor(Color.WithAlpha(Fade));

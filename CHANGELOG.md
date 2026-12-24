@@ -1,3 +1,31 @@
+# EroClient 11.6.0-alpha.20 — Ero Studio 2.0
+
+## 🇷🇺 Ero Studio 2.0
+
+Откройте **Ero Market → Ero Studio 2.0** справа сверху. В карточке установленного ресурса доступна команда «Редактировать в Studio».
+
+- **Ресурсы** сохраняют сцену примерки и каталог TeeData. Можно прослушать 12 игровых звуков. Примените ресурсы перед сохранением набора.
+- **Текстуры**. Выделите область мышью, задайте окрашивание, яркость, насыщенность и контрастность. При увеличении перемещайте холст правой кнопкой. Нажмите «Применить», затем «Сохранить новый PNG». История ограничена памятью и действует для текущего изображения. У копии сохраняются сведения об источнике. Учитывайте исходную лицензию при распространении.
+- **Цвета**. Настройте две точки градиента на круге или через RGB, HSV и HEX. Щелчок по коду копирует его. Палитра сохраняется в свободный слот темы.
+- **Интерфейс**. Перетащите логотип, заголовок или кнопки в безопасных границах. Доступны привязка, масштаб и три пресета. «Применить» меняет главное меню.
+- **Мои наборы** используют существующие коллекции и формат .eropack с поддержкой раскладки меню.
+- **Оформление → Доступность** меняет цвета интерфейса, контраст, пульсацию и декор. Переходы между состояниями клиента отключаются в Ero Motion.
+
+Тестовая сборка Windows x64. Сохраните резервную копию настроек. Нативные тесты Windows, Vulkan и замеры производительности ожидают проверки.
+
+## 🇬🇧 Ero Studio 2.0
+
+Open **Ero Market → Ero Studio 2.0** at the top right or select **Edit in Studio** on an installed asset.
+
+- **Resources** retains the live scene and TeeData catalog. Preview 12 game sounds and apply assets before saving a set.
+- **Textures** supports rectangular selections, tint, brightness, saturation, contrast and bounded undo/redo. Right-drag to pan when zoomed. Apply edits before saving a new PNG. Keep the source attribution and respect its license.
+- **Colors** offers a wheel, RGB, HSV, HEX clipboard, eyedropper, two-stop gradients and saved theme palettes.
+- **Interface** supports dragging and scaling five home elements within safe lanes, snapping and three presets.
+- **My sets** reuses collections and .eropack with an optional menu layout.
+- **Accessibility** adjusts UI colors, contrast, pulses and decoration. Disable state transitions under Ero Motion.
+
+Windows x64 test candidate. Back up settings before upgrading. Native Windows, Vulkan and performance testing remain pending.
+
 # EroClient 11.6.0-alpha.19 — Spectator, Mentions & HUD
 
 ## 🇷🇺 Наблюдение, упоминания и HUD

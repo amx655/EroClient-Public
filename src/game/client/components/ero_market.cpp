@@ -1,16 +1,17 @@
-#include "ero_session.h"
-#include "ero_settings_memory.h"
-#include "ero_browser_style.h"
 #include "ero_market.h"
 
-#include "ero_market_assets.h"
+#include "ero_backgrounds.h"
+#include "ero_browser_style.h"
 #include "ero_experience.h"
+#include "ero_market_assets.h"
 #include "ero_pack.h"
-#include <base/hash.h>
 #include "ero_sakura.h"
+#include "ero_session.h"
+#include "ero_settings_memory.h"
+#include "ero_studio_layout.h"
 #include "ero_themes.h"
-#include <deque>
 
+#include <base/hash.h>
 #include <base/log.h>
 #include <base/time.h>
 
@@ -37,11 +38,14 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
+#include <deque>
 #include <map>
 #include <set>
 #include <string>
 #include <vector>
 
+void EroPresetPanel(CGameClient *, CUIRect);
 using namespace EroMarketAssets;
 using namespace Sakura;
 namespace
@@ -734,9 +738,9 @@ namespace
 	bool Button(CGameClient *G, CButtonContainer &Id, CUIRect R, const char *S, bool Active = false, const char *pIcon = nullptr)
 	{
 		R.Margin(1.5f, &R);
-		bool Hover = G->Ui()->MouseHovered(&R);
+		float Hover = EroBrowserStyle::Feedback(G->Ui(), &Id, R);
 		const auto Theme = EroBrowserStyle::Palette();
-		const auto Base = EroThemes::Blend(Theme.m_Panel, Active ? Theme.m_Accent : Theme.m_Text, Active ? .34f : Hover ? .12f : .05f);
+		const auto Base = EroThemes::Blend(Theme.m_Panel, Active ? Theme.m_Accent : Theme.m_Text, Active ? .34f : .05f + Hover * .07f);
 		const auto OldColor = G->TextRender()->GetTextColor();
 		G->TextRender()->TextColor(EroThemes::Readable(Theme.m_Text, Base));
 		R.Draw(Base, IGraphics::CORNER_ALL, 4);
@@ -756,7 +760,7 @@ namespace
 			Text(G, Icon, pIcon, 10, TEXTALIGN_MC);
 			G->TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
-		Text(G, Label, S, 12, pIcon ? TEXTALIGN_ML : TEXTALIGN_MC);
+		Text(G, Label, S, 12 * std::clamp((Label.w - 2) / std::max(1.f, G->TextRender()->TextWidth(12, S)), .55f, 1.f), pIcon ? TEXTALIGN_ML : TEXTALIGN_MC);
 		G->TextRender()->TextColor(OldColor);
 		return G->Ui()->DoButtonLogic(&Id, Active, &R, BUTTONFLAG_LEFT);
 	}
@@ -1132,8 +1136,499 @@ namespace
 		}
 	};
 
+	struct CAdjustment
+	{
+		vec2 m_A{0, 0}, m_B{1, 1};
+		int m_Light = 0, m_Sat = 0, m_Contrast = 0, m_Tint = 0;
+		ColorRGBA m_Start{0xac8bffu}, m_End{0x66d5ddu};
+		void Apply(CImageInfo &Image) const
+		{
+			int W = Image.m_Width, H = Image.m_Height;
+			int X0 = std::min(W - 1, int(std::min(m_A.x, m_B.x) * W)), Y0 = std::min(H - 1, int(std::min(m_A.y, m_B.y) * H));
+			int X1 = std::min(W, 1 + int(std::max(m_A.x, m_B.x) * W)), Y1 = std::min(H, 1 + int(std::max(m_A.y, m_B.y) * H));
+			for(int y = Y0; y < Y1; ++y)
+				for(int x = X0; x < X1; ++x)
+				{
+					auto C = Image.PixelColor(x, y);
+					if(C.a == 0)
+						continue;
+					auto Target = EroThemes::Blend(m_Start, m_End, float(x - X0) / std::max(1, X1 - X0 - 1));
+					float L = .213f * C.r + .715f * C.g + .072f * C.b;
+					for(int i = 0; i < 3; i++)
+					{
+						float V = C[i] + (C[i] - L) * m_Sat * .01f;
+						V += (Target[i] - V) * m_Tint * .01f;
+						C[i] = std::clamp(.5f + (V - .5f) * (1 + m_Contrast * .01f) + m_Light * .01f, 0.f, 1.f);
+					}
+					Image.SetPixelColor(x, y, C);
+				}
+		}
+	};
+	struct CCanvasJob final : public IJob
+	{
+		CAsset m_Source;
+		std::shared_ptr<CImageInfo> m_Input, m_Result;
+		CAdjustment m_Adjust;
+		IStorage *m_pStorage = nullptr;
+		std::string m_Path;
+		bool m_Ok = false;
+		void Run() override
+		{
+			if(!m_pStorage)
+			{
+				m_Result = std::make_shared<CImageInfo>(m_Input->DeepCopy());
+				m_Adjust.Apply(*m_Result);
+				m_Ok = true;
+				return;
+			}
+			CByteBufferWriter Writer;
+			if(!CImageLoader::SavePng(Writer, *m_Input) || Writer.Size() > MAX_FILE)
+				return;
+			std::string Data(reinterpret_cast<const char *>(Writer.Data()), Writer.Size());
+			std::string Base = std::string(CATEGORIES[m_Source.m_Kind].m_pDir) + "/studio_" + std::to_string(uint64_t(time_get()) % 1000000000000000ULL);
+			m_Path = Base + ".png";
+			if(m_pStorage->FileExists(m_Path.c_str(), IStorage::TYPE_ALL) || m_pStorage->FileExists((Base + ".source.txt").c_str(), IStorage::TYPE_ALL))
+				return;
+			std::string Credit = m_Source.m_Name + "\n" + m_Source.m_Author + "\n" + m_Source.m_File + "\n" + m_Source.m_Hash + "\n";
+			if(!Store(m_pStorage, Base + ".source.txt", Credit))
+				return;
+			m_Ok = Store(m_pStorage, m_Path, Data);
+			if(!m_Ok)
+				m_pStorage->RemoveFile((Base + ".source.txt").c_str(), IStorage::TYPE_SAVE);
+		}
+	};
+	struct CWorkshop
+	{
+		int m_Tab = 0, m_Index = 0, m_Zoom = 100, m_Stop = 0, m_Drag = -1, m_Slot = 0;
+		bool m_Pick = false, m_Select = false, m_Snap = true, m_Loaded = false, m_Sounds = false;
+		std::deque<std::shared_ptr<CImageInfo>> m_Images;
+		std::shared_ptr<CCanvasJob> m_Task;
+		IGraphics::CTextureHandle m_Texture;
+		CAsset m_Source;
+		CAdjustment m_Edit;
+		std::deque<ColorRGBA> m_History;
+		EroLayout::TLayout m_Layout;
+		std::string m_Status;
+		void Release(CGameClient *G)
+		{
+			if(m_Texture.IsValid())
+				G->Graphics()->UnloadTexture(&m_Texture);
+			m_Images.clear();
+			m_Index = 0;
+			m_Task.reset();
+			m_Status.clear();
+			m_Select = false;
+		}
+		void Source(CGameClient *G, const CAsset &A, CImageInfo &Image)
+		{
+			Release(G);
+			m_Source = A;
+			m_Images.push_back(std::make_shared<CImageInfo>(Image.DeepCopy()));
+			m_Edit.m_A = {0, 0};
+			m_Edit.m_B = {1, 1};
+			m_Zoom = 100;
+		}
+		void Tick(CGameClient *G)
+		{
+			if(!m_Task || !m_Task->Done())
+				return;
+			auto T = std::move(m_Task);
+			if(T->State() != IJob::STATE_DONE || !T->m_Ok)
+			{
+				m_Status = Localize("Operation failed");
+				return;
+			}
+			if(T->m_pStorage)
+			{
+				m_Status = T->m_Path;
+				Market.Scan(G);
+				return;
+			}
+			m_Images.resize(m_Index + 1);
+			m_Images.push_back(T->m_Result);
+			while(m_Images.size() > std::clamp<size_t>(33554432 / (T->m_Result->m_Width * T->m_Result->m_Height * 4), 2, 16))
+				m_Images.pop_front();
+			m_Index = int(m_Images.size()) - 1;
+			if(m_Texture.IsValid())
+				G->Graphics()->UnloadTexture(&m_Texture);
+			m_Status.clear();
+		}
+		void Render(CGameClient *G, CUIRect Area)
+		{
+			auto *Ui = G->Ui();
+			auto *Gr = G->Graphics();
+			auto P = EroBrowserStyle::Palette();
+			static CButtonContainer s_Ids[6][64];
+			auto &Ids = s_Ids[m_Tab];
+			auto Row = [](CUIRect &R, float H = 26.f) {CUIRect B;R.HSplitTop(H,&B,&R);return B; };
+			auto Btn = [&](int Id, CUIRect &R, const char *Label, bool Active = false) { return Button(G, Ids[Id], Row(R), Localize(Label), Active); };
+			auto Slider = [&](int Id, CUIRect &R, const char *Label, int &V, int Min, int Max) {
+				char T[96];
+				str_format(T, sizeof(T), "%s   %d", Localize(Label), V);
+				Text(G, Row(R, 17), T, 11);
+				auto Rail = Row(R, 17);
+				V = Min + round_to_int((Max - Min) * Ui->DoScrollbarH(&Ids[Id], &Rail, float(V - Min) / (Max - Min)));
+			};
+			auto Panel = [&](CUIRect &R) {R.Draw(EroThemes::Blend(P.m_Panel,P.m_Text,.16f),IGraphics::CORNER_ALL,7);R.Margin(1,&R);R.Draw(P.m_Panel,IGraphics::CORNER_ALL,6);R.Margin(8,&R); };
+			auto Mouse = Ui->MousePos();
+			auto &Color = m_Stop ? m_Edit.m_End : m_Edit.m_Start;
+			auto Remember = [&]() {if(m_History.empty()||m_History.front()!=Color)m_History.push_front(Color);if(m_History.size()>8)m_History.pop_back(); };
+			if(m_Tab == 4)
+			{
+				Text(G, Row(Area, 18), Localize(Market.m_Status.c_str()), 10);
+				EroPresetPanel(G, Area);
+				return;
+			}
+			if(m_Tab == 0)
+			{
+				Panel(Area);
+				Text(G, Row(Area, 32), Localize("Installed sounds"), 17);
+				const int Sounds[] = {SOUND_GUN_FIRE, SOUND_SHOTGUN_FIRE, SOUND_GRENADE_FIRE, SOUND_HAMMER_FIRE, SOUND_LASER_FIRE, SOUND_HOOK_ATTACH_GROUND, SOUND_PLAYER_JUMP, SOUND_PLAYER_AIRJUMP, SOUND_PICKUP_HEALTH, SOUND_PICKUP_ARMOR, SOUND_CHAT_CLIENT, SOUND_CHAT_HIGHLIGHT};
+				const char *Names[] = {"Gun", "Shotgun", "Grenade", "Hammer", "Laser", "Hook", "Jump", "Air jump", "Health", "Armor", "Chat", "Highlight"};
+				for(int i = 0; i < 12; i += 2)
+				{
+					CUIRect A, B;
+					Row(Area, 38).VSplitMid(&A, &B, 6);
+					for(int j = i; j < i + 2; j++)
+						if(Button(G, Ids[j], j == i ? A : B, Localize(Names[j]), false, FontIcon::PLAY))
+							G->m_Sounds.Play(CSounds::CHN_GUI, Sounds[j], .5f);
+				}
+				if(Btn(15, Area, "Back to resources"))
+					m_Sounds = false;
+				return;
+			}
+			CUIRect Tools, Center, Side;
+			float Width = std::clamp(Area.w * .20f, 102.f, 184.f);
+			Area.VSplitLeft(Width, &Tools, &Center);
+			Center.VSplitLeft(6, nullptr, &Center);
+			Center.VSplitRight(Width + 10, &Center, &Side);
+			Center.VSplitRight(6, &Center, nullptr);
+			Panel(Tools);
+			Panel(Center);
+			Panel(Side);
+			if(m_Tab == 1)
+			{
+				if(m_Images.empty())
+				{
+					Text(G, Center, Localize("Select a PNG in Resources"), 12, TEXTALIGN_MC);
+					if(Btn(1, Tools, "Resources"))
+						m_Tab = 0;
+					return;
+				}
+				Text(G, Row(Tools), Localize("Selection"), 14);
+				if(Btn(0, Tools, "Rectangle", !m_Pick))
+					m_Pick = false;
+				if(Btn(1, Tools, "Eyedropper", m_Pick))
+					m_Pick = true;
+				if(Btn(2, Tools, "Select all"))
+				{
+					m_Edit.m_A = {0, 0};
+					m_Edit.m_B = {1, 1};
+				}
+				Slider(3, Tools, "Zoom", m_Zoom, 25, 300);
+				if(!m_Task)
+				{
+					int Before = m_Index;
+					if(Btn(4, Tools, "Undo") && m_Index > 0)
+						--m_Index;
+					if(Btn(5, Tools, "Redo") && m_Index + 1 < int(m_Images.size()))
+						++m_Index;
+					if(m_Index != Before && m_Texture.IsValid())
+						Gr->UnloadTexture(&m_Texture);
+				}
+				auto &Image = m_Images[m_Index];
+				Text(G, Row(Center), m_Source.m_Name.c_str(), 14);
+				Text(G, Row(Center, 18), m_Source.m_Author.c_str(), 11);
+				CUIRect Footer;
+				Center.HSplitBottom(24, &Center, &Footer);
+				Text(G, Footer, m_Task ? Localize("Processing") : m_Status.c_str(), 10);
+				if(!m_Texture.IsValid())
+					m_Texture = Gr->LoadTextureRaw(*Image, 0, "Studio canvas");
+				float Scale = std::min(Center.w / Image->m_Width, Center.h / Image->m_Height) * m_Zoom * .01f;
+				float W = Scale * Image->m_Width, H = Scale * Image->m_Height;
+				if(Ui->MouseHovered(&Center) && Ui->MouseButton(1))
+					m_Pan += Mouse - m_Last;
+				m_Last = Mouse;
+				m_Pan.x = std::clamp(m_Pan.x, -std::max(0.f, (W - Center.w) / 2), std::max(0.f, (W - Center.w) / 2));
+				m_Pan.y = std::clamp(m_Pan.y, -std::max(0.f, (H - Center.h) / 2), std::max(0.f, (H - Center.h) / 2));
+				CUIRect Canvas{Center.Center().x - W / 2 + m_Pan.x, Center.Center().y - H / 2 + m_Pan.y, W, H};
+				Ui->ClipEnable(&Center);
+				Gr->TextureSet(m_Texture);
+				Gr->QuadsBegin();
+				Gr->SetColor(1, 1, 1, 1);
+				IGraphics::CQuadItem Quad(Canvas.x, Canvas.y, W, H);
+				Gr->QuadsDrawTL(&Quad, 1);
+				Gr->QuadsEnd();
+				Gr->TextureClear();
+				vec2 UV{std::clamp((Mouse.x - Canvas.x) / W, 0.f, 1.f), std::clamp((Mouse.y - Canvas.y) / H, 0.f, 1.f)};
+				if(Ui->MouseHovered(&Center) && Ui->MouseHovered(&Canvas) && Ui->MouseButtonClicked(0))
+				{
+					if(m_Pick)
+					{
+						Color = Image->PixelColor(std::min(Image->m_Width - 1, size_t(UV.x * Image->m_Width)), std::min(Image->m_Height - 1, size_t(UV.y * Image->m_Height))).WithAlpha(1);
+						Remember();
+					}
+					else
+					{
+						m_Select = true;
+						m_Edit.m_A = UV;
+					}
+				}
+				if(!Ui->MouseButton(0))
+					m_Select = false;
+				if(m_Select)
+					m_Edit.m_B = UV;
+				auto A = m_Edit.m_A, B = m_Edit.m_B;
+				CUIRect Sel{Canvas.x + std::min(A.x, B.x) * W, Canvas.y + std::min(A.y, B.y) * H, std::abs(A.x - B.x) * W, std::abs(A.y - B.y) * H};
+				for(float k : {0.f, 1.f})
+				{
+					CUIRect{Sel.x, Sel.y + k * Sel.h, Sel.w, 1}.Draw(P.m_Accent, 0, 0);
+					CUIRect{Sel.x + k * Sel.w, Sel.y, 1, Sel.h}.Draw(P.m_Accent, 0, 0);
+				}
+				Ui->ClipDisable();
+				Text(G, Row(Side), Localize("Adjustment"), 14);
+				Row(Side, 22).Draw4(m_Edit.m_Start, m_Edit.m_End, m_Edit.m_Start, m_Edit.m_End, IGraphics::CORNER_ALL, 3);
+				if(Btn(6, Side, "Colors"))
+					m_Tab = 2;
+				Slider(7, Side, "Tint", m_Edit.m_Tint, 0, 100);
+				Slider(8, Side, "Brightness", m_Edit.m_Light, -100, 100);
+				Slider(9, Side, "Saturation", m_Edit.m_Sat, -100, 100);
+				Slider(10, Side, "Contrast", m_Edit.m_Contrast, -100, 100);
+				if(!m_Task)
+				{
+					bool Apply = Btn(11, Side, "Apply", true), Save = Btn(12, Side, "Save new PNG");
+					if(Apply || Save)
+					{
+						m_Task = std::make_shared<CCanvasJob>();
+						m_Task->m_Source = m_Source;
+						m_Task->m_Input = Image;
+						m_Task->m_Adjust = m_Edit;
+						if(Save)
+							m_Task->m_pStorage = G->Storage();
+						else
+						{
+							m_Edit.m_Tint = m_Edit.m_Sat = m_Edit.m_Contrast = m_Edit.m_Light = 0;
+						}
+						G->Engine()->AddJob(m_Task);
+					}
+				}
+				return;
+			}
+			if(m_Tab == 2)
+			{
+				Text(G, Row(Tools), Localize("Gradient"), 14);
+				if(Btn(0, Tools, "Start color", !m_Stop))
+				{
+					m_Stop = 0;
+					return;
+				}
+				if(Btn(1, Tools, "End color", m_Stop))
+				{
+					m_Stop = 1;
+					return;
+				}
+				if(Btn(2, Tools, "Solid color"))
+					m_Edit.m_Start = m_Edit.m_End = Color;
+				if(Btn(3, Tools, "Eyedropper"))
+				{
+					m_Pick = true;
+					m_Tab = 1;
+				}
+				if(Btn(4, Tools, "Save swatch"))
+					Remember();
+				Text(G, Row(Tools), Localize("History"), 12);
+				for(unsigned i = 0; i < m_History.size(); i++)
+				{
+					auto R = Row(Tools, 21);
+					R.Margin(2, &R);
+					R.Draw(m_History[i], IGraphics::CORNER_ALL, 3);
+					if(Ui->DoButtonLogic(&Ids[20 + i], 0, &R, BUTTONFLAG_LEFT))
+						Color = m_History[i];
+				}
+				CUIRect Ramp;
+				Center.HSplitBottom(38, &Center, &Ramp);
+				Ramp.Draw4(m_Edit.m_Start, m_Edit.m_End, m_Edit.m_Start, m_Edit.m_End, IGraphics::CORNER_ALL, 5);
+				if(Ui->MouseHovered(&Ramp) && Ui->MouseButtonClicked(0))
+					Color = EroThemes::Blend(m_Edit.m_Start, m_Edit.m_End, (Mouse.x - Ramp.x) / Ramp.w);
+				float Radius = .46f * std::min(Center.w, Center.h);
+				vec2 Delta = (Mouse - Center.Center()) / Radius;
+				auto HSV = color_cast<ColorHSVA>(Color);
+				constexpr float Tau = 6.2831853f;
+				auto Hue = [](vec2 V) { return (std::atan2(V.y, V.x) + 3.14159265f) / 6.2831853f; };
+				if(!m_Wheel.IsValid())
+				{
+					CImageInfo Img;
+					Img.m_Width = Img.m_Height = 192;
+					Img.m_Format = CImageInfo::FORMAT_RGBA;
+					Img.AllocateFillZero();
+					for(int y = 0; y < 192; y++)
+						for(int x = 0; x < 192; x++)
+						{
+							vec2 V = vec2(x - 95.5f, y - 95.5f) / 96.f;
+							if(length(V) <= 1)
+								Img.SetPixelColor(x, y, color_cast<ColorRGBA>(ColorHSVA(Hue(V), length(V), 1)));
+						}
+					m_Wheel = Gr->LoadTextureRawMove(Img, 0, "Studio HSV");
+				}
+				if(length(Delta) <= 1 && Ui->MouseButton(0))
+				{
+					HSV.h = Hue(Delta);
+					HSV.s = length(Delta);
+					Color = color_cast<ColorRGBA>(HSV);
+				}
+				Gr->TextureSet(m_Wheel);
+				Gr->QuadsBegin();
+				Gr->SetColor(1, 1, 1, 1);
+				IGraphics::CQuadItem Disc(Center.Center().x, Center.Center().y, 2 * Radius, 2 * Radius);
+				Gr->QuadsDraw(&Disc, 1);
+				Gr->QuadsEnd();
+				Gr->TextureClear();
+				auto Pos = Center.Center() + direction((HSV.h - .5f) * Tau) * HSV.s * Radius;
+				CUIRect{Pos.x - 5, Pos.y - 5, 10, 10}.Draw(ColorRGBA(1, 1, 1), IGraphics::CORNER_ALL, 5);
+				CUIRect{Pos.x - 4, Pos.y - 4, 8, 8}.Draw(Color, IGraphics::CORNER_ALL, 4);
+				char Hex[16];
+				str_format(Hex, sizeof(Hex), "#%06X", Color.Pack(false));
+				auto Sample = Row(Side);
+				Sample.Draw(Color, IGraphics::CORNER_ALL, 4);
+				if(Btn(5, Side, Hex))
+					G->Input()->SetClipboardText(Hex);
+				if(Btn(6, Side, "Paste HEX"))
+				{
+					auto Clip = G->Input()->GetClipboardText();
+					auto *p = Clip.c_str();
+					if(p && *p == '#')
+						++p;
+					unsigned Value;
+					if(p && str_length(p) == 6 && std::strspn(p, "0123456789abcdefABCDEF") == 6 && std::sscanf(p, "%x", &Value) == 1)
+						Color = ColorRGBA(Value);
+				}
+				const char *Labels[] = {"R", "G", "B", "H", "S", "V"};
+				for(int i = 0; i < 6; i++)
+				{
+					int Max = i < 3 ? 255 : i == 3 ? 359 :
+									 100;
+					int V = round_to_int((i < 3 ? Color[i] : HSV[i - 3]) * Max), Old = V;
+					Slider(7 + i, Side, Labels[i], V, 0, Max);
+					if(V != Old)
+					{
+						if(i < 3)
+							Color[i] = float(V) / Max;
+						else
+						{
+							HSV[i - 3] = float(V) / Max;
+							Color = color_cast<ColorRGBA>(HSV);
+						}
+					}
+				}
+				if(Btn(13, Side, "Apply UI color"))
+				{
+					g_Config.m_UiColor = color_cast<ColorHSLA>(Color.WithAlpha(.89f)).Pack(true);
+					Remember();
+				}
+				if(Btn(14, Side, "Save theme palette"))
+				{
+					int i = 15;
+					while(i <= 22 && *EroThemes::Slot(i))
+						++i;
+					if(i <= 22)
+					{
+						str_format(EroThemes::Slot(i), 96, "%06x%06x%06x%06x:Studio %d", P.m_Back.Pack(false), P.m_Panel.Pack(false), m_Edit.m_Start.Pack(false), m_Edit.m_End.Pack(false), i - 14);
+						Remember();
+						m_Status = EroThemes::Slot(i) + 25;
+					}
+					else
+						m_Status = Localize("Palette slots full");
+				}
+				Text(G, Row(Side), m_Status.c_str(), 10);
+				return;
+			}
+			if(!m_Loaded)
+			{
+				m_Layout = EroLayout::Parse(g_Config.m_EroLayout0);
+				m_Loaded = true;
+			}
+			const char *Labels[] = {"Logo", "EroClient", "Play", "Demos", "Settings"};
+			Text(G, Row(Tools), Localize("Main menu"), 14);
+			for(int i = 0; i < 5; i++)
+				if(Btn(i, Tools, Labels[i], i == m_Selected))
+					m_Selected = i;
+			if(Btn(5, Tools, "Snapping", m_Snap))
+				m_Snap = !m_Snap;
+			float WidthUI = Ui->Screen()->w * 600 / Ui->Screen()->h, Base = std::min(WidthUI - 32, g_Config.m_EroHomeWidth * .94f);
+			float S = std::min(Center.w / WidthUI, Center.h / 600);
+			CUIRect View{Center.Center().x - WidthUI * S / 2, Center.Center().y - 300 * S, WidthUI * S, 600 * S};
+			View.Draw(P.m_Back, IGraphics::CORNER_ALL, 5);
+			if(!Ui->MouseButton(0))
+				m_Drag = -1;
+			for(int i = 0; i < 5; i++)
+			{
+				auto &Item = m_Layout[i];
+				auto Box = [&](int x, int y) { return EroLayout::Box({x, y, Item.m_Size}, i, WidthUI, Base, g_Config.m_EroHomePosition); };
+				auto R = Box(Item.m_X, Item.m_Y);
+				CUIRect B{View.x + R.x * S, View.y + R.y * S, R.w * S, R.h * S};
+				if(Ui->MouseHovered(&B) && Ui->MouseButtonClicked(0))
+				{
+					m_Selected = m_Drag = i;
+					m_Offset = Mouse - vec2(B.x, B.y);
+				}
+				if(m_Drag == i)
+				{
+					auto Min = Box(0, 0), Max = Box(100, 100);
+					auto Value = [&](float V, float A, float Z) {int N=std::clamp(round_to_int(100*(V-A)/std::max(.01f,Z-A)),0,100);return m_Snap?EroLayout::Snap(N):N; };
+					Item.m_X = Value((Mouse.x - m_Offset.x - View.x) / S, Min.x, Max.x);
+					Item.m_Y = Value((Mouse.y - m_Offset.y - View.y) / S, Min.y, Max.y);
+				}
+				B.Draw(P.m_Accent.WithAlpha(m_Selected == i ? .8f : .23f), IGraphics::CORNER_ALL, 3);
+				if(i == 0 && g_Config.m_EroMenuLogo)
+					EroBg::DrawLogo(Gr, B.Center().x, B.y, B.h);
+				else
+					Text(G, B, Localize(Labels[i]), std::min(14.f, B.h * .63f), TEXTALIGN_MC);
+			}
+			auto &Item = m_Layout[m_Selected];
+			Text(G, Row(Side), Localize(Labels[m_Selected]), 14);
+			Slider(6, Side, "Scale", Item.m_Size, 80, 110);
+			Slider(7, Side, "X", Item.m_X, -1, 100);
+			Slider(8, Side, "Y", Item.m_Y, 0, 100);
+			if(Btn(9, Side, "Apply", true))
+				str_copy(g_Config.m_EroLayout0, EroLayout::Serialize(m_Layout).c_str());
+			if(Btn(10, Side, "Cancel"))
+				m_Loaded = false;
+			if(Btn(11, Side, "Reset preview"))
+				m_Layout = {};
+			char *Slots[] = {g_Config.m_EroLayout1, g_Config.m_EroLayout2, g_Config.m_EroLayout3};
+			auto SlotsRow = Row(Side);
+			for(int i = 0; i < 3; i++)
+			{
+				CUIRect Cell;
+				SlotsRow.VSplitLeft(Side.w / 3, &Cell, &SlotsRow);
+				if(Button(G, Ids[12 + i], Cell, std::to_string(i + 1).c_str(), m_Slot == i))
+				{
+					m_Slot = i;
+					m_Overwrite = false;
+				}
+			}
+			if(Btn(15, Side, m_Overwrite ? "Confirm overwrite" : "Save preset"))
+			{
+				if(*Slots[m_Slot] && !m_Overwrite)
+					m_Overwrite = true;
+				else
+				{
+					str_copy(Slots[m_Slot], EroLayout::Serialize(m_Layout).c_str(), 128);
+					m_Overwrite = false;
+				}
+			}
+			if(*Slots[m_Slot] && Btn(16, Side, "Load preset"))
+				m_Layout = EroLayout::Parse(Slots[m_Slot]);
+		}
+		IGraphics::CTextureHandle m_Wheel;
+		int m_Selected = 2;
+		bool m_Overwrite = false;
+		vec2 m_Offset{}, m_Pan{}, m_Last{};
+	};
+
 	struct CStudio
 	{
+		CWorkshop m_Work;
 		CStudioLab m_Lab;
 		bool m_RestorePage = false, m_LibraryReady = false, m_InstalledOnly = false, m_Settings = false, m_Decor = true, m_Animate = true, m_ShowCurrent = false;
 		int m_LocalPage = 0, m_Mode = 0, m_Zoom = 0;
@@ -1166,6 +1661,9 @@ namespace
 
 		void Close(CGameClient *G)
 		{
+			m_Work.Release(G);
+			if(m_Work.m_Wheel.IsValid())
+				G->Graphics()->UnloadTexture(&m_Work.m_Wheel);
 			m_Lab.Release(G->Graphics());
 			if(m_Fetch)
 				m_Fetch->Abort();
@@ -1191,7 +1689,7 @@ namespace
 				if(!pAsset)
 				{
 					m_Settings = EroMemory::Flag(54);
-					m_InstalledOnly = EroMemory::Flag(55) || m_InstalledOnly;
+					m_InstalledOnly = EroMemory::Flag(55) || m_InstalledOnly || Market.m_View == 0;
 					m_Zoom = EroMemory::Index(EroMemory::STUDIO_ZOOM, 2);
 					m_Mode = EroMemory::Index(EroMemory::STUDIO_MODE, 5);
 					m_HookMode = EroMemory::Flag(56);
@@ -1259,6 +1757,7 @@ namespace
 				return;
 			}
 			auto &Image = Job->m_Image;
+			m_Work.Source(G, *m_Asset, Image);
 			const bool Other = m_Asset->m_Kind != GAME && m_Asset->m_Kind != SKIN;
 			auto &Sprites = Other ? m_OtherSprites : m_Sprites;
 			if(Other)
@@ -1393,52 +1892,42 @@ namespace
 				Rect.Margin(.8f, &Rect);
 				Rect.Draw(Panel, IGraphics::CORNER_ALL, 9);
 			};
-			static CButtonContainer s_Back, s_Apply, s_Favorite, s_Market, s_Settings, s_Presets, s_Online, s_Installed;
-			static CButtonContainer s_Categories[NUM_KINDS], s_Prev, s_Next, s_Thumbnails[PAGE_SIZE], s_Modes[6], s_Weapons[NUM_WEAPONS], s_Eyes, s_Dummy, s_Scene, s_Zoom, s_Compare, s_Arena, s_Effects, s_Environment, s_Lab;
+			static CButtonContainer s_Apply, s_Favorite, s_Settings, s_Online, s_Installed, s_Tabs[5], s_Back, s_Sounds, s_Cursor;
+			static CButtonContainer s_Categories[NUM_KINDS], s_Prev, s_Next, s_Thumbnails[PAGE_SIZE], s_Modes[6], s_Weapons[NUM_WEAPONS], s_Eyes, s_Dummy, s_Scene, s_Zoom, s_Compare, s_Arena, s_Lab;
 			CUIRect Title, Options, Weapons, Footer, B;
-			Area.HSplitTop(51, &Title, &Area);
-			Frame(Title);
-			Title.Margin(7, &Title);
-			Sakura::Blossom(vec2(Title.x + 14, Title.Center().y), 12);
-			Title.VSplitLeft(34, nullptr, &Title);
-			CUIRect Header, Subtitle;
-			Title.VSplitLeft(220, &Header, &Title);
-			Header.HSplitTop(23, &Header, &Subtitle);
-			Text(G, Header, "Ero Studio 2.3", 23);
-			Text(G, Subtitle, Localize("Personal customization studio"), 11);
-			Title.VSplitRight(25, &Title, &B);
-			if(Button(G, s_Back, B, "×"))
+			m_Work.Tick(G);
+			Area.HSplitTop(33, &Title, &Area);
+			Title.VSplitLeft(83, &B, &Title);
+			if(Button(G, s_Back, B, "Market", false, FontIcon::CHEVRON_LEFT))
 			{
 				Close(G);
 				return;
 			}
-			Title.VSplitRight(65, &Title, &B);
-			if(Button(G, s_Settings, B, Localize("Settings"), m_Settings))
-				m_Settings = !m_Settings;
-			Title.VSplitRight(63, &Title, &B);
-			if(Button(G, s_Market, B, Localize("Back")))
+			const char *Tabs[] = {"Resources", "Textures", "Colors", "Interface", "My sets"};
+			const char *IconsTab[] = {FontIcon::LAYER_GROUP, FontIcon::IMAGE, FontIcon::STAR, FontIcon::GEAR, FontIcon::FOLDER};
+			float TabWidth = Title.w / 5;
+			for(int i = 0; i < 5; i++)
 			{
-				Close(G);
+				Title.VSplitLeft(TabWidth, &B, &Title);
+				if(Button(G, s_Tabs[i], B, Localize(Tabs[i]), m_Work.m_Tab == i, TabWidth > 95 ? IconsTab[i] : nullptr))
+				{
+					m_Work.m_Tab = i;
+					m_Work.m_Sounds = false;
+					m_Work.m_Drag = -1;
+					m_Work.m_Select = false;
+				}
+			}
+			Area.HSplitTop(5, nullptr, &Area);
+			if(m_Work.m_Tab == 1 && (m_Fetch || m_Job))
+			{
+				Text(G, Area, Localize("Loading studio asset"), 14, TEXTALIGN_MC);
 				return;
 			}
-			CUIRect EffectsTab, EnvironmentTab;
-			const float TabWidth = Title.w / 4;
-			Title.VSplitRight(TabWidth, &Title, &EnvironmentTab);
-			Title.VSplitRight(TabWidth, &Title, &EffectsTab);
-			const bool Effects = Button(G, s_Effects, EffectsTab, Localize("Effects"), m_BrowseKind == EMOTES || m_BrowseKind == PARTICLES);
-			const bool Environment = Button(G, s_Environment, EnvironmentTab, Localize("Environment"), m_BrowseKind == ENTITIES || m_BrowseKind == MAPART);
-			Title.VSplitMid(&Title, &B, 4);
-			Title.Margin(2, &Title);
-			Title.Draw(Accent.WithAlpha(.26f), IGraphics::CORNER_ALL, 6);
-			Text(G, Title, Localize("Try on"), 13, TEXTALIGN_MC);
-			if(Button(G, s_Presets, B, Localize("Collections")))
+			if(m_Work.m_Tab || m_Work.m_Sounds)
 			{
-				Close(G);
-				Market.m_View = 4;
-				Market.Scan(G);
+				m_Work.Render(G, Area);
 				return;
 			}
-			Area.HSplitTop(8, nullptr, &Area);
 			CUIRect Nav, Library, Inspector;
 			Area.VSplitLeft(std::clamp(Area.w * .132f, 74.f, 113.f), &Nav, &Area);
 			Area.VSplitLeft(6, nullptr, &Area);
@@ -1468,12 +1957,6 @@ namespace
 				Market.Page(G, !m_InstalledOnly);
 				m_LocalPage = 0;
 			};
-			if(Effects || Environment)
-			{
-				m_Lab.m_Open = Environment;
-				m_BrowseKind = Effects ? PARTICLES : MAPART;
-				Query();
-			}
 			if(!m_LibraryReady)
 			{
 				m_LibraryReady = true;
@@ -1481,7 +1964,7 @@ namespace
 			}
 			for(int I = 0; I < NUM_KINDS; ++I)
 			{
-				Nav.HSplitTop(31, &B, &Nav);
+				Nav.HSplitTop(26, &B, &Nav);
 				const int Kind = Categories[I];
 				const bool Active = Kind == CURSOR ? m_HookMode : Kind == m_BrowseKind;
 				if(Button(G, s_Categories[I], B, Localize(Labels[I]), Active, Icons[I]))
@@ -1503,14 +1986,19 @@ namespace
 			Nav.HSplitBottom(30, &Nav, &B);
 			if(Button(G, s_Lab, B, Localize("Test Lab"), m_Lab.m_Open))
 				m_Lab.m_Open = !m_Lab.m_Open;
-			Nav.HSplitBottom(30, nullptr, &B);
-			static CButtonContainer s_FullMarket;
-			if(Button(G, s_FullMarket, B, "Ero Market"))
+			Nav.HSplitTop(26, &B, &Nav);
+			if(Button(G, s_Cursor, B, Localize("Cursors"), m_BrowseKind == CURSOR))
 			{
-				Close(G);
-				Market.m_View = 0;
-				return;
+				m_BrowseKind = CURSOR;
+				m_Lab.m_Open = false;
+				Query();
 			}
+			Nav.HSplitTop(26, &B, &Nav);
+			if(Button(G, s_Sounds, B, Localize("Sounds")))
+				m_Work.m_Sounds = true;
+			Nav.HSplitBottom(28, nullptr, &B);
+			if(Button(G, s_Settings, B, Localize("Settings"), m_Settings))
+				m_Settings = !m_Settings;
 			Library.HSplitTop(23, &B, &Library);
 			Text(G, B, Localize(CATEGORIES[m_BrowseKind].m_pLabel), 16);
 			Library.HSplitTop(24, &B, &Library);
@@ -1844,7 +2332,7 @@ namespace
 				}
 			}
 			else
-				DrawStudioBackdrop(G, Area, m_Decor, m_Animate);
+				DrawStudioBackdrop(G, Area, m_Decor && !g_Config.m_EroQuiet, m_Animate && !g_Config.m_EroReduceFlash);
 
 			const bool Hover = G->Ui()->MouseHovered(&Area);
 			const float Dt = std::clamp(G->Client()->RenderFrameTime(), 0.f, .04f);
@@ -2356,7 +2844,7 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	CUIRect Size, Mode, StudioButton;
 	Head.VSplitRight(100, &Head, &StudioButton);
 	static CButtonContainer s_Studio;
-	if(Button(G, s_Studio, StudioButton, "Ero Studio"))
+	if(Button(G, s_Studio, StudioButton, "Ero Studio 2.0"))
 	{
 		Studio.Open(G, nullptr);
 		return;
@@ -2495,7 +2983,6 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	}
 	if(Market.m_View == 4)
 	{
-		extern void EroPresetPanel(CGameClient *, CUIRect);
 		EroPresetPanel(G, View);
 		return;
 	}
@@ -2608,9 +3095,11 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 				CUIRect Try;
 				View.HSplitBottom(23, &View, &Try);
 				static CButtonContainer s_Try;
-				if(Button(G, s_Try, Try, Localize("Try in Ero Studio")))
+				if(Button(G, s_Try, Try, Localize(It->m_Local || Market.m_Installed.count(It->Key()) ? "Edit in Studio" : "Try in Ero Studio")))
 				{
 					Studio.Open(G, &*It);
+					if(It->m_Local || Market.m_Installed.count(It->Key()))
+						Studio.m_Work.m_Tab = 1;
 					return;
 				}
 			}
@@ -2819,7 +3308,7 @@ namespace
 	{
 		std::array<std::string, 8> m_Names;
 		std::vector<CAsset> m_Assets;
-		std::string m_Background, m_Art, m_Title;
+		std::string m_Background, m_Art, m_Title, m_Layout;
 		std::optional<EroExperience::CVisualValues> m_Visuals;
 		unsigned m_Color{};
 		int m_Theme{};
@@ -2846,6 +3335,11 @@ namespace
 			for(int V : *P.m_Visuals)
 				W.WriteIntValue(V);
 			W.EndArray();
+		}
+		if(!P.m_Layout.empty())
+		{
+			W.WriteAttribute("layoutV1");
+			W.WriteStrValue(P.m_Layout.c_str());
 		}
 		W.WriteAttribute("theme");
 		W.WriteIntValue(P.m_Theme);
@@ -2885,6 +3379,7 @@ namespace
 		P.m_Background = g_Config.m_ClMenuMap;
 		P.m_Art = Market.m_Backdrop;
 		P.m_Visuals = EroExperience::CollectionVisuals();
+		P.m_Layout = EroLayout::Serialize(EroLayout::Parse(g_Config.m_EroLayout0));
 		P.m_Names = {g_Config.m_ClAssetGame, g_Config.m_ClPlayerSkin, g_Config.m_ClAssetsEntities, g_Config.m_ClAssetParticles, g_Config.m_ClAssetEmoticons, Market.m_Cursor, g_Config.m_ClAssetHud, g_Config.m_ClAssetExtras};
 		std::set<int> Saved;
 		for(const auto &[Key, A] : Market.m_Library)
@@ -2903,6 +3398,12 @@ namespace
 		auto &Ns = (*J)["names"], &As = (*J)["assets"];
 		if(Ns.type != json_array || Ns.u.array.length != 8 || As.type != json_array || As.u.array.length > NUM_KINDS)
 			return false;
+		if((*J)["layoutV1"].type != json_none)
+		{
+			P.m_Layout = Field(*J, "layoutV1");
+			if(P.m_Layout != EroLayout::Serialize(EroLayout::Parse(P.m_Layout.c_str())))
+				return false;
+		}
 		P.m_Title = Field(*J, "title");
 		if(!SafeName(P.m_Title) || P.m_Title.size() >= 48)
 			return false;
@@ -3118,6 +3619,11 @@ static void ContinuePreset(CGameClient *G)
 		ClearBackdrop(G);
 	if(P.m_Visuals)
 		EroExperience::ApplyVisuals(*P.m_Visuals);
+	if(!P.m_Layout.empty())
+	{
+		str_copy(g_Config.m_EroLayout0, P.m_Layout.c_str());
+		Studio.m_Work.m_Loaded = false;
+	}
 	g_Config.m_TcMenuTheme = P.m_Theme;
 	g_Config.m_UiColor = P.m_Color;
 	if(P.m_Background != g_Config.m_ClMenuMap)

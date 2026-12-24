@@ -1122,6 +1122,25 @@ void CGameClient::OnRender()
 			Profile.Frame(EroLab::Clock());
 	}
 
+	// Visual overlay only. Never hold a state change or consume input.
+	static auto PreviousState = Client()->State();
+	static double ChangedAt = -10;
+	if(PreviousState != Client()->State())
+	{
+		PreviousState = Client()->State();
+		ChangedAt = EroMotion::Now();
+	}
+	if(g_Config.m_EroMapFade && !g_Config.m_EroReduceFlash && g_Config.m_EroTransitions)
+	{
+		const double Age = EroMotion::Now() - ChangedAt;
+		if(Age < EroMotion::Duration(.22f))
+		{
+			const auto Old = Graphics()->GetScreen();
+			Ui()->MapScreen();
+			Ui()->Screen()->Draw(EroThemes::Current().m_Back.WithAlpha(.32f * (1 - EroMotion::Enter(Age, .22f, 0))), 0, 0);
+			Graphics()->MapScreen(Old);
+		}
+	}
 	// clear all events/input for this frame
 	Input()->Clear();
 

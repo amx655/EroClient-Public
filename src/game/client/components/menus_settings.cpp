@@ -95,7 +95,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Credits"), "EroClient", Localize("Ero Credits")};
 	// Folder keys are independent of localized labels and navigation order.
 	static const char *const apFolders[12][8] = {
-		{"Themes", "Backgrounds", "Screen", "Interface"},
+		{"Themes", "Backgrounds", "Screen", "Interface", "Accessibility"},
 		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce"},
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
@@ -117,7 +117,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		int m_aAdvanced[14];
 	};
 	static constexpr CCategory s_aCategories[] = {
-		{"Visual design", "\uF53F", {1, 2, 4, 3}, {61, 62, 63}},
+		{"Visual design", "\uF53F", {1, 2, 4, 3, 5}, {61, 62, 63}},
 		{"Game", "\uF11B", {11, 14}, {12, 13, 15}},
 		{"HUD", "\uF0B2", {91, 64, 41, 93, 42}, {}},
 		{"Performance", "\uF201", {31, 33, 35}, {32, 34}},
@@ -150,6 +150,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 2: return Localize("Choose a scene or adjust how a local image fits.");
 		case 3: return Localize("Compare aspect ratios before changing the game view.");
 		case 4: return Localize("Tune menu density and motion without changing gameplay.");
+		case 5: return Localize("Filters affect UI colors only. Reduced flashes disable pulses and fades.");
 		case 11: return Localize("Use the offline tester to check key responses.");
 		case 12: return Localize("Extra prediction margin may add latency.");
 		case 13: return Localize("Check aim timing on a practice map first.");
@@ -2302,6 +2303,21 @@ void CMenus::RenderSettings(CUIRect MainView)
 					m_GamePage = PAGE_NETWORK;
 			}
 		}
+		else if(s_Section == 0 && Subpage == 5)
+		{
+			static CButtonContainer Filters[4], Quiet, Flash;
+			MainView.h = std::min(MainView.h, 250.f);
+			auto R = Group(MainView, Localize("Accessibility"));
+			const char *Modes[] = {Localize("Off"), Localize("Grayscale"), Localize("Warm"), Localize("Cool")};
+			Choices(R, Filters, Modes, 4, g_Config.m_EroFilter, 2);
+			Control(R, Localize("UI contrast"), g_Config.m_EroContrast, 0, 100, "%");
+			if(Tab(&Flash, Line(R), Localize("Reduce flashes"), g_Config.m_EroReduceFlash))
+				g_Config.m_EroReduceFlash ^= 1;
+			if(Tab(&Quiet, Line(R), Localize("Reduce decoration"), g_Config.m_EroQuiet))
+				g_Config.m_EroQuiet ^= 1;
+			auto Info = Line(R);
+			FitLabel(Info, Localize("Filters affect UI colors only. Reduced flashes disable pulses and fades."), 11, TEXTALIGN_ML);
+		}
 		else if(s_Section == 0)
 		{
 			static CScrollRegion s_ContentScroll;
@@ -2327,7 +2343,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 							Visible++;
 				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
 				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
-																		     (Stack ? 432 : 237);
+																		     (Stack ? 475 : 280);
 				s_ContentScroll.AddRect(Content);
 				Stream.y += Content.h + 8;
 				CUIRect Style = Content, Appearance{};
@@ -2644,7 +2660,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					const char *A[] = {Localize("Off"), Localize("Minimal"), Localize("Standard"), Localize("Expressive")};
 					for(int i = 0; i < 2; i++)
 					{
-						auto Box = Line(Right, i ? 142 : 90);
+						auto Box = Line(Right, i ? 180 : 90);
 						R = Group(Box, i ? "Ero Motion 2.0" : Localize("Home detail"));
 						if(i)
 						{
@@ -2655,6 +2671,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 							Choices(R, Animation, A, 4, Choice, 2);
 							g_Config.m_EroTransitions = aModes[Choice];
 							Control(R, Localize("Motion speed"), g_Config.m_EroMotionSpeed, 50, 200, "%");
+							static CButtonContainer Fade;
+							if(Tab(&Fade, Line(R), Localize("Map transitions"), g_Config.m_EroMapFade))
+								g_Config.m_EroMapFade ^= 1;
 						}
 						else
 						{

@@ -6671,3 +6671,147 @@ No changed quick settings.
 
 Default value: %d
 == По умолчанию: %d
+
+Accessibility
+== Доступность
+
+Adjustment
+== Коррекция
+
+Air jump
+== Прыжок в воздухе
+
+Apply UI color
+== Цвет интерфейса
+
+Armor
+== Броня
+
+Back to resources
+== К ресурсам
+
+Colors
+== Цвета
+
+Confirm overwrite
+== Заменить набор?
+
+Contrast
+== Контрастность
+
+Cool
+== Холодный
+
+Edit in Studio
+== Редактировать в Studio
+
+End color
+== Конечный цвет
+
+Eyedropper
+== Пипетка
+
+Filters affect UI colors only. Reduced flashes disable pulses and fades.
+== Фильтры меняют цвета интерфейса. Снижение вспышек отключает пульсацию и затемнения.
+
+Gradient
+== Градиент
+
+Grayscale
+== Оттенки серого
+
+Gun
+== Пистолет
+
+Health
+== Здоровье
+
+Highlight
+== Упоминание
+
+History
+== История
+
+Installed sounds
+== Установленные звуки
+
+Load preset
+== Загрузить пресет
+
+Logo
+== Логотип
+
+Map transitions
+== Переходы между картами
+
+My sets
+== Мои наборы
+
+Operation failed
+== Ошибка операции
+
+Palette slots full
+== Нет свободных палитр
+
+Paste HEX
+== Вставить HEX
+
+Processing
+== Обработка
+
+Redo
+== Повторить
+
+Reduce decoration
+== Снизить визуальный шум
+
+Reduce flashes
+== Снизить вспышки
+
+Reset preview
+== Сбросить макет
+
+Resources
+== Ресурсы
+
+Save new PNG
+== Сохранить новый PNG
+
+Save preset
+== Сохранить пресет
+
+Save swatch
+== Запомнить цвет
+
+Save theme palette
+== Сохранить палитру
+
+Select a PNG in Resources
+== Выберите PNG в разделе «Ресурсы»
+
+Select all
+== Выделить всё
+
+Selection
+== Выделение
+
+Snapping
+== Привязка
+
+Start color
+== Начальный цвет
+
+Textures
+== Текстуры
+
+Tint
+== Окрашивание
+
+UI contrast
+== Контраст интерфейса
+
+Undo
+== Отменить
+
+Warm
+== Тёплый
