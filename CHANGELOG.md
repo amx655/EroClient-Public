@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.22 — Players & Server Info
+
+## RU
+
+- **Игроки**. Поиск по нику и клану, счётчик и фильтры друзей и заглушённых. Компактные строки показывают Tee, флаг и клан. Кнопки + и − управляют дружбой. Чат и эмоции отключаются отдельно.
+- **Быстрые действия**. ПКМ по игроку открывает ответ, управление дружбой, заглушение и копирование ника. Ответ подставляет ник в черновик. Левый клик сохраняет прежние действия Ero Friends.
+- **Информация**. Карточки карты, режима, игроков и пинга. Адрес можно скопировать отдельно от полной информации. Сообщение сервера переносится и прокручивается в своей панели.
+- Обе вкладки используют активную тему и Ero Motion. Новых настроек нет.
+
+## EN
+
+- **Players**. Search by nickname or clan and filter friends or muted players. Compact rows keep the Tee, flag and clan visible. Use + or − to manage friends. Chat and emoticons have separate controls.
+- **Quick actions**. Right-click to reply, manage friendship, mute or copy a nickname. Reply inserts the nickname into your draft. Left-click retains the existing Ero Friends actions.
+- **Server info**. Map, mode, players and ping appear in compact cards. Copy the address separately or copy the full details. The server message wraps and scrolls in its own panel.
+- Both tabs follow the active theme and Ero Motion. No new settings.
+
 # EroClient 11.6.0-alpha.21 — Menu, Spectator & Chat
 
 ## RU

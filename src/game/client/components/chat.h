@@ -201,6 +201,7 @@ public:
 	bool IsActive() const { return m_Interactive || m_Mode != MODE_NONE; }
 	void AddLine(int ClientId, int Team, const char *pLine);
 	void EnableMode(int Team);
+	void ReplyTo(const char *pName);
 	void DisableMode();
 	void RegisterCommand(const char *pName, const char *pParams, const char *pHelpText);
 	void UnregisterCommand(const char *pName);

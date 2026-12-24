@@ -1,14 +1,14 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
-#include "ero_widgets.h"
 #include "chat.h"
 
 #include "ero_chat_layout.h"
-#include "ero_team.h"
+#include "ero_friends.h"
 #include "ero_sakura.h"
+#include "ero_team.h"
 #include "ero_themes.h"
-#include <engine/friends.h>
+#include "ero_widgets.h"
 
 #include <base/color.h>
 #include <base/io.h>
@@ -18,6 +18,7 @@
 
 #include <engine/editor.h>
 #include <engine/external/regex.h>
+#include <engine/friends.h>
 #include <engine/graphics.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -322,6 +323,19 @@ bool CChat::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	return true;
 }
 
+void CChat::ReplyTo(const char *pName)
+{
+	char aDraft[MAX_CHAT_LENGTH];
+	str_format(aDraft, sizeof(aDraft), "@%s: ", pName);
+	if(str_length(aDraft) + str_length(m_Input.GetString()) >= MAX_CHAT_LENGTH)
+	{
+		Echo(Localize("Finish your chat draft first."));
+		return;
+	}
+	CloseCursor();
+	EnableMode(0);
+	m_Input.Insert(aDraft, 0);
+}
 void CChat::ChatAction(int Action)
 {
 	auto &Line = *m_pSelected;
@@ -344,30 +358,22 @@ void CChat::ChatAction(int Action)
 	auto &Player = GameClient()->m_aClients[Id];
 	if(Action == COPY_NAME)
 		Input()->SetClipboardText(pName);
-	else if(Action == REPLY || Action == WHISPER)
+	else if(Action == REPLY)
+		ReplyTo(pName);
+	else if(Action == WHISPER)
 	{
-		if(Action == WHISPER && m_Input.GetString()[0])
+		if(m_Input.GetString()[0])
 		{
 			Echo(Localize("Finish your chat draft first."));
+			return;
+		}
+		if(str_find(pName, "\"") || str_find(pName, "\\"))
+		{
+			Echo(Localize("Enter the recipient manually."));
 			return;
 		}
 		char aDraft[MAX_CHAT_LENGTH];
-		if(Action == WHISPER)
-		{
-			if(str_find(pName, "\"") || str_find(pName, "\\"))
-			{
-				Echo(Localize("Enter the recipient manually."));
-				return;
-			}
-			str_format(aDraft, sizeof(aDraft), "/w \"%s\" ", pName);
-		}
-		else
-			str_format(aDraft, sizeof(aDraft), "@%s: ", pName);
-		if(str_length(aDraft) + str_length(m_Input.GetString()) >= MAX_CHAT_LENGTH)
-		{
-			Echo(Localize("Finish your chat draft first."));
-			return;
-		}
+		str_format(aDraft, sizeof(aDraft), "/w \"%s\" ", pName);
 		CloseCursor();
 		EnableMode(0);
 		m_Input.Insert(aDraft, 0);
@@ -375,13 +381,7 @@ void CChat::ChatAction(int Action)
 	else if(Player.m_Active && !str_comp(pName, Player.m_aName) && Id != GameClient()->m_Snap.m_LocalClientId)
 	{
 		if(Action == FRIEND)
-		{
-			auto *pFriends = GameClient()->Friends();
-			if(pFriends->IsFriend(pName, Player.m_aClan, true))
-				pFriends->RemoveFriend(pName, Player.m_aClan);
-			else
-				pFriends->AddFriend(pName, Player.m_aClan);
-		}
+			EroFriends::Toggle(GameClient(), pName, Player.m_aClan);
 		else if(Action == IGNORE)
 			Player.m_ChatIgnore = true;
 	}

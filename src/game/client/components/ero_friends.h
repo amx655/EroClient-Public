@@ -9,7 +9,7 @@ namespace EroFriends
 	void Update(CGameClient *G, bool Shutdown = false);
 	void Draw(CGameClient *G, CUIRect R, void (*Connect)(CGameClient *, const char *));
 	void Toast(CGameClient *G);
-	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent = false);
+	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent = false, int PlayerId = -1);
 	void Toggle(CGameClient *G, const char *Name, const char *Clan);
 	void Extra(CGameClient *G, CUIRect R, const char *Name, const char *Clan);
 	bool Indicators();

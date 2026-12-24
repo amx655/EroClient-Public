@@ -6614,3 +6614,33 @@ Reply to player
 
 Latest
 == К последним
+
+Nickname or clan
+== Ник или клан
+
+Muted players
+== Заглушённые
+
+No other players found
+== Других игроков не найдено
+
+Friends only
+== Только друзья
+
+Mute player
+== Заглушить игрока
+
+Unmute player
+== Снять заглушение
+
+Show emoticons
+== Показывать эмоции
+
+Copy address
+== Скопировать адрес
+
+Server message
+== Сообщение сервера
+
+No server message
+== Нет сообщения от сервера

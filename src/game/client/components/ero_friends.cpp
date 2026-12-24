@@ -474,6 +474,7 @@ namespace EroFriends
 			CGameClient *G;
 			Key K;
 			bool Recent;
+			int PlayerId;
 			double Start;
 			Motion Buttons[6];
 		} Menu;
@@ -488,6 +489,31 @@ namespace EroFriends
 			R.Margin(4, &R);
 			Label(G, Line(R, 16), N, 12, ColorRGBA(1, 1, 1, 1));
 			auto B = [&](int i, const char *S) { return Button(G, C.Buttons[i], Line(R, 21), S); };
+			if(C.PlayerId >= 0)
+			{
+				auto &Player = G->m_aClients[C.PlayerId];
+				if(!Player.m_Active || C.PlayerId == G->m_Snap.m_LocalClientId || str_comp(Player.m_aName, N) || str_comp(Player.m_aClan, L))
+					return CUi::POPUP_CLOSE_CURRENT;
+				const bool Locked = g_Config.m_ClShowChatFriends && !Known;
+				if(B(0, Localize("Reply to player")))
+				{
+					G->m_Menus.SetActive(false);
+					G->m_Chat.ReplyTo(N);
+				}
+				else if(B(1, Known ? Localize("Remove friend") : Localize("Add friend")))
+					Toggle(G, N, L);
+				else if(B(2, Locked ? Localize("Friends only") : Player.m_ChatIgnore ? Localize("Unmute player") :
+												       Localize("Mute player")))
+				{
+					if(!Locked)
+						Player.m_ChatIgnore ^= 1;
+				}
+				else if(B(3, Localize("Copy nickname")))
+					G->Input()->SetClipboardText(N);
+				else
+					return CUi::POPUP_KEEP_OPEN;
+				return CUi::POPUP_CLOSE_CURRENT;
+			}
 			if(B(0, Known ? Localize("Remove friend") : Localize("Add friend")))
 				Toggle(G, N, L);
 			else if(B(1, Localize("Copy name")))
@@ -514,14 +540,15 @@ namespace EroFriends
 			return CUi::POPUP_CLOSE_CURRENT;
 		}
 	}
-	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent)
+	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent, int PlayerId)
 	{
 		Menu.G = G;
 		Menu.K = {Name, Clan};
 		Menu.Start = Now();
 		Menu.Recent = Recent;
+		Menu.PlayerId = PlayerId;
 		auto U = G->Ui();
-		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true)) + int(Recent)), &Menu, Actions);
+		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, PlayerId >= 0 ? 139 : 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true)) + int(Recent)), &Menu, Actions);
 	}
 	void Extra(CGameClient *G, CUIRect R, const char *Name, const char *Clan)
 	{
