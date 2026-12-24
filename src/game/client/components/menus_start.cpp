@@ -502,7 +502,7 @@ namespace EroBg
 		float m_Ratio = 1;
 	};
 	static Photo s_Images[4];
-	static IGraphics::CTextureHandle s_Atlas, s_Background;
+	static IGraphics::CTextureHandle s_Atlas, s_Views, s_Background;
 	static bool s_Present[4];
 	static int s_Loaded = -1;
 	static constexpr const char *s_Files[] = {"ero_bg_flow.png", "ero_bg_sakura.png", "ero_bg_moon.png", "ero_bg_bloom.png"};
@@ -515,12 +515,15 @@ namespace EroBg
 	const char *Name(int Id)
 	{
 		const char *Labels[] = {"Ero Flow", "Sakura Night", "Moon Valley", "Midnight Bloom", Localize("Solid color"), "Ero Market"};
+		static constexpr const char *s_ViewsNames[] = {"Sakura Dawn", "Moon Garden", "Crimson Eclipse", "Aurora Veil", "Silent Ocean", "Lotus Dream", "Frost Valley", "Obsidian Flow"};
+		if(Landscape(Id))
+			return s_ViewsNames[Id - 7];
 		const char *Photos[] = {"PNG 01", "PNG 02", "PNG 03", "PNG 04"};
 		return PhotoSlot(Id) ? Photos[Id - 15] : Labels[Id >= 0 && Id <= 5 ? Id : 0];
 	}
 	bool Available(int Id)
 	{
-		return PhotoSlot(Id) ? s_Present[Id - 15] : (Id >= 0 && Id <= 4) || (Id == 5 && EroMarketHasBackdrop());
+		return PhotoSlot(Id) ? s_Present[Id - 15] : BuiltIn(Id) || Id == 4 || (Id == 5 && EroMarketHasBackdrop());
 	}
 	void Save()
 	{
@@ -688,6 +691,8 @@ namespace EroBg
 			G->Graphics()->UnloadTexture(&s_Flow);
 		if(s_Atlas.IsValid() && !s_Atlas.IsNullTexture())
 			G->Graphics()->UnloadTexture(&s_Atlas);
+		if(s_Views.IsValid() && !s_Views.IsNullTexture())
+			G->Graphics()->UnloadTexture(&s_Views);
 		for(auto &P : s_Images)
 			if(P.m_Tex.IsValid())
 				G->Graphics()->UnloadTexture(&P.m_Tex);
@@ -707,7 +712,7 @@ namespace EroBg
 		Data(Id - 15)[0] = 0;
 		Select(0);
 	}
-	static void Weather(IGraphics *G, CUIRect R, float T, bool Preview)
+	static void Weather(IGraphics *G, CUIRect R, float T)
 	{
 		int Mode = g_Config.m_EroBgEffect;
 		// The petal layer follows the season. Explicit rain, stars etc. keep their own mode.
@@ -715,13 +720,11 @@ namespace EroBg
 		const bool Seasonal = Mode == 1 && Theme >= 23 && Theme <= 25;
 		if(Seasonal)
 			Mode = Theme == 23 ? 4 : Theme == 24 ? 6 : 2;
-		if(g_Config.m_EroQuiet || !Mode || !g_Config.m_EroHomeEffects)
-			return;
 		G->TextureClear();
 		G->QuadsBegin();
 		constexpr unsigned Colors[] = {0, 0xffbbdc, 0xf5faff, 0xaccaff, 0xffe681, 0xf7ebff, 0xff993a};
 		const auto Tint = Seasonal ? EroThemes::Current().m_Accent : ColorRGBA(Colors[Mode]);
-		int Count = (Preview ? 19 : 68) * g_Config.m_EroHomeEffects / 100;
+		const int Count = (68 * g_Config.m_EroHomeEffects + 99) / 100;
 		for(int I = 0; I < Count; I++)
 		{
 			float Depth = .42f + .22f * (I % 3) + .13f * fmodf(.721f * I, 1.f), P = I * 5.26f + T * (.33f + Depth * .68f);
@@ -738,10 +741,10 @@ namespace EroBg
 			}
 			X = R.x + X * R.w;
 			Y = R.y + Y * R.h;
-			float S = Depth * (Preview ? 2.3f : 5.f);
+			float S = Depth * 5.f;
 			if(Seasonal && Theme == 24)
 				X += R.w * .026f * sinf(2 * P);
-			float Alpha = g_Config.m_EroBgAlpha * .01f * Depth * ((Mode == 4 || Mode == 5) ? .6f + .4f * sinf(P) : 1);
+			float Alpha = g_Config.m_EroBgAlpha * .01f * Depth * (!g_Config.m_EroReduceFlash && (Mode == 4 || Mode == 5) ? .6f + .4f * sinf(P) : 1);
 			G->SetColor(Tint.WithAlpha(Alpha));
 			if(Seasonal && Theme != 24)
 			{
@@ -802,14 +805,16 @@ namespace EroBg
 		G->Ui()->ClipEnable(&R);
 		static float Time = 0;
 		static double Previous = 0;
-		bool Animate = !g_Config.m_EroReduceFlash && !g_Config.m_EroQuiet && !Thumb && !Preview && g_Config.m_EroBgEffect && g_Config.m_EroTransitions && G->Client()->State() == IClient::STATE_OFFLINE;
+		// Weather has its own speed and visibility controls, independent of UI transitions.
+		const bool Animate = !Thumb && !Preview && G->Client()->State() == IClient::STATE_OFFLINE &&
+			!g_Config.m_EroQuiet && g_Config.m_EroBgEffect && g_Config.m_EroHomeEffects && g_Config.m_EroBgAlpha;
 		if(Animate)
 		{
 			double Now = double(time_get()) / time_freq();
 			Time += float(std::min(.06, Now - Previous)) * g_Config.m_EroBgSpeed * .01f;
 			Previous = Now;
 		}
-		float T = Animate ? Time : 0;
+
 		if(!Available(Id))
 			Id = 0;
 		if(!Thumb && s_Loaded != Id)
@@ -818,23 +823,32 @@ namespace EroBg
 			s_Loaded = Id;
 			if(Id < 4)
 				s_Background = Gr->LoadTexture(s_Files[Id], IStorage::TYPE_ALL);
+			else if(Landscape(Id))
+			{
+				char aFile[32];
+				str_format(aFile, sizeof(aFile), "ero_view%d.png", Id - 7);
+				s_Background = Gr->LoadTexture(aFile, IStorage::TYPE_ALL);
+			}
 			else if(PhotoSlot(Id) && !s_Images[Id - 15].m_Tex.IsValid())
 				Import(G, Id - 15, nullptr);
 		}
 		R.Draw(EroThemes::Current().m_Back, 0, 0);
-		if(Id < 4 && R.h > 0 && R.w > 0)
+		if(BuiltIn(Id) && R.h > 0 && R.w > 0)
 		{
-			if(Thumb && !s_Atlas.IsValid())
-				s_Atlas = Gr->LoadTexture("ero_scenes.png", IStorage::TYPE_ALL);
-			const auto Texture = Thumb ? s_Atlas : s_Background;
+			const bool NewView = Landscape(Id);
+			auto &Atlas = NewView ? s_Views : s_Atlas;
+			if(Thumb && !Atlas.IsValid())
+				Atlas = Gr->LoadTexture(NewView ? "ero_views.png" : "ero_scenes.png", IStorage::TYPE_ALL);
+			const auto Texture = Thumb ? Atlas : s_Background;
 			if(Texture.IsValid() && !Texture.IsNullTexture())
 			{
-				const float Scale = R.w / R.h / (1672.f / 941.f);
-				const float U = Thumb ? .25f + .5f * (Id % 2) : .5f;
-				const float V = Thumb ? .25f + .5f * (Id / 2) : .5f;
-				const float Radius = Thumb ? .246f : .5f;
-				const float W = Radius * std::min(1.f, Scale);
-				const float H = Radius * std::min(1.f, 1 / Scale);
+				const float Scale = R.w / R.h / (NewView ? 16.f / 9.f : 1672.f / 941.f);
+				const int Columns = NewView ? 4 : 2;
+				const int Index = NewView ? Id - 7 : Id;
+				const float U = Thumb ? (Index % Columns + .5f) / Columns : .5f;
+				const float V = Thumb ? .25f + .5f * (Index / Columns) : .5f;
+				const float W = (Thumb ? .492f / Columns : .5f) * std::min(1.f, Scale);
+				const float H = (Thumb ? .246f : .5f) * std::min(1.f, 1 / Scale);
 				Gr->TextureSet(Texture);
 				Gr->QuadsBegin();
 				Gr->QuadsSetSubset(U - W, V - H, U + W, V + H);
@@ -874,8 +888,8 @@ namespace EroBg
 			if(!Thumb)
 				R.Draw(ColorRGBA(0, 0, 0, g_Config.m_EroBgShade * .01f), 0, 0);
 		}
-		if(Animate && !Preview && Id != 4)
-			Weather(Gr, R, T, Preview);
+		if(Animate)
+			Weather(Gr, R, Time);
 		G->Ui()->ClipDisable();
 	}
 }

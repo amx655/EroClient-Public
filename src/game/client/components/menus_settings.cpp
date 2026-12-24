@@ -2811,7 +2811,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Free = I - 15;
 					continue;
 				}
-				if((Filter == 0 && I >= 4) || (Filter == 1 && !(g_Config.m_EroBgFavorites & (1 << I))) || (Filter == 2 && I != 5 && !EroBg::PhotoSlot(I)))
+				if((Filter == 0 && !EroBg::BuiltIn(I)) || (Filter == 1 && !(g_Config.m_EroBgFavorites & (1 << I))) || (Filter == 2 && I != 5 && !EroBg::PhotoSlot(I)))
 					continue;
 				Ids[Count++] = I;
 			}
@@ -2991,10 +2991,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Control(Side, Localize("Home effects intensity"), g_Config.m_EroHomeEffects, 0, 100, "%");
 				Control(Side, Localize("Speed"), g_Config.m_EroBgSpeed, 10, 200, "%");
 				Control(Side, Localize("Effect opacity"), g_Config.m_EroBgAlpha, 0, 100, "%");
-				if(!g_Config.m_EroTransitions)
+				if(g_Config.m_EroQuiet)
 				{
 					auto Info = Line(Side, 14);
-					Ui()->DoLabel(&Info, Localize("Interface animations disabled"), 10, TEXTALIGN_MC);
+					Ui()->DoLabel(&Info, Localize("Background effects disabled by Accessibility"), 10, TEXTALIGN_MC);
 				}
 			}
 			if(WideEffects)

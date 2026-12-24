@@ -1722,6 +1722,15 @@ set(EXPECTED_DATA
   ero_bg_sakura.png
   ero_flow.png
   ero_scenes.png
+  ero_view0.png
+  ero_view1.png
+  ero_view2.png
+  ero_view3.png
+  ero_view4.png
+  ero_view5.png
+  ero_view6.png
+  ero_view7.png
+  ero_views.png
   extras.png
   fonts/DejaVuSans.ttf
   fonts/Font_Awesome_6_Free-Solid-900.otf

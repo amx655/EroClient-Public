@@ -6668,3 +6668,6 @@ Optional double or triple click selects the gun. Fire manually.
 
 Search skins
 == Поиск скинов
+
+Background effects disabled by Accessibility
+== Эффекты отключены в разделе «Доступность»

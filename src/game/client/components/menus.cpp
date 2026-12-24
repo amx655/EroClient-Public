@@ -425,7 +425,7 @@ static void RenderPetalTrail(IGraphics *pGraphics, vec2 Pos, bool Offline)
 	static int s_Next = 0;
 	static double s_Last = -1;
 	static vec2 s_Pos;
-	if(!Offline || !g_Config.m_EroTransitions || !g_Config.m_EroHomeDetail || !g_Config.m_EroHomeEffects || !g_Config.m_EroBgEffect)
+	if(!Offline || g_Config.m_EroQuiet || g_Config.m_EroReduceFlash || !g_Config.m_EroBgAlpha || !g_Config.m_EroTransitions || !g_Config.m_EroHomeDetail || !g_Config.m_EroHomeEffects || !g_Config.m_EroBgEffect)
 	{
 		s_Last = -1;
 		return;
@@ -463,7 +463,7 @@ static void RenderPetalTrail(IGraphics *pGraphics, vec2 Pos, bool Offline)
 		const vec2 V = vec2(-U.y, U.x) * .54f;
 		IGraphics::CFreeformItem Lobes[] = {{C - U, C - V, C + U * .55f, C + U - V * .6f},
 			{C - U, C + V, C + U * .55f, C + U + V * .6f}};
-		pGraphics->SetColor(1.f, .68f, .81f, (1 - T) * .007f * g_Config.m_EroHomeEffects);
+		pGraphics->SetColor(1.f, .68f, .81f, (1 - T) * .00007f * g_Config.m_EroHomeEffects * g_Config.m_EroBgAlpha);
 		pGraphics->QuadsDrawFreeform(Lobes, 2);
 	}
 	if(Drawing)
