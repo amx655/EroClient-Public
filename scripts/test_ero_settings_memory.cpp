@@ -5,6 +5,7 @@
 int main()
 {
 	using namespace EroMemory;
+	static_assert(HUD_TARGET == 11 && MARKET_LOCAL == 15 && MARKET_PAGE == 17 && FOLDER == 27);
 	assert(CScope::Slot() == -1);
 	int ScrollKey;
 	{

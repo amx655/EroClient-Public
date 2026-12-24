@@ -450,15 +450,6 @@ CSkin CSkins::BuildSkin(const char *pName, const CSkinLoadData &Data)
 	return Skin;
 }
 
-std::optional<CSkin> CSkins::CreateStudioSkin(CImageInfo Image)
-{
-	CSkinLoadData Data;
-	Data.m_Info = std::move(Image);
-	if(!LoadSkinData("Ero Studio", Data))
-		return std::nullopt;
-	return BuildSkin("Ero Studio", Data);
-}
-
 void CSkins::LoadSkinFinish(CSkinContainer *pSkinContainer, const CSkinLoadData &Data)
 {
 	auto Skin = BuildSkin(pSkinContainer->Name(), Data);

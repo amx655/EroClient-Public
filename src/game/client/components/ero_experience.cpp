@@ -1671,7 +1671,7 @@ namespace EroExperience
 					Label(Row, Localize("Undo restores the last change after normal exit. Manual edits take priority."), 10, Muted);
 				}
 			}
-			if(!*Q || str_utf8_find_nocase("Market TeeData Studio PNG .eropack", Q) || str_utf8_find_nocase(Localize("Collections"), Q) || str_utf8_find_nocase(Localize("Library"), Q) || str_utf8_find_nocase(Localize("Downloads"), Q))
+			if(!*Q || str_utf8_find_nocase("Market TeeData PNG .eropack", Q) || str_utf8_find_nocase(Localize("Collections"), Q) || str_utf8_find_nocase(Localize("Library"), Q) || str_utf8_find_nocase(Localize("Downloads"), Q))
 			{
 				++Hits;
 				if(Topic(2, Localize("Market 3.0")))
@@ -1680,7 +1680,7 @@ namespace EroExperience
 					Row.Margin(6, &Row);
 					Label(Line(Row, 17), Localize("Market 3.0"), 12, Accent);
 					Label(Line(Row, 16), Localize("Library searches local PNGs by name or author, even offline."), 10, Ink);
-					Label(Line(Row, 16), Localize("Refresh after adding files. Open a card to try it in Studio."), 10, Ink);
+					Label(Line(Row, 16), Localize("Refresh after adding files. Open a card to preview a resource."), 10, Ink);
 					Label(Line(Row, 16), Localize("Downloads: retry, clear cache or cycle its limit. Zero disables caching."), 10, Ink);
 					Label(Line(Row, 16), Localize("Collections save appearance and Profiles+ visuals. Apply separately."), 10, Ink);
 					Label(Line(Row, 16), Localize("Preview .eropack before importing. Restore returns the previous slot."), 10, Ink);

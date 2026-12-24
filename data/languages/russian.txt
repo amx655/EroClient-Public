@@ -2891,80 +2891,8 @@ Large
 Restore default
 == Вернуть стандартную текстуру
 
-Try in Ero Studio
-== Примерить в Ero Studio
-
-Hook Preview
-== Режим крюка
-
-Test arena
-== Полигон
-
-Loading studio asset
-== Загрузка ассета для примерки
-
-Mouse aim · Wheel weapon · LMB fire · RMB hook
-== Мышь — прицел · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
-
-A / D move · Space jump · Wheel weapon · LMB fire · RMB hook
-== A / D — движение · Пробел — прыжок · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
-
-Choose skin
-== Выбрать скин
-
-Choose weapon pack
-== Выбрать оружие
-
-Compare
-== Сравнить
-
-Player eyes
-== Глаза игрока
-
-Trying on
-== Примерка
-
-Back to studio
-== В студию
-
-Try on
-== Примерить
-
-Switch category to try on
-== Выберите категорию
-
-Personal customization studio
-== Персональная студия оформления
-
-Catalog
-== Каталог
-
-Selected resource
-== Выбранный ресурс
-
-Player colors
-== Цвета персонажа
-
-Night scene
-== Ночная сцена
-
-Neutral scene
-== Нейтральный фон
-
-Environment
-== Окружение
-
 Backgrounds
 == Фоны
-
-Animations
-== Анимации
-
-Run
-== Бег
-
-Idle
-== Покой
 
 Effects
 == Эффекты
@@ -2972,57 +2900,9 @@ Effects
 Back
 == Назад
 
-Test Lab
-== Полигон
-
-On map
-== На карте
-
-Atlas
-== Атлас
-
-Open floor
-== Платформы
-
-Stone terraces
-== Каменные уступы
-
-Corners
-== Углы
-
-Narrow corridor
-== Коридор
-
-Decorated sector
-== Декор
-
-Reset camera
-== Сброс камеры
-
-Select an atlas from the library
-== Выберите атлас в библиотеке
-
-Unknown tile layout. Use Atlas or Backgrounds.
-== Раскладка неизвестна. Откройте атлас или фон.
-
-Light environment
-== Светлая сцена
-
-Dark environment
-== Тёмная сцена
-
 Brightness
 == Яркость
 
-
-Fall
-== Падение
-
-Saturation
-== Насыщенность
-
-Middle mouse: pan · Wheel: zoom
-== СКМ — сдвиг · Колесо — масштаб
 
 Recent
 == Недавние
@@ -4773,17 +4653,14 @@ Only cached previews and pages are removed. Installed files stay.
 Download history
 == История загрузок
 
-Try in Studio
-== В Studio
-
 Retry
 == Повторить
 
 Library searches local PNGs by name or author, even offline.
 == Библиотека ищет локальные PNG по имени или автору даже без сети.
 
-Refresh after adding files. Open a card to try it in Studio.
-== Обновите список после добавления файлов. Примерка в Studio доступна в карточке.
+Refresh after adding files. Open a card to preview a resource.
+== Обновите список после добавления файлов. Для предпросмотра откройте карточку ресурса.
 
 Downloads: retry, clear cache or cycle its limit. Zero disables caching.
 == В загрузках можно повторить скачивание, очистить кэш и менять лимит. Ноль отключает кэш.
@@ -6675,92 +6552,26 @@ Default value: %d
 Accessibility
 == Доступность
 
-Adjustment
-== Коррекция
-
-Air jump
-== Прыжок в воздухе
-
-Apply UI color
-== Цвет интерфейса
-
-Armor
-== Броня
-
-Back to resources
-== К ресурсам
-
 Colors
 == Цвета
 
 Confirm overwrite
 == Заменить набор?
 
-Contrast
-== Контрастность
-
 Cool
 == Холодный
-
-Edit in Studio
-== Редактировать в Studio
-
-End color
-== Конечный цвет
-
-Eyedropper
-== Пипетка
 
 Filters affect UI colors only. Reduced flashes disable pulses and fades.
 == Фильтры меняют цвета интерфейса. Снижение вспышек отключает пульсацию и затемнения.
 
-Gradient
-== Градиент
-
 Grayscale
 == Оттенки серого
-
-Gun
-== Пистолет
-
-Health
-== Здоровье
-
-Highlight
-== Упоминание
 
 History
 == История
 
-Installed sounds
-== Установленные звуки
-
-Load preset
-== Загрузить пресет
-
-Logo
-== Логотип
-
 Map transitions
 == Переходы между картами
-
-My sets
-== Мои наборы
-
-Operation failed
-== Ошибка операции
-
-Palette slots full
-== Нет свободных палитр
-
-Paste HEX
-== Вставить HEX
-
-Processing
-== Обработка
-
-Redo
-== Повторить
 
 Reduce decoration
 == Снизить визуальный шум
@@ -6768,50 +6579,8 @@ Reduce decoration
 Reduce flashes
 == Снизить вспышки
 
-Reset preview
-== Сбросить макет
-
-Resources
-== Ресурсы
-
-Save new PNG
-== Сохранить новый PNG
-
-Save preset
-== Сохранить пресет
-
-Save swatch
-== Запомнить цвет
-
-Save theme palette
-== Сохранить палитру
-
-Select a PNG in Resources
-== Выберите PNG в разделе «Ресурсы»
-
-Select all
-== Выделить всё
-
-Selection
-== Выделение
-
-Snapping
-== Привязка
-
-Start color
-== Начальный цвет
-
-Textures
-== Текстуры
-
-Tint
-== Окрашивание
-
 UI contrast
 == Контраст интерфейса
-
-Undo
-== Отменить
 
 Warm
 == Тёплый

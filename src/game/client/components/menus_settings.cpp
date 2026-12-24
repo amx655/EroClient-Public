@@ -22,7 +22,6 @@
 #include "ero_chat_layout.h"
 #include "ero_performance.h"
 #include "sounds.h"
-#include "ero_market.h"
 #include "ero_backgrounds.h"
 #include <engine/font_icons.h>
 #include <game/version.h>
@@ -2645,14 +2644,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					if(Client()->State() == IClient::STATE_OFFLINE)
 					{
-						static CButtonContainer s_Studio, s_Tutorial;
-						CUIRect Studio, Tutorial;
-						Line(R, 21).VSplitMid(&Studio, &Tutorial, 4);
-						if(Tab(&s_Studio, Studio, "Ero Studio", false))
-						{
-							EroStudioOpen(GameClient());
-							SetMenuPage(PAGE_ERO_MARKET);
-						}
+						static CButtonContainer s_Tutorial;
+						auto Tutorial = Line(R, 21);
 						if(Tab(&s_Tutorial, Tutorial, Localize("Tutorial"), false))
 							JoinTutorial();
 					}

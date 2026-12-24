@@ -235,7 +235,6 @@ public:
 	void OnUpdate() override;
 
 	void RefreshEventSkins();
-	std::optional<CSkin> CreateStudioSkin(CImageInfo Image);
 	void RegisterLocalSkin(const char *pName);
 	void Refresh(TSkinLoadedCallback &&SkinLoadedCallback);
 	CSkinLoadingStats LoadingStats() const;

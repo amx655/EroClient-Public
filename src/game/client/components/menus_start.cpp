@@ -3,7 +3,6 @@
 #include "menus_start.h"
 
 #include "ero_market.h"
-#include "ero_studio_layout.h"
 #include "ero_backgrounds.h"
 #include "ero_sakura.h"
 #include "ero_themes.h"
@@ -238,23 +237,15 @@ void CMenusStart::RenderStartMenu(CUIRect MainView, double Age)
 		Console()->ExecuteLine("minimize", IConsole::CLIENT_ID_UNSPECIFIED);
 	const bool Close = Action(3, Tool(0), Localize("Quit"), FontIcon::XMARK);
 
-	const auto Layout = EroLayout::Parse(g_Config.m_EroLayout0);
-	auto Item = [&](int Index) {
-		auto R = EroLayout::Box(Layout[Index], Index, Screen.w / S, W / S, g_Config.m_EroHomePosition);
-		return CUIRect{Screen.x + R.x*S, Screen.y + R.y*S, R.w*S, R.h*S};
-	};
 	if(g_Config.m_EroMenuLogo)
-	{
-		auto Logo = Item(0);
-		EroBg::DrawLogo(Graphics(), Logo.Center().x, Logo.y, Logo.h);
-	}
-	CUIRect Title = Item(1);
-	Ui()->DoLabel(&Title, "EroClient", 40 * S * Layout[1].m_Size * .01f, TEXTALIGN_MC);
-	if(Action(4, Item(2), Localize("Play", "Start menu"), FontIcon::PLAY) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || CheckHotKey(KEY_P))
+		EroBg::DrawLogo(Graphics(), X, Screen.y + 60 * S, 132 * S);
+	CUIRect Title = Row(188, W, 46);
+	Ui()->DoLabel(&Title, "EroClient", 40 * S, TEXTALIGN_MC);
+	if(Action(4, Row(249, W * .83f, 46), Localize("Play", "Start menu"), FontIcon::PLAY) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || CheckHotKey(KEY_P))
 		NewPage = g_Config.m_UiPage >= CMenus::PAGE_INTERNET && g_Config.m_UiPage <= CMenus::PAGE_FAVORITE_COMMUNITY_5 ? g_Config.m_UiPage : CMenus::PAGE_INTERNET;
-	if(Action(5, Item(3), Localize("Demos"), FontIcon::FILM) || CheckHotKey(KEY_D))
+	if(Action(5, Row(304, W * .83f, 46), Localize("Demos"), FontIcon::FILM) || CheckHotKey(KEY_D))
 		NewPage = CMenus::PAGE_DEMOS;
-	if(Action(1, Item(4), Localize("Settings"), FontIcon::GEAR) || CheckHotKey(KEY_S))
+	if(Action(1, Row(359, W * .83f, 46), Localize("Settings"), FontIcon::GEAR) || CheckHotKey(KEY_S))
 		NewPage = CMenus::PAGE_SETTINGS;
 	EroRecentServer(GameClient(), Row(423, W, 79));
 
