@@ -1,3 +1,23 @@
+# EroClient 11.6.0-alpha.24 — Ero Chat 2.0
+
+## RU
+
+
+- В игре откройте «Настройки → EroClient → HUD → Настроить HUD» и выберите Ero Chat. Перетаскивайте чат за середину, а границы и углы — для изменения размеров.
+- Выберите «Минимализм», Bubble или «Классический». Настройте шрифт, прозрачность текста, фона и поля ввода прямо поверх игры.
+- В «Дополнительно» доступны интервал, скругление, обводка, цвета, количество сообщений и время показа. Длительность затухания задаётся в десятых долях секунды.
+- Оцените изменения по примерам сообщений. Сброс действует только на выбранный виджет. Сохраните результат или отмените правки.
+- Исправлен повторный запуск анимации ввода каждый кадр. Сохранены восемь пейзажей Ero Backgrounds и исправления эффектов.
+
+## EN
+
+
+- In game, open Settings → EroClient → HUD → Configure HUD and select Ero Chat. Drag inside to move, or drag an edge or corner to resize.
+- Choose Minimalism, Bubble or Classic. Adjust the font and the opacity of text, background and input field independently.
+- Advanced controls include spacing, rounding, outline, colors, message count, hold time and fade duration in tenths of a second.
+- Preview sample messages, reset just the selected widget, then save or cancel.
+- Fixed the chat input animation restarting every frame. Includes the eight new Ero Backgrounds landscapes and particle fixes.
+
 # EroClient 11.6.0-alpha.23 — Tee & Gores Gun Support
 
 ## RU
