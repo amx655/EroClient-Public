@@ -95,7 +95,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	// Folder keys are independent of localized labels and navigation order.
 	static const char *const apFolders[12][8] = {
 		{"Themes", "Backgrounds", "Screen", "Interface", "Accessibility"},
-		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce"},
+		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce", "Better Spectator"},
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
 		{"Team panel", "Notifications"},
@@ -117,7 +117,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	};
 	static constexpr CCategory s_aCategories[] = {
 		{"Visual design", "\uF53F", {1, 2, 4, 3, 5}, {61, 62, 63}},
-		{"Game", "\uF11B", {11, 14}, {12, 13, 15}},
+		{"Game", "\uF11B", {11, 14, 16}, {12, 13, 15}},
 		{"HUD", "\uF0B2", {91, 64, 41, 93, 42}, {}},
 		{"Performance", "\uF201", {31, 33, 35}, {32, 34}},
 		{"Communication", "\uF075", {21, 22, 23, 112}, {}},
@@ -155,6 +155,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 13: return Localize("Check aim timing on a practice map first.");
 		case 14: return Localize("Check server rules before using optional input modes.");
 		case 15: return Localize("Debounce filters repeated presses. Releases still pass through.");
+		case 16: return Localize("Press once to open or close. Use arrows and Enter to select.");
 		case 21: return Localize("Drag the preview to position Ero Chat.");
 		case 22: return Localize("Translation sends text to the selected service. Use a trusted endpoint.");
 		case 23: return Localize("Review the binding used for chat actions.");
@@ -198,7 +199,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		switch(Id)
 		{
 		case 91: return Localize("HUD widgets");
-		case 21: return Localize("Chat style");
+		case 21: return Localize("Chat");
 		case 42: return Localize("Team alerts");
 		case 111: return Localize("Ero Guide");
 		default: return Id < 0 ? apTabs[-Id - 1] : Localize(apFolders[Id / 10][Id % 10 - 1]);
@@ -320,7 +321,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		if(Page == SETTINGS_GENERAL)
 			pGroup = Localize("Game");
 		else if(Page == SETTINGS_APPEARANCE)
-			pGroup = Localize("Visuals");
+			pGroup = Localize("Visual appearance");
 		else if(Page == SETTINGS_DDNET)
 			pGroup = Localize("Clients");
 
@@ -329,7 +330,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 			TabBar.HSplitTop(24, &Button, &TabBar);
 			Button.VSplitLeft(6, nullptr, &Button);
 			TextRender()->TextColor(SecondaryInk);
-			FitLabel(Button, pGroup, 12, TEXTALIGN_ML);
+			CUIRect{Button.x, Button.y+1, Button.w-4, .7f}.Draw(SecondaryInk.WithAlpha(.23f), 0, 0);
+ Button.y+=1;
+ FitLabel(Button, pGroup, 12, TEXTALIGN_ML);
+ Button.x+=.38f;
+ FitLabel(Button,pGroup,12,TEXTALIGN_ML);
 			TextRender()->TextColor(TextRender()->DefaultTextColor());
 		}
 
@@ -829,7 +834,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{62, 9, 7, "Local time", &g_Config.m_EroWidgetLocalEnabled, 0, 0, 1, 0},
 			{63, 9, 7, "Dummy speed", &g_Config.m_EroWidgetDummySpeedEnabled, 0, 0, 1, 0},
 			{64, 9, 7, "Dummy angle", &g_Config.m_EroWidgetDummyAngleEnabled, 0, 0, 1, 0},
-			{65, 9, 7, "Ero Spectator+", &g_Config.m_EroSpectatorPlus, 1, 0, 1, 0},
+			{65, 3, 4, "Better Spectator", &g_Config.m_EroSpectatorPlus, 1, 0, 1, 0},
 			{66, 9, 7, "Main menu logo", &g_Config.m_EroMenuLogo, 1, 0, 1, 0},
 			{67, 9, 7, "Local time on scoreboard", &g_Config.m_EroTabClock, 1, 0, 1, 0},
 			{68, 9, 7, "Show ! above my Tee", &g_Config.m_EroMentionMark, 1, 0, 1, 0},
@@ -861,6 +866,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Target = 42;
 			if(Q.m_Page == 8)
 				Target = 84;
+			if(Q.m_Id == 65)
+				Target = 16;
 			if(Q.m_Id >= 68)
 				Target = 93;
 			if(Target != Folder)
@@ -1328,8 +1335,75 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Bounds.Draw(Back.WithAlpha(1 - float((Now - Start) / .14)), 0, 0);
 			return Height;
 		};
+		auto ReadShortcut = [&](CUIRect Row, bool Spec) {
+			static CButtonContainer Read[2], Clear[2];
+			static double Error[2]{};
+			auto &Binds = GameClient()->m_Binds;
+			CBindSlot Old = EMPTY_BIND_SLOT;
+			if(Spec)
+			{
+				if(g_Config.m_EroSpecKey >= 0)
+					Old = CBindSlot(g_Config.m_EroSpecKey % KEY_LAST, g_Config.m_EroSpecKey / KEY_LAST);
+			}
+			else
+			{
+				static CBindSlot Cached = EMPTY_BIND_SLOT;
+				static double Refresh = -1;
+				if(Now >= Refresh || Now + 1 < Refresh)
+				{
+					Refresh = Now + .5;
+					Cached = EMPTY_BIND_SLOT;
+					for(int M = 0; M < KeyModifier::COMBINATION_COUNT && Cached == EMPTY_BIND_SLOT; M++)
+						for(int K = KEY_FIRST; K < KEY_LAST; K++)
+							if(!str_comp(Binds.Get(K, M), "ero_chat_cursor"))
+							{
+								Cached = CBindSlot(K, M);
+								break;
+							}
+				}
+				Old = Cached;
+			}
+			CUIRect Key;
+			Row.VSplitRight(std::min(145.f, Row.w * .48f), &Row, &Key);
+			FitLabel(Row, Now < Error[Spec] ? Localize("Key already in use") : Localize(Spec ? "Open player list" : "Chat cursor"), 11, TEXTALIGN_ML);
+			auto Result = GameClient()->m_KeyBinder.DoKeyReader(&Read[Spec], &Clear[Spec], &Key, Old, false);
+			auto New = Result.m_Bind;
+			if(Result.m_Aborted || New == Old)
+				return;
+			const int Code = New == EMPTY_BIND_SLOT ? -1 : New.m_Key + KEY_LAST * New.m_ModifierMask;
+			if(New != EMPTY_BIND_SLOT)
+			{
+				auto Cmd = Binds.Get(New);
+				bool DefaultMouse = Spec && Code == KEY_MOUSE_3 && (!str_comp(Cmd, "toggle_scoreboard_cursor; +spectate") || !str_comp(Cmd, "+spectate"));
+				if((*Cmd && !DefaultMouse) || (!Spec && Code == g_Config.m_EroSpecKey))
+				{
+					Error[Spec] = Now + 2;
+					return;
+				}
+			}
+			if(Spec)
+				g_Config.m_EroSpecKey = Code;
+			else
+			{
+				if(Old != EMPTY_BIND_SLOT && !str_comp(Binds.Get(Old), "ero_chat_cursor"))
+					Binds.Bind(Old.m_Key, "", false, Old.m_ModifierMask);
+				if(New != EMPTY_BIND_SLOT)
+					Binds.Bind(New.m_Key, "ero_chat_cursor", false, New.m_ModifierMask);
+			}
+			Error[Spec] = 0;
+		};
 		bool ShowingLab = false;
-		if(s_Section == 3)
+		if(Folder == 16)
+		{
+			static CButtonContainer s_Enable;
+			MainView.h = 145;
+			auto Body = Group(MainView, "Better Spectator");
+			if(Tab(&s_Enable, Line(Body), Localize("Search by nickname"), g_Config.m_EroSpectatorPlus))
+				g_Config.m_EroSpectatorPlus ^= 1;
+			ReadShortcut(Line(Body, 25), true);
+			FitLabel(Line(Body), Localize("Press once to open or close. Use arrows and Enter to select."), 11, TEXTALIGN_ML);
+		}
+		else if(s_Section == 3)
 		{
 			auto &Bench = EroLab::Bench;
 			auto &Profile = EroLab::Profile;
@@ -2644,7 +2718,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					if(Client()->State() == IClient::STATE_OFFLINE)
 					{
-						static CButtonContainer s_Tutorial;
+						static CButtonContainer s_Tutorial, s_Home;
+						if(Tab(&s_Home, Line(R, 22), Localize("Customize main menu"), false))
+						{
+							m_MenusStart.EditHome(g_Config.m_EroHomeButtons);
+							SetShowStart(true);
+						}
 						auto Tutorial = Line(R, 21);
 						if(Tab(&s_Tutorial, Tutorial, Localize("Tutorial"), false))
 							JoinTutorial();
@@ -3382,8 +3461,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static CButtonContainer s_Classic;
 			if(CompactButton(&s_Classic, Localize("Classic"), !g_Config.m_EroChat, Classic))
 				g_Config.m_EroChat = 0;
-			if(CompactButton(&s_Mode, "Ero Chat", g_Config.m_EroChat, Modern))
+			if(CompactButton(&s_Mode, "Ero Chat 2.0", g_Config.m_EroChat, Modern))
 				g_Config.m_EroChat = 1;
+			ReadShortcut(NextRow(24), false);
 			}
 			auto &Translator = GameClient()->m_Translate;
 			static CButtonContainer s_Consent, s_Incoming, s_Outgoing;

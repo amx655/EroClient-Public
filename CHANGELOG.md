@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.21 — Menu, Spectator & Chat
+
+## RU
+
+- **Редактор главного меню**. Откройте «Настройки → EroClient → Оформление → Интерфейс → Настроить главное меню». Перетаскивайте кнопки, меняйте масштаб и используйте привязку. Пересекающиеся кнопки сохранить нельзя.
+- **Better Spectator**. Поиск открывается по нажатию колеса мыши. Повторное нажатие закрывает список. Клавишу можно изменить в разделе «Игра».
+- **Ero Chat 2.0**. Компактный ввод, плавная каретка, прокрутка с сохранением позиции и счётчик новых сообщений. Назначьте клавишу курсора в «Общение → Чат». ПКМ по нику открывает ответ, управление дружбой и копирование ника. End возвращает к последним сообщениям. Классический чат доступен.
+- **Настройки**. Справа появились три группы без дополнительных переходов.
+
+## EN
+
+- **Main menu editor**. Open Settings → EroClient → Appearance → Interface → Customize main menu. Drag, scale and snap buttons. Overlapping layouts cannot be saved.
+- **Better Spectator**. Click the middle mouse button to open or close the player search. Rebind it under Game. Entering spectator mode no longer opens search.
+- **Ero Chat 2.0**. Compact input, animated caret, anchored scrolling and an unread counter. Bind the chat cursor under Communication → Chat. Right-click a nickname to reply, manage friendship or copy the name. End jumps to the latest messages. Classic chat remains available.
+- **Settings**. Three visual groups keep the original tabs one click away.
+
 # EroClient 11.6.0-alpha.20 — Market & Accessibility
 
 ## 🇷🇺 Ero Market 3.0 и доступность

@@ -6584,3 +6584,33 @@ UI contrast
 
 Warm
 == Тёплый
+
+Customize main menu
+== Настроить главное меню
+
+Buttons overlap
+== Кнопки пересекаются
+
+Snap enabled
+== Привязка включена
+
+Snap disabled
+== Привязка выключена
+
+Reset layout
+== Сбросить раскладку
+
+Visual appearance
+== Внешний вид
+
+Open player list
+== Открыть список игроков
+
+Press once to open or close. Use arrows and Enter to select.
+== Нажатие открывает или закрывает список. Для выбора используйте стрелки и Enter.
+
+Reply to player
+== Ответить игроку
+
+Latest
+== К последним

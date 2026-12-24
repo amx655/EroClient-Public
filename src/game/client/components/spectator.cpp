@@ -92,8 +92,13 @@ void CSpectator::ConKeySpectator(IConsole::IResult *pResult, void *pUserData)
 
 	if(pSelf->GameClient()->m_Snap.m_SpecInfo.m_Active || pSelf->Client()->State() == IClient::STATE_DEMOPLAYBACK)
 	{
-		if(!g_Config.m_EroSpectatorPlus || pSelf->m_Classic)
-			pSelf->m_Active = pResult->GetInteger(0) != 0;
+		if(!g_Config.m_EroSpectatorPlus || pSelf->m_Classic || g_Config.m_EroSpecKey != KEY_MOUSE_3)
+		{
+			if(!pSelf->m_Active && pResult->GetInteger(0))
+				pSelf->m_Classic = true;
+			if(pSelf->m_Classic)
+				pSelf->m_Active = pResult->GetInteger(0) != 0;
+		}
 		else if(pResult->GetInteger(0))
 		{
 			if(pSelf->m_Active)
@@ -178,9 +183,10 @@ bool CSpectator::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CSpectator::OnInput(const IInput::CEvent &Event)
 {
-	const bool Wheel = Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN;
+	const int Mask = CBinds::GetModifierMask(Input()) & ~CBinds::GetModifierMaskOfKey(Event.m_Key);
+	const bool Toggle = Event.m_Key > 0 && Event.m_Key < KEY_LAST && Event.m_Key + KEY_LAST * Mask == g_Config.m_EroSpecKey;
 	if(g_Config.m_EroSpectatorPlus && !m_Classic && (Event.m_Flags & IInput::FLAG_PRESS) &&
-		(Event.m_Key == KEY_MOUSE_3 || (Wheel && !m_Active)) && GameClient()->m_Snap.m_SpecInfo.m_Active &&
+		Toggle && !(Event.m_Flags & IInput::FLAG_REPEAT) && GameClient()->m_Snap.m_SpecInfo.m_Active &&
 		!GameClient()->m_Menus.IsActive() && !GameClient()->m_Scoreboard.IsActive() && !Ui()->IsPopupOpen())
 	{
 		if(m_Active)
@@ -370,9 +376,7 @@ void CSpectator::OnRender()
 
 	const auto &Spec = GameClient()->m_Snap.m_SpecInfo;
 	const bool Watching = Client()->State() == IClient::STATE_ONLINE && Spec.m_Active;
-	if(Watching && !m_Observing && g_Config.m_EroSpectatorPlus && !GameClient()->m_Menus.IsActive())
-		m_Active = true;
-	m_Observing = Watching && (m_Observing || !GameClient()->m_Menus.IsActive());
+	m_Observing = Watching;
 	if(Watching && Spec.m_SpectatorId != m_LastTarget)
 	{
 		m_LastTarget = Spec.m_SpectatorId;

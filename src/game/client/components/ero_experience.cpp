@@ -1400,8 +1400,6 @@ namespace EroExperience
 				Pair(80, 80, Left, Right);
 				CardHeader(Left, "Map progress");
 				Switch(106, Line(Left, 28), g_Config.m_EroWidgetProgressEnabled, Localize("Show progress"), "Estimates use checkpoints or a completed route. A dash means unknown.");
-				CardHeader(Right, "Ero Spectator+");
-				Switch(107, Line(Right, 28), g_Config.m_EroSpectatorPlus, Localize("Search by nickname"), "Wheel opens the list. Use arrows and Enter to choose a player.");
 			}
 		}
 		else if(M == 4)

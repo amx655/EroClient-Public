@@ -187,6 +187,8 @@ public:
 		return Changed;
 	}
 
+	vec2 *m_pVisualCaret = nullptr;
+	float m_CaretMix = 1.f;
 	STextBoundingBox Render(const CUIRect *pRect, float FontSize, int Align, bool Changed, float LineWidth, float LineSpacing, const std::vector<STextColorSplit> &vColorSplits = {});
 	SMouseSelection *GetMouseSelection() { return &m_MouseSelection; }
 

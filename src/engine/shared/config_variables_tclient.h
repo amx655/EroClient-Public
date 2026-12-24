@@ -430,6 +430,8 @@ MACRO_CONFIG_INT(TcUiCompactList, tc_ui_compact_list, 0, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(TcShowhudDummyPosition, tc_showhud_dummy_position, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show ingame HUD (Dummy Position)")
 MACRO_CONFIG_INT(TcShowhudDummySpeed, tc_showhud_dummy_speed, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show ingame HUD (Dummy Speed)")
 MACRO_CONFIG_INT(TcShowhudDummyAngle, tc_showhud_dummy_angle, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show ingame HUD (Dummy Aim Angle)")
+MACRO_CONFIG_INT(EroSpecKey, ero_spec_key, 293, -1, 16383, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Better Spectator shortcut, key plus modifier mask times 512")
+MACRO_CONFIG_STR(EroHomeButtons, ero_home_buttons_v1, 256, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Normalized home button positions and scales")
 MACRO_CONFIG_INT(EroSpectatorPlus, ero_spectator_plus, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero SpectatorPlus")
 MACRO_CONFIG_INT(EroMentionColor, ero_mention_color, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MentionColor")
 MACRO_CONFIG_INT(EroMentionSize, ero_mention_size, 26, 14, 48, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero MentionSize")

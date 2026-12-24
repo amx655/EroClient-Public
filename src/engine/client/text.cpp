@@ -2161,7 +2161,20 @@ public:
 			if(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex == -1)
 				TextContainer.m_StringInfo.m_SelectionQuadContainerIndex = Graphics()->CreateQuadContainer(false);
 			if(HasCursor)
+			{
+				// Animate only the drawn quads. Selection, IME and input use the true position.
+				if(auto *pVisual = pCursor->m_pVisualCaret)
+				{
+					const auto Target = pCursor->m_CursorRenderedPosition;
+					if(pVisual->x < 0 || std::abs(pVisual->y - Target.y) > 1.f)
+						*pVisual = Target;
+					else
+						*pVisual += (Target - *pVisual) * pCursor->m_CaretMix;
+					for(auto &Quad : aCursorQuads)
+						Quad.m_X += pVisual->x - Target.x;
+				}
 				Graphics()->QuadContainerAddQuads(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex, aCursorQuads, std::size(aCursorQuads));
+			}
 			if(HasSelection)
 				Graphics()->QuadContainerAddQuads(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex, vSelectionQuads.data(), vSelectionQuads.size());
 			Graphics()->QuadContainerUpload(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex);

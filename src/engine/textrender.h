@@ -152,6 +152,8 @@ public:
 	bool m_ForceCursorRendering = false;
 	// note this is the decoded character offset
 	int m_CursorCharacter = -1;
+	vec2 *m_pVisualCaret = nullptr;
+	float m_CaretMix = 1.f;
 	vec2 m_CursorRenderedPosition = vec2(-1.0f, -1.0f);
 
 	/**

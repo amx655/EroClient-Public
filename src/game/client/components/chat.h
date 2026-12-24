@@ -55,6 +55,7 @@ class CChat : public CComponent
 		bool m_Whisper;
 		int m_NameColor;
 		char m_aName[64];
+		float m_NameLeft = 0, m_NameRight = 0;
 		char m_aAuthor[MAX_NAME_LENGTH]{};
 		char m_aText[MAX_CHAT_LENGTH];
 		bool m_Friend;
@@ -78,6 +79,11 @@ class CChat : public CComponent
 	bool m_PreviousEroChat = false;
 	float m_EroLineWidth = 0;
 	float m_EroFont = 0;
+	int m_Unread = 0;
+	bool m_HoverNick = false, m_ShortMenu = false;
+	vec2 m_Latest{-100, -100}, m_VisualCaret{-1, -1};
+	double m_Opened = 0;
+	void ToggleCursor();
 	int m_EroHistoryOffset = 0;
 	bool m_Interactive = false;
 	vec2 m_Pointer{};
