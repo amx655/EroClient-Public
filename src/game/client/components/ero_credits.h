@@ -16,6 +16,8 @@ namespace EroCredits
 	};
 
 	inline constexpr CContributor s_aContributors[] = {
+		{"kuseqw", "Lead Developer", "EroClient",
+			"Thank you for leading development and shaping EroClient.", "kitty_cammo", false, 0, 0},
 		{"ASPO", "Founding Tester · #001", "December 2026",
 			"EroClient’s first tester. Thank you for your support, feedback and contribution to the project.",
 			"default", true, 0xEF6889, 0xE95557},

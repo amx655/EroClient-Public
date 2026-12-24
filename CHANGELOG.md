@@ -1,3 +1,21 @@
+# EroClient 11.6.0-alpha.23 — Tee & Gores Gun Support
+
+## RU
+
+- **Tee**. Предпросмотр, эмоции, цвета и настройки скинов объединены в компактные группы. Поиск расположен над галереей. Для игрока и дамми сохранены отдельные настройки.
+- **Игра**. Действия персонажа и управление подключением разделены. Отключение выделено приглушённым красным цветом.
+- **Ero Gores 2.2**. В настройках ЛКМ можно включить выбор пистолета двойным или тройным кликом. Первый клик сохраняет действие молота. Последний выбирает пистолет. Стрельба — отдельным нажатием после переключения. Для возврата выберите молоток. По умолчанию функция выключена. Соблюдайте правила сервера.
+- **Благодарности Ero**. Первым указан главный разработчик kuseqw со скином kitty_cammo.
+- **Seamless Update**. Ручная проверка запрашивает свежий манифест без ETag. Срок автоматического кеширования сокращён до двух минут. Исправление действует после установки этой версии.
+
+## EN
+
+- **Tee**. A compact preview, expressions, colors and skin options sit above a searchable gallery. Player and dummy settings remain independent.
+- **Game**. Character and connection actions are grouped separately. Disconnect has a muted red accent.
+- **Ero Gores 2.2**. Enable double or triple click under the left-click option to select the gun. The first click keeps the hammer action. The last click selects the gun. Press again after switching to shoot manually. Select the hammer to return. Off by default. Follow server rules.
+- **Ero credits**. Lead Developer kuseqw appears first with the kitty_cammo skin.
+- **Seamless Update**. Manual checks request a fresh manifest without an ETag. Automatic cache lifetime is now two minutes. This fix takes effect after installing this version.
+
 # EroClient 11.6.0-alpha.22 — Players & Server Info
 
 ## RU

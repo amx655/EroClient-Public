@@ -24,7 +24,7 @@
 {14, 11, -1, "Input and Fast Input", "Ввод и Fast Input Gameplay Игровой процесс"},
 {14, 12, -1, "AntiPing and Auto Margin", "AntiPing и автозапас Gameplay Игровой процесс"},
 {14, 13, -1, "Subtick Aiming", " Gameplay Игровой процесс"},
-{14, 14, -1, "Ero Gores Mode", "Режим Ero Gores Gameplay Игровой процесс"},
+{14, 14, -1, "Ero Gores Mode", "Режим Ero Gores Gameplay Игровой процесс пистолет двойной тройной клик gun double triple click"},
 {14, 15, -1, "Snap Tap and debounce", "Snap Tap и фильтр повторов Gameplay Игровой процесс"},
 {14, 21, -1, "Appearance", "Отображение Chat Чат"},
 {14, 22, -1, "Chat translation", "Перевод чата Chat Чат"},

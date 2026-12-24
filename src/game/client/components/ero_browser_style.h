@@ -1,12 +1,15 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_BROWSER_STYLE_H
 #define GAME_CLIENT_COMPONENTS_ERO_BROWSER_STYLE_H
 #include "ero_themes.h"
+
 #include <base/time.h>
-#include <cmath>
 
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
+#include <game/localization.h>
+
+#include <cmath>
 
 namespace EroBrowserStyle
 {
@@ -248,6 +251,44 @@ namespace EroBrowserStyle
 		}
 	};
 
+	inline bool SkinChip(CUi *pUi, const void *pId, const char *pText, CUIRect R, bool Active = false)
+	{
+		auto Bg = EroBrowserStyle::SettingsSegment(pUi, pId, R, Active);
+		SLabelProperties Props;
+		Props.SetColor(EroBrowserStyle::SettingsInk(Palette().m_Text, Bg));
+		Props.m_MaxWidth = R.w - 4;
+		Props.m_EllipsisAtEnd = true;
+		if(*pText)
+			pUi->DoLabel(&R, pText, 12, TEXTALIGN_MC, Props);
+		return pUi->DoButtonLogic(pId, 0, &R, BUTTONFLAG_LEFT) != 0;
+	}
+	inline bool SkinSwitch(CUi *pUi, const void *pId, const char *pLabel, bool On, const CUIRect *pRect)
+	{
+		EroBrowserStyle::SwitchRow(pUi, pId, *pRect, pLabel, On);
+		return pUi->DoButtonLogic(pId, 0, pRect, BUTTONFLAG_LEFT) != 0;
+	}
+	inline float SkinCard(CUi *pUi, const void *pId, CUIRect Card, bool Active)
+	{
+		const auto Theme = Palette();
+		const auto Tile = EroThemes::Blend(Theme.m_Panel, Theme.m_Text, .045f);
+		const float Hot = EroBrowserStyle::Feedback(pUi, pId, Card);
+		const float Selected = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .16f);
+		const auto Surface = EroThemes::Blend(Tile, Theme.m_Accent, .18f * Hot + .23f * Selected);
+		Card.Draw(Surface, IGraphics::CORNER_ALL, 9);
+		if(Selected > .01f)
+			CUIRect{Card.x + 8, Card.y + Card.h - 2, Card.w - 16, 2}.Draw(Theme.m_Accent.WithAlpha(Selected), IGraphics::CORNER_ALL, 1);
+		return Hot;
+	}
+	inline bool SkinSearch(CUi *pUi, CLineInput *pInput, CUIRect QuickSearch, bool Focus)
+	{
+		if(Focus)
+		{
+			pUi->SetActiveItem(pInput);
+			pInput->SelectAll();
+		}
+		pInput->SetEmptyText(Localize("Search skins"));
+		return Field(pUi, pInput, QuickSearch, 13, Palette().m_Panel);
+	}
 	inline bool Tab(CUi *pUi, const void *pId, const char *pLabel, bool Active, const CUIRect *pRect, const EroThemes::Palette &T, float Size)
 	{
 		const CUIRect &R = *pRect;

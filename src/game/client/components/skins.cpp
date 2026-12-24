@@ -1171,6 +1171,15 @@ void CSkins::ConchainRefreshSkinList(IConsole::IResult *pResult, void *pUserData
 	}
 }
 
+const CSkin *CSkins::CreditPreview(const char *pName)
+{
+	// Credits use an installed asset without the player's seasonal prefix.
+	const auto It = m_Skins.find(pName);
+	if(It != m_Skins.end())
+		It->second->RequestLoad();
+	return CachedPreview(pName);
+}
+
 const CSkin *CSkins::CachedPreview(const char *pName) const
 {
 	for(const char *pCandidate : {pName, "default"})

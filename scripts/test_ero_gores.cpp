@@ -25,6 +25,33 @@ int main()
 	assert(Main.Select(409ms, 1, 2) == 2);
 	assert(Main.Select(500ms, 3, 3) == 1);
 
+	for(int Mode : {1, 2})
+	{
+		EroGores::CClick Gesture;
+		int Slot = 2, Counter = 0;
+		assert(Gesture.HandlePress(0ms, Mode, 2, Slot) && Slot == 1);
+		Gesture.Update(1ms, 1, 0, Slot, Counter, INPUT_STATE_MASK);
+		assert(Counter == 2);
+		assert(Gesture.HandlePress(100ms, Mode, 1, Slot));
+		if(Mode == 2)
+		{
+			assert(Slot == 1);
+			assert(Gesture.HandlePress(200ms, Mode, 1, Slot));
+		}
+		assert(Slot == 2);
+		Gesture.Update(210ms, 2, 1, Slot, Counter, INPUT_STATE_MASK);
+		assert(Counter == 2);
+		assert(Gesture.HandlePress(250ms, Mode, 1, Slot));
+		assert(!Gesture.HandlePress(300ms, Mode, 2, Slot));
+		assert(!Gesture.HandlePress(400ms, Mode, 2, Slot));
+		Gesture.SelectWeapon();
+		Slot = 1;
+		assert(Gesture.HandlePress(410ms, Mode, 1, Slot) && Slot == 1);
+		assert(Gesture.HandlePress(800ms, Mode, 1, Slot) && Slot == 1);
+	}
+	EroGores::CClick Disabled;
+	int Slot = 2;
+	assert(Disabled.HandlePress(0ms, 0, 2, Slot) && Disabled.HandlePress(100ms, 0, 2, Slot) && Slot == 1);
 	assert(!EroGores::ClickEnabled);
 	EroGores::CClick Click;
 	int Wanted = 0;

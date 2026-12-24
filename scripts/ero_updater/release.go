@@ -103,6 +103,10 @@ func conditional(url string, limit int64, dst io.Writer, tag string, headers *ht
 	req.Header.Set("User-Agent", "EroClient-Seamless")
 	if tag != "" {
 		req.Header.Set("If-None-Match", tag)
+	} else if headers != nil {
+		// Only unconditional manifests, never immutable ZIP or signature downloads.
+		req.Header.Set("Cache-Control", "no-cache, no-store, max-age=0")
+		req.Header.Set("Pragma", "no-cache")
 	}
 	res, err := c.Do(req)
 	if err != nil {

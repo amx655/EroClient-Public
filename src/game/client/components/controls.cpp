@@ -111,7 +111,7 @@ void CControls::ConKeyInputSet(IConsole::IResult *pResult, void *pUserData)
 	if(pResult->GetInteger(0))
 	{
 		if(!g_Config.m_ClDummy)
-			EroGores::Click.Cancel();
+			EroGores::Click.SelectWeapon();
 		*pSet->m_apVariables[g_Config.m_ClDummy] = pSet->m_Value;
 	}
 }
@@ -121,7 +121,7 @@ void CControls::ConKeyInputNextPrevWeapon(IConsole::IResult *pResult, void *pUse
 	CInputSet *pSet = (CInputSet *)pUserData;
 	ConKeyInputCounter(pResult, pSet);
 	if(!g_Config.m_ClDummy && pResult->GetInteger(0))
-		EroGores::Click.Cancel();
+		EroGores::Click.SelectWeapon();
 	pSet->m_pControls->m_aInputData[g_Config.m_ClDummy].m_WantedWeapon = 0;
 }
 

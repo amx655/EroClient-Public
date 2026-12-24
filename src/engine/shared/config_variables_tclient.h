@@ -120,6 +120,7 @@ MACRO_CONFIG_INT(EroInputJump, ero_input_jump, 5, 0, 25, CFGFLAG_CLIENT | CFGFLA
 MACRO_CONFIG_INT(EroInputAttack, ero_input_attack, 5, 0, 25, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Custom attack debounce in ms")
 MACRO_CONFIG_INT(EroInputMove, ero_input_move, 3, 0, 25, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Custom movement debounce in ms")
 MACRO_CONFIG_INT(EroSmartHints, ero_smart_hints, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show Input+ tooltips")
+MACRO_CONFIG_INT(EroGoresGun, ero_gores_gun, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Gores 2.2 gun selection: 0 off, 1 double click, 2 triple click")
 MACRO_CONFIG_INT(EroGoresMode, ero_gores_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Toggle hammer and gun once per wheel gesture")
 MACRO_CONFIG_INT(EroPerfEnabled, ero_perf_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Performance+ Enabled")
 MACRO_CONFIG_INT(EroPerfMetrics, ero_perf_metrics, 127, 0, 127, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero Performance+ Metrics")

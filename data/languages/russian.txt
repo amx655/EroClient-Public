@@ -6644,3 +6644,27 @@ Server message
 
 No server message
 == Нет сообщения от сервера
+
+Lead Developer
+== Главный разработчик
+
+Thank you for leading development and shaping EroClient.
+== Спасибо за руководство разработкой и вклад в развитие EroClient.
+
+Switch to gun
+== Выбор пистолета
+
+Double click
+== Двойной клик
+
+Triple click
+== Тройной клик
+
+Click again to fire. Select the hammer to return.
+== Следующий клик — выстрел. Для возврата выберите молоток.
+
+Optional double or triple click selects the gun. Fire manually.
+== Двойной или тройной клик выбирает пистолет. Стрельба вручную.
+
+Search skins
+== Поиск скинов

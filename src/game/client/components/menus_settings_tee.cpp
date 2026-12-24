@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include "ero_browser_style.h"
 #include "menus.h"
 
 #include <base/str.h>
@@ -26,21 +27,23 @@
 
 void CMenus::RenderSettingsTee(CUIRect MainView)
 {
+	const auto Theme = EroThemes::Current();
+	const auto Tile = EroThemes::Blend(Theme.m_Panel, Theme.m_Text, .045f);
 	CUIRect TabBar, PlayerTab, DummyTab, ChangeInfo;
-	MainView.HSplitTop(20.0f, &TabBar, &MainView);
+	MainView.HSplitTop(25.0f, &TabBar, &MainView);
 	TabBar.VSplitMid(&TabBar, &ChangeInfo, 20.f);
 	TabBar.VSplitMid(&PlayerTab, &DummyTab);
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 
 	static CButtonContainer s_PlayerTabButton;
-	if(DoButton_MenuTab(&s_PlayerTabButton, Localize("Player"), !m_Dummy, &PlayerTab, IGraphics::CORNER_L, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_PlayerTabButton, Localize("Player"), PlayerTab, !m_Dummy))
 	{
 		m_Dummy = false;
 		m_SkinListScrollToSelected = true;
 	}
 
 	static CButtonContainer s_DummyTabButton;
-	if(DoButton_MenuTab(&s_DummyTabButton, Localize("Dummy"), m_Dummy, &DummyTab, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_DummyTabButton, Localize("Dummy"), DummyTab, m_Dummy))
 	{
 		m_Dummy = true;
 		m_SkinListScrollToSelected = true;
@@ -89,54 +92,57 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 		pEmote = &g_Config.m_ClDummyDefaultEyes;
 	}
 
-	const float EyeButtonSize = 40.0f;
-	const bool RenderEyesBelow = MainView.w < 750.0f;
-	CUIRect YourSkin, Checkboxes, SkinPrefix, Eyes, Button, Label;
-	MainView.HSplitTop(90.0f, &YourSkin, &MainView);
+	const float EyeButtonSize = 36;
+	const bool RenderEyesBelow = MainView.w < 820;
+	CUIRect YourSkin, Checkboxes, SkinPrefix, Eyes, Button, Label, Top;
+	MainView.HSplitTop(112, &Top, &MainView);
 	if(RenderEyesBelow)
 	{
-		YourSkin.VSplitLeft(MainView.w * 0.45f, &YourSkin, &Checkboxes);
-		Checkboxes.VSplitLeft(MainView.w * 0.35f, &Checkboxes, &SkinPrefix);
-		MainView.HSplitTop(5.0f, nullptr, &MainView);
+		MainView.HSplitTop(6, nullptr, &MainView);
 		MainView.HSplitTop(EyeButtonSize, &Eyes, &MainView);
-		Eyes.VSplitRight(EyeButtonSize * (float)NUM_EMOTES + 5.0f * (float)(NUM_EMOTES - 1), nullptr, &Eyes);
+		Eyes.VSplitLeft(41 * NUM_EMOTES, &Eyes, nullptr);
 	}
 	else
 	{
-		YourSkin.VSplitRight(3 * EyeButtonSize + 2 * 5.0f, &YourSkin, &Eyes);
-		const float RemainderWidth = YourSkin.w;
-		YourSkin.VSplitLeft(RemainderWidth * 0.4f, &YourSkin, &Checkboxes);
-		Checkboxes.VSplitLeft(RemainderWidth * 0.35f, &Checkboxes, &SkinPrefix);
-		SkinPrefix.VSplitRight(20.0f, &SkinPrefix, nullptr);
+		Top.VSplitRight(128, &Top, &Eyes);
+		Eyes.Margin(4, &Eyes);
+		Eyes.HMargin(13, &Eyes);
 	}
-	YourSkin.VSplitRight(20.0f, &YourSkin, nullptr);
-	Checkboxes.VSplitRight(20.0f, &Checkboxes, nullptr);
-
+	Top.VSplitLeft(Top.w * .39f, &YourSkin, &Top);
+	Top.VSplitLeft(Top.w * .615f, &Checkboxes, &SkinPrefix);
+	for(auto *pGroup : {&YourSkin, &Checkboxes, &SkinPrefix})
+	{
+		pGroup->VMargin(3, pGroup);
+		pGroup->Draw(Tile.WithAlpha(.94f), IGraphics::CORNER_ALL, 9);
+		pGroup->Margin(8, pGroup);
+	}
+	EroBrowserStyle::SettingsHeading(Ui(), TextRender(), CUIRect{Checkboxes.x, Checkboxes.y, Checkboxes.w, 16}, FontIcon::FOLDER, Localize("Skins"));
+	Checkboxes.HSplitTop(16, nullptr, &Checkboxes);
 	// Checkboxes
 	bool ShouldRefresh = false;
 	Checkboxes.HSplitTop(20.0f, &Button, &Checkboxes);
-	if(DoButton_CheckBox(&g_Config.m_ClDownloadSkins, Localize("Download skins"), g_Config.m_ClDownloadSkins, &Button))
+	if(EroBrowserStyle::SkinSwitch(Ui(), &g_Config.m_ClDownloadSkins, Localize("Download skins"), g_Config.m_ClDownloadSkins, &Button))
 	{
 		g_Config.m_ClDownloadSkins ^= 1;
 		ShouldRefresh = true;
 	}
 
 	Checkboxes.HSplitTop(20.0f, &Button, &Checkboxes);
-	if(DoButton_CheckBox(&g_Config.m_ClDownloadCommunitySkins, Localize("Download community skins"), g_Config.m_ClDownloadCommunitySkins, &Button))
+	if(EroBrowserStyle::SkinSwitch(Ui(), &g_Config.m_ClDownloadCommunitySkins, Localize("Download community skins"), g_Config.m_ClDownloadCommunitySkins, &Button))
 	{
 		g_Config.m_ClDownloadCommunitySkins ^= 1;
 		ShouldRefresh = true;
 	}
 
 	Checkboxes.HSplitTop(20.0f, &Button, &Checkboxes);
-	if(DoButton_CheckBox(&g_Config.m_ClVanillaSkinsOnly, Localize("Vanilla skins only"), g_Config.m_ClVanillaSkinsOnly, &Button))
+	if(EroBrowserStyle::SkinSwitch(Ui(), &g_Config.m_ClVanillaSkinsOnly, Localize("Vanilla skins only"), g_Config.m_ClVanillaSkinsOnly, &Button))
 	{
 		g_Config.m_ClVanillaSkinsOnly ^= 1;
 		ShouldRefresh = true;
 	}
 
 	Checkboxes.HSplitTop(20.0f, &Button, &Checkboxes);
-	if(DoButton_CheckBox(&g_Config.m_ClFatSkins, Localize("Fat skins (DDFat)"), g_Config.m_ClFatSkins, &Button))
+	if(EroBrowserStyle::SkinSwitch(Ui(), &g_Config.m_ClFatSkins, Localize("Fat skins (DDFat)"), g_Config.m_ClFatSkins, &Button))
 	{
 		g_Config.m_ClFatSkins ^= 1;
 	}
@@ -144,11 +150,11 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	// Skin prefix
 	{
 		SkinPrefix.HSplitTop(20.0f, &Label, &SkinPrefix);
-		Ui()->DoLabel(&Label, Localize("Skin prefix"), 14.0f, TEXTALIGN_ML);
+		EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Label, FontIcon::PENCIL, Localize("Skin prefix"));
 
 		SkinPrefix.HSplitTop(20.0f, &Button, &SkinPrefix);
 		static CLineInput s_SkinPrefixInput(g_Config.m_ClSkinPrefix, sizeof(g_Config.m_ClSkinPrefix));
-		if(Ui()->DoClearableEditBox(&s_SkinPrefixInput, &Button, 14.0f))
+		if(EroBrowserStyle::Field(Ui(), &s_SkinPrefixInput, Button, 12, Theme.m_Back))
 		{
 			ShouldRefresh = true;
 		}
@@ -161,7 +167,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 		{
 			SkinPrefix.HSplitTop(20.0f, &Button, &SkinPrefix);
 			Button.HMargin(2.0f, &Button);
-			if(DoButton_Menu(&s_aPrefixButtons[i], s_apSkinPrefixes[i], 0, &Button))
+			if(EroBrowserStyle::SkinChip(Ui(), &s_aPrefixButtons[i], s_apSkinPrefixes[i], Button))
 			{
 				str_copy(g_Config.m_ClSkinPrefix, s_apSkinPrefixes[i]);
 				ShouldRefresh = true;
@@ -174,14 +180,14 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	YourSkin.HSplitTop(20.0f, &Label, &YourSkin);
 	YourSkin.HSplitBottom(20.0f, &YourSkin, &CustomColorsButton);
 	CustomColorsButton.VSplitRight(30.0f, &CustomColorsButton, &RandomSkinButton);
-	CustomColorsButton.VSplitRight(20.0f, &CustomColorsButton, nullptr);
-	YourSkin.VSplitLeft(65.0f, &YourSkin, &Button);
+	CustomColorsButton.VSplitRight(5.0f, &CustomColorsButton, nullptr);
+	YourSkin.VSplitLeft(54.0f, &YourSkin, &Button);
 	Button.VSplitLeft(5.0f, nullptr, &Button);
 	Button.HMargin((Button.h - 20.0f) / 2.0f, &Button);
 
 	char aBuf[128 + IO_MAX_PATH_LENGTH];
-	str_format(aBuf, sizeof(aBuf), "%s:", Localize("Your skin"));
-	Ui()->DoLabel(&Label, aBuf, 14.0f, TEXTALIGN_ML);
+
+	EroBrowserStyle::SettingsHeading(Ui(), TextRender(), Label, FontIcon::USER, Localize("Your skin"));
 
 	CSkins::CSkinList &SkinList = GameClient()->m_Skins.SkinList();
 	const CSkin *pDefaultSkin = GameClient()->m_Skins.Find("default");
@@ -261,7 +267,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	static CLineInput s_SkinInput;
 	s_SkinInput.SetBuffer(pSkinName, SkinNameSize);
 	s_SkinInput.SetEmptyText("default");
-	if(Ui()->DoClearableEditBox(&s_SkinInput, &Button, 14.0f))
+	if(EroBrowserStyle::Field(Ui(), &s_SkinInput, Button, 12, Theme.m_Back))
 	{
 		SetNeedSendInfo();
 		m_SkinListScrollToSelected = true;
@@ -274,7 +280,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	static int s_CurrentDie = rand() % std::size(s_apDice);
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-	if(DoButton_Menu(&s_RandomSkinButton, s_apDice[s_CurrentDie], 0, &RandomSkinButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, -0.2f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_RandomSkinButton, s_apDice[s_CurrentDie], RandomSkinButton))
 	{
 		GameClient()->m_Skins.RandomizeSkin(m_Dummy);
 		SetNeedSendInfo();
@@ -286,7 +292,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	GameClient()->m_Tooltips.DoToolTip(&s_RandomSkinButton, &RandomSkinButton, Localize("Create a random skin"));
 
 	// Custom colors button
-	if(DoButton_CheckBox(pUseCustomColor, Localize("Custom colors"), *pUseCustomColor, &CustomColorsButton))
+	if(EroBrowserStyle::SkinSwitch(Ui(), pUseCustomColor, Localize("Custom colors"), *pUseCustomColor, &CustomColorsButton))
 	{
 		*pUseCustomColor = *pUseCustomColor ? 0 : 1;
 		SetNeedSendInfo();
@@ -295,7 +301,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	// Default eyes
 	{
 		CTeeRenderInfo EyeSkinInfo = OwnSkinInfo;
-		EyeSkinInfo.m_Size = EyeButtonSize;
+		EyeSkinInfo.m_Size = EyeButtonSize - 5;
 		vec2 OffsetToMid;
 		CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &EyeSkinInfo, OffsetToMid);
 
@@ -312,8 +318,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 				Eyes.HSplitTop(EyeButtonSize, &EyesRow, &Eyes);
 			}
 
-			const ColorRGBA EyeButtonColor = ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f + (*pEmote == CurrentEyeEmote ? 0.25f : 0.0f));
-			if(DoButton_Menu(&s_aEyeButtons[CurrentEyeEmote], "", 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, EyeButtonColor))
+			if(EroBrowserStyle::SkinChip(Ui(), &s_aEyeButtons[CurrentEyeEmote], "", Button, *pEmote == CurrentEyeEmote))
 			{
 				*pEmote = CurrentEyeEmote;
 				if((int)m_Dummy == g_Config.m_ClDummy)
@@ -348,22 +353,23 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	}
 	MainView.HSplitTop(5.0f, nullptr, &MainView);
 
-	// Layout bottom controls and use remainder for skin selector
-	CUIRect QuickSearch, DatabaseButton, DirectoryButton, RefreshButton;
-	MainView.HSplitBottom(20.0f, &MainView, &QuickSearch);
-	MainView.HSplitBottom(5.0f, &MainView, nullptr);
-	QuickSearch.VSplitLeft(220.0f, &QuickSearch, &DatabaseButton);
-	DatabaseButton.VSplitLeft(10.0f, nullptr, &DatabaseButton);
-	DatabaseButton.VSplitLeft(150.0f, &DatabaseButton, &DirectoryButton);
-	DirectoryButton.VSplitRight(175.0f, nullptr, &DirectoryButton);
-	DirectoryButton.VSplitRight(25.0f, &DirectoryButton, &RefreshButton);
-	DirectoryButton.VSplitRight(10.0f, &DirectoryButton, nullptr);
-
+	// Search and library actions stay visible above the scrolling gallery.
+	CUIRect QuickSearch, DatabaseButton, DirectoryButton, RefreshButton, Bar;
+	MainView.HSplitTop(26, &Bar, &MainView);
+	MainView.HSplitTop(6, nullptr, &MainView);
+	Bar.VSplitRight(30, &Bar, &RefreshButton);
+	Bar.VSplitRight(6, &Bar, nullptr);
+	Bar.VSplitRight(137, &Bar, &DirectoryButton);
+	Bar.VSplitRight(6, &Bar, nullptr);
+	Bar.VSplitRight(137, &QuickSearch, &DatabaseButton);
+	QuickSearch.VSplitRight(8, &QuickSearch, nullptr);
 	// Skin selector
 	static CListBox s_ListBox;
 	std::vector<CSkins::CSkinListEntry> &vSkinList = SkinList.Skins();
 	int OldSelected = -1;
-	s_ListBox.DoStart(50.0f, vSkinList.size(), 4, 2, OldSelected, &MainView);
+	const auto Scroll = EroBrowserStyle::ScrollStyle();
+	const int Columns = std::clamp(int((MainView.w - 10) / 168), 2, 7);
+	s_ListBox.DoStart(58, vSkinList.size(), Columns, 2, OldSelected, &MainView, false, IGraphics::CORNER_ALL, false, &Scroll);
 	for(size_t i = 0; i < vSkinList.size(); ++i)
 	{
 		CSkins::CSkinListEntry &SkinListEntry = vSkinList[i];
@@ -379,7 +385,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 			}
 		}
 
-		const CListboxItem Item = s_ListBox.DoNextItem(SkinListEntry.ListItemId(), OldSelected >= 0 && (size_t)OldSelected == i);
+		const CListboxItem Item = s_ListBox.DoNextItem(SkinListEntry.ListItemId(), OldSelected >= 0 && (size_t)OldSelected == i, 7, false);
 		if(!Item.m_Visible)
 		{
 			continue;
@@ -388,11 +394,17 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 		SkinListEntry.RequestLoad();
 		const CSkin *pSkin = pSkinContainer->State() == CSkins::CSkinContainer::EState::LOADED ? pSkinContainer->Skin().get() : pDefaultSkin;
 
-		Item.m_Rect.VSplitLeft(60.0f, &Button, &Label);
+		CUIRect Card;
+		Item.m_Rect.Margin(3, &Card);
+		auto *pId = SkinListEntry.ListItemId();
+		const float Hot = EroBrowserStyle::SkinCard(Ui(), pId, Card, Item.m_Selected);
+		Card.VSplitLeft(53, &Button, &Label);
+		Label.VSplitRight(16, &Label, nullptr);
 
 		{
 			CTeeRenderInfo Info = OwnSkinInfo;
 			Info.Apply(pSkin);
+			Info.m_Size = 43 + 3 * Hot;
 			vec2 OffsetToMid;
 			CRenderTools::GetRenderTeeOffsetToRenderedTee(CAnimState::GetIdle(), &Info, OffsetToMid);
 			const vec2 TeeRenderPos = vec2(Button.x + Button.w / 2.0f, Button.y + Button.h / 2 + OffsetToMid.y);
@@ -401,12 +413,14 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 
 		{
 			SLabelProperties Props;
-			Props.m_MaxWidth = Label.w - 5.0f;
+			Props.m_MaxWidth = Label.w - 2;
+			Props.m_EllipsisAtEnd = true;
+			Props.SetColor(EroThemes::Readable(Theme.m_Text, Tile));
 			const auto &NameMatch = SkinListEntry.NameMatch();
 			if(NameMatch.has_value())
 			{
 				const auto [MatchStart, MatchLength] = NameMatch.value();
-				Props.m_vColorSplits.emplace_back(MatchStart, MatchLength, ColorRGBA(0.4f, 0.4f, 1.0f, 1.0f));
+				Props.m_vColorSplits.emplace_back(MatchStart, MatchLength, EroBrowserStyle::SettingsInk(Theme.m_Accent, Tile));
 			}
 			Ui()->DoLabel(&Label, pSkinContainer->Name(), 12.0f, TEXTALIGN_ML, Props);
 		}
@@ -424,7 +438,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 		// render skin favorite icon
 		{
 			CUIRect FavIcon;
-			Item.m_Rect.HSplitTop(20.0f, &FavIcon, nullptr);
+			Card.HSplitTop(20.0f, &FavIcon, nullptr);
 			FavIcon.VSplitRight(20.0f, nullptr, &FavIcon);
 			if(DoButton_Favorite(SkinListEntry.FavoriteButtonId(), SkinListEntry.ListItemId(), SkinListEntry.IsFavorite(), &FavIcon))
 			{
@@ -439,11 +453,11 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 			}
 		}
 
-		RenderSkinStatus(Item.m_Rect, pSkinContainer, SkinListEntry.ErrorTooltipId());
+		RenderSkinStatus(Card, pSkinContainer, SkinListEntry.ErrorTooltipId());
 	}
 
 	const int NewSelected = s_ListBox.DoEnd();
-	if(OldSelected != NewSelected)
+	if(OldSelected != NewSelected && NewSelected >= 0 && size_t(NewSelected) < vSkinList.size())
 	{
 		str_copy(pSkinName, vSkinList[NewSelected].SkinContainer()->Name(), SkinNameSize);
 		SkinList.ForceRefresh();
@@ -460,26 +474,26 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 		ResetButton.VMargin((ResetButton.w - 200.0f) / 2.0f, &ResetButton);
 		Ui()->DoLabel(&FilterLabel, Localize("No skins match your filter criteria"), 16.0f, TEXTALIGN_MC);
 		static CButtonContainer s_ResetButton;
-		if(DoButton_Menu(&s_ResetButton, Localize("Reset filter"), 0, &ResetButton))
+		if(EroBrowserStyle::SkinChip(Ui(), &s_ResetButton, Localize("Reset filter"), ResetButton))
 		{
 			s_SkinFilterInput.Clear();
 			SkinList.ForceRefresh();
 		}
 	}
 
-	if(Ui()->DoEditBox_Search(&s_SkinFilterInput, &QuickSearch, 14.0f, !Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive()))
+	if(EroBrowserStyle::SkinSearch(Ui(), &s_SkinFilterInput, QuickSearch, !Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive() && Input()->ModifierIsPressed() && Input()->KeyPress(KEY_F)))
 	{
 		SkinList.ForceRefresh();
 	}
 
 	static CButtonContainer s_SkinDatabaseButton;
-	if(DoButton_Menu(&s_SkinDatabaseButton, Localize("Skin Database"), 0, &DatabaseButton))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_SkinDatabaseButton, Localize("Skin Database"), DatabaseButton))
 	{
 		Client()->ViewLink("https://ddnet.org/skins/");
 	}
 
 	static CButtonContainer s_DirectoryButton;
-	if(DoButton_Menu(&s_DirectoryButton, Localize("Skins directory"), 0, &DirectoryButton))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_DirectoryButton, Localize("Skins directory"), DirectoryButton))
 	{
 		Storage()->GetCompletePath(IStorage::TYPE_SAVE, "skins", aBuf, sizeof(aBuf));
 		Storage()->CreateFolder("skins", IStorage::TYPE_SAVE);
@@ -490,7 +504,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 	static CButtonContainer s_SkinRefreshButton;
-	if(DoButton_Menu(&s_SkinRefreshButton, FontIcon::ARROW_ROTATE_RIGHT, 0, &RefreshButton) || Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_SkinRefreshButton, FontIcon::ARROW_ROTATE_RIGHT, RefreshButton) || Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))
 	{
 		ShouldRefresh = true;
 	}

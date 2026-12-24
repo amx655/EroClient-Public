@@ -12,7 +12,7 @@ func TestFreshAndMirror(t *testing.T) {
 	path := t.TempDir() + "/page"
 	p.save(path)
 	p = loadPage(path)
-	if !p.fresh(now, false) || p.fresh(now.Add(time.Hour), false) || p.fresh(now.Add(time.Minute), true) {
+	if !p.fresh(now.Add(119*time.Second), false) || p.fresh(now.Add(120*time.Second), false) || p.fresh(now, true) || p.fresh(now.Add(-time.Second), false) {
 		t.Fatal("cache")
 	}
 	r := release{Tag: "v11.6.0-alpha.10", Prerelease: true}

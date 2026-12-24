@@ -244,6 +244,7 @@ public:
 	const CSkin *FindOrNullptr(const char *pName);
 	const CSkin *Find(const char *pName);
 	// Preview only. Never queue a download or modify the skin cache.
+	const CSkin *CreditPreview(const char *pName);
 	const CSkin *CachedPreview(const char *pName) const;
 
 	void AddFavorite(const char *pName);

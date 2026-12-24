@@ -1643,7 +1643,7 @@ namespace EroExperience
 				++Hits;
 				if(Topic(1, Localize("Performance")))
 				{
-					auto Row = Line(Body, 286);
+					auto Row = Line(Body, 301);
 					if(Button(16, Row, nullptr))
 					{
 						Section = 3;
@@ -1652,6 +1652,7 @@ namespace EroExperience
 					Row.Margin(7, &Row);
 					Label(Line(Row, 16), Localize("Performance"), 12, Accent);
 					Label(Line(Row, 15), Localize("Input · Gores 2.2: left click hits once with the hammer, then selects the gun."), 10, Ink);
+					Label(Line(Row, 15), Localize("Optional double or triple click selects the gun. Fire manually."), 10, Ink);
 					Label(Line(Row, 15), Localize("Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off."), 10, Muted);
 					Label(Line(Row, 15), Localize("Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling."), 10.5f, Ink);
 					Label(Line(Row, 15), Localize("Profiler is off by default. Enable briefly to locate CPU-side costs."), 10.5f, Ink);

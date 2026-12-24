@@ -976,6 +976,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					case 13: EroInput::g_Options.m_Subtick = 0; break;
 					case 14:
 						EroGores::ClickEnabled = 0;
+						g_Config.m_EroGoresGun = 0;
 						EroGores::Click = {};
 						break;
 					case 15:
@@ -1855,6 +1856,28 @@ void CMenus::RenderSettings(CUIRect MainView)
 						Toggle(41, Localize("Gores 2.2 · left click"), EroGores::ClickEnabled, "Left mouse (+fire): select hammer, strike once, return to gun. No repeats or auto-aim. Main player only. Disabled while copying to Dummy.");
 						if(OldClick != EroGores::ClickEnabled)
 							EroGores::Click = {};
+						if(EroGores::ClickEnabled)
+						{
+							auto GunRow = Line(Body, 25);
+							CUIRect Title;
+							GunRow.VSplitLeft(GunRow.w * .32f, &Title, &GunRow);
+							FitLabel(Title, Localize("Switch to gun"), 11.5f, TEXTALIGN_ML);
+							const char *apClicks[] = {Localize("Off"), Localize("Double click"), Localize("Triple click")};
+							const float Step = GunRow.w / 3;
+							for(int I = 0; I < 3; I++)
+							{
+								CUIRect Part;
+								GunRow.VSplitLeft(Step, &Part, &GunRow);
+								Part.VMargin(1, &Part);
+								if(Action(Part, 50 + I, apClicks[I], g_Config.m_EroGoresGun == I))
+								{
+									g_Config.m_EroGoresGun = I;
+									EroGores::Click = {};
+								}
+							}
+							if(g_Config.m_EroGoresGun)
+								FitLabel(Line(Body, 18), Localize("Click again to fire. Select the hammer to return."), 11, TEXTALIGN_ML);
+						}
 						Toggle(27, Localize("Gores · mouse wheel"), g_Config.m_EroGoresMode, "Wheel: hammer / gun · 90 ms guard");
 						}
 						if(Folder == 11)
@@ -3732,7 +3755,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const vec2 Pos = Center - vec2(0, Size * .96f * Phase * (1 - Phase));
 			const vec2 Look = Ui()->MousePos() - Pos;
 			CTeeRenderInfo Info;
-			Info.Apply(GameClient()->m_Skins.CachedPreview(Person.m_pSkin));
+			Info.Apply(GameClient()->m_Skins.CreditPreview(Person.m_pSkin));
 			Info.ApplyColors(Person.m_CustomColors, Person.m_Body, Person.m_Feet);
 			Info.m_Size = Size;
 			RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, Phase < 1 ? EMOTE_SURPRISE : Hover ? EMOTE_HAPPY : EMOTE_NORMAL, Look / std::max(length(Look), 1.f), Pos);
@@ -3742,7 +3765,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Ui()->DoLabel(&Row, Person.m_pName, 21, TEXTALIGN_ML);
 			Text.HSplitTop(23, &Row, &Text);
 			TextRender()->TextColor(NavTheme.m_Accent);
-			Ui()->DoLabel(&Row, Person.m_pRole, 15, TEXTALIGN_ML);
+			Ui()->DoLabel(&Row, Localize(Person.m_pRole), 15, TEXTALIGN_ML);
 			Text.HSplitTop(20, &Row, &Text);
 			TextRender()->TextColor(NavTheme.m_Text.WithAlpha(.72f));
 			Ui()->DoLabel(&Row, Localize(Person.m_pDate), 11, TEXTALIGN_ML);

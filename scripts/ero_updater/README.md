@@ -41,7 +41,7 @@ Read %LOCALAPPDATA%\EroClient\updater.log for check outcomes and launch failures
 
 ## Alpha.11
 
-Automatic checks reuse the static manifest for 30 minutes. Manual checks can revalidate after one minute. A per-user lock serializes helpers, ETag allows 304 responses, and rate-limit deadlines persist in the user cache. Cached signatures must still verify. Detailed errors remain in Settings and updater.log.
+Automatic checks reuse a successful manifest for less than two minutes. This TTL does not start a polling timer. Automatic revalidation uses a two-minute CDN query bucket and can accept 304 with a matching cached source and ETag. Manual checks use a unique query and no-cache headers, without conditional validators. A successful manual check starts a separate one-minute cooldown. Automatic checks never consume it. A per-user lock serializes helpers and server retry deadlines take precedence over either mode. Cached signatures must still verify. Detailed errors remain in Settings and updater.log.
 
 The primary manifest is https://raw.githubusercontent.com/amx655/EroClient-Public/updates/latest.json . The owner may copy latest.json from the owner kit to that branch only after signing and publishing the corresponding assets. The JSON describes one release. It cannot select external URLs or override the key. The signature is fetched from the fixed GitHub release path. Without a valid signature no offer is made. Existing ZIP names and the four-line signed manifest are unchanged.
 

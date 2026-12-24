@@ -187,10 +187,10 @@ bool CBinds::OnInput(const IInput::CEvent &Event)
 					!GameClient()->m_Chat.IsActive() && !GameClient()->m_GameConsole.IsActive())
 				{
 					auto &InputData = GameClient()->m_Controls.m_aInputData[0];
-					if(!(Event.m_Flags & IInput::FLAG_REPEAT) && !(InputData.m_Fire & 1))
-						EroGores::Click.Press(time_get_nanoseconds(), InputData.m_WantedWeapon);
-					// The click is self-contained. Do not register a held +fire bind.
-					return;
+					if((Event.m_Flags & IInput::FLAG_REPEAT) || (InputData.m_Fire & 1))
+						return;
+					if(EroGores::Click.HandlePress(time_get_nanoseconds(), g_Config.m_EroGoresGun, GameClient()->m_Snap.m_pLocalCharacter->m_Weapon + 1, InputData.m_WantedWeapon))
+						return;
 				}
 				Console()->ExecuteLineStroked(1, pBind, IConsole::CLIENT_ID_UNSPECIFIED);
 				m_vActiveBinds.emplace_back(Event.m_Key, Mask);
