@@ -10,26 +10,44 @@ source = (components / "ero_widgets.h").read_text()
 state = source[source.index(" inline double Mention"):source.index(" inline ColorRGBA Tint")]
 fields = sorted(set(re.findall(r"g_Config\.(m_\w+)", state)))
 assert len(fields) == 113
+layout = (components / "ero_chat_layout.h").read_text()
+layout = layout[layout.index("namespace EroChat"):layout.index("inline CUIRect SafeArea")] + "}"
+fields = sorted(set(fields + re.findall(r"g_Config\.(m_\w+)", layout)))
 program = """
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 int round_to_int(float v) {return std::round(v);}
 struct Config {int """ + ", ".join(fields) + """;} g_Config{};
-""" + state + """
+""" + layout + state + """
 int main() {
  for (int i=0;i<Count;i++) {
   Items[i].X = i+1;
   Items[i].Scale = 100;
  }
  assert(AcceptMention(0.) && !AcceptMention(.1) && !AcceptMention(2.99) && AcceptMention(3.));
+ g_Config.m_EroChatWidth = 376;
+ g_Config.m_EroChatHeight = 101;
  Begin(7);
+ EroChat::Preview.m_Width = 400;
+ EroChat::Preview.m_Height = 150;
+ EroChat::Preview.m_Gap = 17;
  Locks = 1 << 15;
  assert(Locked(15) && !Locked(7));
  assert(Editing && Selected==7);
  for(auto &d:Draft) {d.X=44; d.Scale=135; d.Enabled=1;}
  Finish(false);
  assert(!Editing);
+ assert(g_Config.m_EroChatWidth == 376 && g_Config.m_EroChatHeight == 101 && g_Config.m_EroChatGap == 0);
+ Begin(13);
+ EroChat::Preview = {};
+ EroChat::Preview.m_Nick = 3;
+ auto before = Items[6].X;
+ Finish(true);
+ assert(Items[6].X == before);
+ assert(g_Config.m_EroChatWidth == 340 && g_Config.m_EroChatHeight == 180 && g_Config.m_EroChatNick == 3);
+ assert(EroChat::Fade(14,14,20) == 1 && EroChat::Fade(15,14,20) == .5f && EroChat::Fade(16,14,20) == 0);
+
  for(int i=0;i<Count;i++) {
   assert(Items[i].X==i+1 && Items[i].Scale==100 && !Enabled(i));
  }

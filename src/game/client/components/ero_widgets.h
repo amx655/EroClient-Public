@@ -1,6 +1,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_WIDGETS_H
 #define GAME_CLIENT_COMPONENTS_ERO_WIDGETS_H
 #include "ero_themes.h"
+#include "ero_chat_layout.h"
 #include <engine/textrender.h>
 
 namespace EroWidgets
@@ -57,6 +58,8 @@ namespace EroWidgets
  inline bool Enabled(int i) { return Editing ? Draft[i].Enabled : Items[i].Enabled; }
  inline void Begin(int Index = Selected)
  {
+  EroChat::Preview.Load();
+  EroChat::Advanced = false;
   Locks = g_Config.m_EroHudLocks;
   Selected = Index;
   Drag = -1;
@@ -85,7 +88,10 @@ namespace EroWidgets
     W.Style = D.Style;
    }
   if(Save && Editing)
+  {
    g_Config.m_EroHudLocks = Locks;
+   EroChat::Preview.Save();
+  }
   Editing = false;
   Drag = -1;
  }

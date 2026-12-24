@@ -6671,3 +6671,51 @@ Search skins
 
 Background effects disabled by Accessibility
 == Эффекты отключены в разделе «Доступность»
+
+All: Ready?
+== Все: Готовы?
+
+Let's go!
+== Вперёд!
+
+Iris, nice save!
+== Iris, отлично!
+
+Ready?
+== Готовы?
+
+All widgets
+== Все виджеты
+
+Minimalism
+== Минимализм
+
+Text opacity
+== Текст
+
+Input field
+== Поле ввода
+
+Rounding
+== Скругление
+
+Message gap
+== Интервал
+
+Outline width
+== Толщина обводки
+
+Display (s)
+== Показ (с)
+
+Fade (0.1 s)
+== Затухание (0,1 с)
+
+Nicknames
+== Ники
+
+Outline
+== Обводка
+
+Click to cycle
+== Клик для смены

@@ -1214,14 +1214,18 @@ void CChat::OnPrepareLines(float y, float EroTop)
 		CLine &Line = m_aLines[((m_CurrentLine - i) + MAX_LINES) % MAX_LINES];
 		if(!Line.m_Initialized)
 			break;
-		if(Now > Line.m_Time + 16 * time_freq() && !m_PrevShowChat)
+		if(g_Config.m_EroChat && i - m_EroHistoryOffset >= g_Config.m_EroChatLimit)
+			break;
+		if(!m_PrevShowChat && (g_Config.m_EroChat ?
+				EroChat::Fade(float(Now - Line.m_Time) / time_freq(), g_Config.m_EroChatHold, g_Config.m_EroChatFade) <= 0 :
+				Now > Line.m_Time + 16 * time_freq()))
 			break;
 
 		if(Line.m_TextContainerIndex.Valid() && !ForceRecreate)
 		{
 			if(g_Config.m_EroChat)
 			{
-				y -= Line.m_aYOffset[OffsetType];
+				y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 				if(y < HeightLimit)
 					break;
 			}
@@ -1354,7 +1358,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			Line.m_aYOffset[OffsetType] = AppendCursor.Height() + RealMsgPaddingY;
 		}
 
-		y -= Line.m_aYOffset[OffsetType];
+		y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 
 		// cut off if msgs waste too much space
 		if(y < HeightLimit && !g_Config.m_EroChat)
@@ -1410,7 +1414,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			NameColor = ColorRGBA(0.8f, 0.8f, 0.8f, 1.0f);
 
 		if(g_Config.m_EroChat && Line.m_ClientId >= 0)
-			NameColor = EroThemes::Blend(NameColor, ColorRGBA(1, 1, 1), .16f);
+			NameColor = EroWidgets::Tint(g_Config.m_EroChatNick, EroThemes::Blend(NameColor, ColorRGBA(1, 1, 1), .16f));
 		TextRender()->TextColor(NameColor);
 		TextRender()->CreateOrAppendTextContainer(Line.m_TextContainerIndex, &LineCursor, aClientId);
 		Line.m_NameLeft = LineCursor.m_X;
@@ -1442,6 +1446,8 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMessageTeamColor));
 		else // regular message
 			Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMessageColor));
+		if(g_Config.m_EroChat && Line.m_ClientId >= 0 && !Line.m_CustomColor)
+			Color = EroWidgets::Tint(Line.m_Highlighted ? g_Config.m_EroChatMention : g_Config.m_EroChatBody, Color);
 		TextRender()->TextColor(Color);
 
 		CTextCursor AppendCursor = LineCursor;
@@ -1498,7 +1504,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			AppendCursor.m_vColorSplits.clear();
 		}
 
-		if(!g_Config.m_ClChatOld && (Line.m_aText[0] != '\0' || Line.m_aName[0] != '\0'))
+		if(!g_Config.m_EroChat && !g_Config.m_ClChatOld && (Line.m_aText[0] != '\0' || Line.m_aName[0] != '\0'))
 		{
 			float FullWidth = RealMsgPaddingX * 1.5f;
 			if(!g_Config.m_EroChat && !IsScoreBoardOpen && !g_Config.m_ClChatOld)
@@ -1557,9 +1563,11 @@ void CChat::OnRender()
 		const auto Area = EroChat::Place(EroChat::SafeArea(Screen));
 		Box = {Area.x / 2, Area.y / 2, Area.w / 2, Area.h / 2};
 	}
-	const bool Rewrap = Ero && (m_EroLineWidth != Box.w - 8 || m_EroFont != FontSize());
+	const int Palette = g_Config.m_EroChatNick + 8 * g_Config.m_EroChatBody + 64 * g_Config.m_EroChatMention + 512 * g_Config.m_TcMenuTheme;
+	const bool Rewrap = Ero && (m_EroPalette != Palette || m_EroLineWidth != Box.w - 8 || m_EroFont != FontSize());
 	if(Rewrap || Ero != m_PreviousEroChat)
 		RebuildChat();
+	m_EroPalette = Palette;
 	m_PreviousEroChat = Ero;
 	m_EroLineWidth = Box.w - 8;
 	m_EroFont = FontSize();
@@ -1587,14 +1595,13 @@ void CChat::OnRender()
 	{
 		x = Box.x + 4;
 		y = Box.y + Box.h - ScaledFontSize * 2.25f - 3;
-		if(g_Config.m_EroWidgetChatStyle == 2)
-			CUIRect{Box.x, Box.y, 1, Box.h}.Draw(EroThemes::Current().m_Accent.WithAlpha(g_Config.m_EroWidgetChatOpacity / 100.f), 0, 0);
 		if(m_Mode != MODE_NONE)
 		{
 			float Phase = EroMotion::Enter(EroMotion::Now() - m_Opened, .14f);
 			CUIRect Field{Box.x, y - 2, Box.w, ScaledFontSize * 2.25f + 4};
-			Field.Draw(EroThemes::Current().m_Panel.WithAlpha(.91f * Phase), IGraphics::CORNER_ALL, 3);
-			CUIRect{Field.x, Field.y, 1, Field.h * Phase}.Draw(EroThemes::Current().m_Accent, 0, 0);
+			const float Alpha = g_Config.m_EroChatInput * .01f * Phase;
+			Field.Draw(EroWidgets::Tint(g_Config.m_EroWidgetChatColor, EroThemes::Current().m_Panel).WithAlpha(Alpha), IGraphics::CORNER_ALL, std::min(Field.h / 2, g_Config.m_EroChatRadius * .5f));
+			CUIRect{Field.x, Field.y, 1, Field.h * Phase}.Draw(EroThemes::Current().m_Accent.WithAlpha(Alpha), 0, 0);
 		}
 	}
 	if(m_Mode != MODE_NONE)
@@ -1626,8 +1633,6 @@ void CChat::OnRender()
 		float ScrollOffset = m_Input.GetScrollOffset();
 		float ScrollOffsetChange = m_Input.GetScrollOffsetChange();
 
-		m_Opened = EroMotion::Now();
-		m_VisualCaret = {-1, -1};
 		m_Input.Activate(EInputPriority::CHAT); // Ensure that the input is active
 		const CUIRect InputCursorRect = {InputCursor.m_X, InputCursor.m_Y - ScrollOffset, 0.0f, 0.0f};
 		const bool WasChanged = m_Input.WasChanged();
@@ -1737,10 +1742,14 @@ void CChat::OnRender()
 		CLine &Line = m_aLines[((m_CurrentLine - i) + MAX_LINES) % MAX_LINES];
 		if(!Line.m_Initialized)
 			break;
-		if(Now > Line.m_Time + 16 * time_freq() && !m_PrevShowChat)
+		if(g_Config.m_EroChat && i - m_EroHistoryOffset >= g_Config.m_EroChatLimit)
+			break;
+		if(!m_PrevShowChat && (g_Config.m_EroChat ?
+				EroChat::Fade(float(Now - Line.m_Time) / time_freq(), g_Config.m_EroChatHold, g_Config.m_EroChatFade) <= 0 :
+				Now > Line.m_Time + 16 * time_freq()))
 			break;
 
-		y -= Line.m_aYOffset[OffsetType];
+		y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 
 		// cut off if msgs waste too much space
 		if(Ero ? y + Line.m_aYOffset[OffsetType] <= HeightLimit : y < HeightLimit)
@@ -1758,19 +1767,27 @@ void CChat::OnRender()
 			Highlight.Draw(EroThemes::Current().m_Accent.WithAlpha(.22f), IGraphics::CORNER_ALL, 2);
 		}
 
-		float Blend = Now > Line.m_Time + 14 * time_freq() && !m_PrevShowChat ? 1.0f - (Now - Line.m_Time - 14 * time_freq()) / (2.0f * time_freq()) : 1.0f;
-
+		const float Age = float(Now - Line.m_Time) / time_freq();
+		float Blend = m_PrevShowChat ? 1.f : EroChat::Fade(Age, Ero ? g_Config.m_EroChatHold : 14, Ero ? g_Config.m_EroChatFade : 20);
 		if(Ero)
-			Blend *= g_Config.m_EroWidgetChatOpacity / 100.f * EroMotion::Enter(double(Now - Line.m_Time) / time_freq(), .13f);
-		// Draw backgrounds for messages in one batch
-		if(!g_Config.m_ClChatOld && (!Ero || g_Config.m_EroWidgetChatStyle))
+		{
+			Blend *= EroMotion::Enter(Age, .13f);
+			if(g_Config.m_EroWidgetChatStyle && g_Config.m_EroChatPanel)
+			{
+				const auto Fill = EroWidgets::Tint(g_Config.m_EroWidgetChatColor, EroThemes::Current().m_Panel);
+				const float H = Line.m_aYOffset[OffsetType];
+				CUIRect{x, y, Box.w - 8, H}.Draw(Fill.WithAlpha(Blend * g_Config.m_EroChatPanel * .01f), IGraphics::CORNER_ALL,
+					g_Config.m_EroWidgetChatStyle == 1 ? std::min(H / 2, g_Config.m_EroChatRadius * .5f) : 0.f);
+			}
+			Blend *= g_Config.m_EroWidgetChatOpacity * .01f;
+		}
+		else if(!g_Config.m_ClChatOld)
 		{
 			Graphics()->TextureClear();
 			if(Line.m_QuadContainerIndex != -1)
 			{
 				const auto Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true));
-				const auto Fill = Ero ? EroWidgets::Tint(g_Config.m_EroWidgetChatColor, Background).WithAlpha(Background.a * .55f) : Background;
-				Graphics()->SetColor(Fill.WithMultipliedAlpha(Blend));
+				Graphics()->SetColor(Background.WithMultipliedAlpha(Blend));
 				Graphics()->RenderQuadContainerEx(Line.m_QuadContainerIndex, 0, -1, XOffset, ((y + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset));
 			}
 		}
@@ -1795,7 +1812,14 @@ void CChat::OnRender()
 			}
 
 			const ColorRGBA TextColor = TextRender()->DefaultTextColor().WithMultipliedAlpha(Blend);
-			const ColorRGBA TextOutlineColor = TextRender()->DefaultTextOutlineColor().WithMultipliedAlpha(Blend);
+			auto TextOutlineColor = TextRender()->DefaultTextOutlineColor();
+			if(Ero)
+				TextOutlineColor = EroWidgets::Tint(g_Config.m_EroChatStroke, TextOutlineColor);
+			TextOutlineColor = TextOutlineColor.WithMultipliedAlpha(Ero && !g_Config.m_EroChatOutline ? 0.f : Blend);
+			if(Ero)
+				EroChat::Stroke(g_Config.m_EroChatOutline, .5f, [&](float Dx, float Dy) {
+					TextRender()->RenderTextContainer(Line.m_TextContainerIndex, ColorRGBA(0, 0, 0, 0), TextOutlineColor, XOffset + Dx, y + RealMsgPaddingY / 2 - Line.m_TextYOffset + Dy);
+				});
 			TextRender()->RenderTextContainer(Line.m_TextContainerIndex, TextColor, TextOutlineColor, XOffset, (y + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset);
 		}
 	}

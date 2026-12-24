@@ -79,6 +79,7 @@ class CChat : public CComponent
 	bool m_PreviousEroChat = false;
 	float m_EroLineWidth = 0;
 	float m_EroFont = 0;
+	int m_EroPalette = -1;
 	int m_Unread = 0;
 	bool m_HoverNick = false, m_ShortMenu = false;
 	vec2 m_Latest{-100, -100}, m_VisualCaret{-1, -1};
