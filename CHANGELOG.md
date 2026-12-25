@@ -1,3 +1,15 @@
+# EroClient 11.6.0-alpha.25 — Player
+
+## RU
+- Обновили центральную часть вкладки «Игрок». Переключатель «Игрок / Дамми» и поля имени и клана собраны в одной бордовой панели.
+- Сетка флагов подстраивается под ширину окна. Выбранный флаг выделен рамкой, при наведении появляется подсказка с названием страны.
+- Ищите страну по коду, русскому или английскому названию. Ctrl+F переводит фокус в поиск. Счётчик показывает число совпадений.
+
+## EN
+- The Player tab groups the Player / Dummy switch and the name and clan fields in a compact burgundy panel.
+- The flag grid adapts to the window width. A border marks the selected flag. Hover over a country flag to see its name.
+- Search by code or by country name in English or Russian. Press Ctrl+F to focus search and see how many flags match.
+
 # EroClient 11.6.0-alpha.24 — Ero Chat 2.0
 
 ## RU
