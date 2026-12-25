@@ -1,0 +1,68 @@
+name: EroClient draft release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ero-draft.yml']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Full release source commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ero-draft
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'amx655/EroClient-Public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Add EroClient draft workflow and prepare Alpha.25')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate source and save an unpublished prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target || '1edbab76b5288ab934603110b749f3f999326f50' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          for file in src/game/version.h CHANGELOG.md; do
+            gh api "$repo/contents/$file?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' > "${file##*/}"
+          done
+          python3 - <<'PY'
+          import pathlib, re
+          version = re.search(r'^#define CLIENT_RELEASE_VERSION "(\d+\.\d+\.\d+-alpha\.\d+)"$', pathlib.Path("version.h").read_text(), re.M)
+          if not version:
+              raise SystemExit("Expected an alpha version")
+          v = version[1]
+          title, body = pathlib.Path("CHANGELOG.md").read_text().split("\n", 1)
+          if not title.startswith("# EroClient " + v + " — "):
+              raise SystemExit("Check changelog title")
+          notes = body.split("\n# ", 1)[0].strip()
+          if not all("## " + lang in notes for lang in ("RU", "EN")):
+              raise SystemExit("Missing bilingual notes")
+          pathlib.Path("tag").write_text("v" + v)
+          pathlib.Path("title").write_text(title[2:])
+          pathlib.Path("notes").write_text(notes)
+          PY
+          tag=$(cat tag)
+          gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name' > tags
+          if grep -Fxq "$tag" tags; then
+            echo "Release already exists for $tag"
+            exit 0
+          fi
+          gh api "$repo/git/matching-refs/tags/$tag" --jq '.[].ref' > refs
+          if grep -Fxq "refs/tags/$tag" refs; then
+            echo "Tag already exists"
+            exit 1
+          fi
+          gh api --method POST "$repo/releases" -f tag_name="$tag" -f target_commitish="$TARGET" \
+            -f name="$(cat title)" -F body=@notes -F draft=true -F prerelease=true > result.json
+          jq -e --arg sha "$TARGET" --arg tag "$tag" '.draft and .prerelease and .target_commitish == $sha and .tag_name == $tag' result.json
+          jq -r '.html_url' result.json >> "$GITHUB_STEP_SUMMARY"
