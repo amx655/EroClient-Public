@@ -45,8 +45,9 @@ jobs:
           if ($LASTEXITCODE -or (git rev-parse HEAD) -ne $sha) { throw 'Checkout failed' }
           git submodule update --init --recursive
           if ($LASTEXITCODE) { throw 'Submodule checkout failed' }
-          if ((Get-Content CHANGELOG.md -TotalCount 1) -notmatch '^# EroClient (\d+\.\d+\.\d+(?:-(?:alpha|beta)\.\d+)?) ') { throw 'Missing release version' }
-          "tag=v$($Matches[1])" >> $env:GITHUB_OUTPUT
+          $heading = Get-Content CHANGELOG.md -TotalCount 1
+          if ($heading -notmatch '^# EroClient (\d+\.\d+\.\d+(?:-(?:alpha|beta)\.\d+)?) ') { throw 'Missing release version' }
+          "tag=v$(($heading -split ' ')[2])" >> $env:GITHUB_OUTPUT
           "sha=$sha" >> $env:GITHUB_OUTPUT
           "Source: $sha" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/setup-go@v5
@@ -108,9 +109,8 @@ jobs:
             shutil.copyfile(f,stage/name)
         for d in [build,build/'Release']:
             for dll in d.glob('*.dll'):
-                if not dll.name.lower().startswith('steam_api'):
-                    shutil.copyfile(dll,stage/dll.name)
-        assert list(stage.glob('*.dll'))
+                shutil.copyfile(dll,stage/dll.name)
+        assert (stage/'steam_api.dll').is_file(), 'Missing Windows stub library'
         shutil.copytree(build/'data',stage/'data')
         assert list((stage/'data').rglob('*.spv'))
         for n in ['LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.ru.md']:
