@@ -515,8 +515,8 @@ namespace EroExperience
 			return L;
 		};
 		static CButtonContainer Keys[248];
-		static float Pos[128]{}, Glow[128]{};
-		static int LastValue[128]{};
+		static float Pos[std::size(Keys)]{}, Glow[std::size(Keys)]{};
+		static int LastValue[std::size(Keys)]{};
 		const char *Tip = nullptr;
 		auto Hint = [&](CUIRect L, const char *S) {
 			L.VSplitRight(17, nullptr, &L);

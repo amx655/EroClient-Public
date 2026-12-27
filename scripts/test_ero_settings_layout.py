@@ -112,3 +112,9 @@ for i,(name,primary,advanced) in enumerate(groups):
     assert all(mark in ui+experience for mark in markers[i]),name
     assert checked[i]==len(resolutions)*4*(1+bool(advanced))
     print(name,len(primary+advanced),checked[i],'layouts, routes, translations and control markers OK')
+
+# Slider IDs share the button index space, including the team roster.
+capacity=int(re.search(r'CButtonContainer Keys\[(\d+)\]',experience)[1])
+assert max(map(int,re.findall(r'\b(?:Slider|Switch)\((\d+),',experience))) < capacity
+for field in ('Pos','Glow','LastValue'):
+    assert field+'[std::size(Keys)]' in experience
