@@ -6743,3 +6743,15 @@ Anchor
 
 Check key conflicts before assigning a shortcut.
 == Перед назначением клавиши проверьте конфликты.
+
+Preview failed · Retry
+== Ошибка · Повторить
+
+Loading
+== Загрузка
+
+Installing
+== Установка
+
+Success
+== Готово

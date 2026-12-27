@@ -91,10 +91,12 @@ namespace EroMarketAssets
 	{
 		CAsset m_Asset;
 		bool m_Card;
+		IStorage *m_pStorage = nullptr;
+		bool m_Thumbnail = false;
 		void Run() override;
 
 	public:
-		CAssetValidation(const CAsset &Asset, std::string Bytes, bool Card = false) : m_Asset(Asset), m_Card(Card), m_Bytes(std::move(Bytes)) { Abortable(true); }
+		CAssetValidation(const CAsset &Asset, std::string Bytes, bool Card = false, IStorage *pStorage = nullptr, bool Thumbnail = false) : m_Asset(Asset), m_Card(Card), m_pStorage(pStorage), m_Thumbnail(Thumbnail), m_Bytes(std::move(Bytes)) { Abortable(true); }
 		std::string m_Bytes;
 		CImageInfo m_Image;
 		bool m_Valid = false;

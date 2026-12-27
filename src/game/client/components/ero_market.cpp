@@ -1,4 +1,5 @@
 #include "ero_market.h"
+#include "ero_friends.h"
 
 #include "ero_browser_style.h"
 #include "ero_experience.h"
@@ -49,22 +50,46 @@ namespace
 		bool m_Init = false, m_Popular = false, m_Rendered = false, m_WasVisible = false;
 		int m_Kind = GAME, m_Page = 1, m_Total = 0, m_View = 0, m_LocalPage = 0;
 		CLineInputBuffered<50> m_Search;
-		std::string m_Status, m_PageCache, m_Selected, m_Cursor, m_Query, m_Backdrop;
+		std::string m_Status, m_CachedPage, m_PageCache, m_Selected, m_Cursor, m_Query, m_Backdrop;
 		IGraphics::CTextureHandle m_BackdropTexture;
 		int m_BackdropWidth = 1, m_BackdropHeight = 1;
 		std::vector<CAsset> m_Items, m_Previous;
 		bool m_KeepScroll = false;
 		int m_Weapon = 0;
 		std::map<std::string, CAsset> m_Library;
-		std::shared_ptr<IHttpRequest> m_Catalog, m_Download, m_Preview;
-		CAsset m_Downloading, m_Previewing;
+		std::shared_ptr<IHttpRequest> m_Catalog, m_Download;
+		CAsset m_Downloading;
 		std::map<std::string, IGraphics::CTextureHandle> m_Textures;
-		std::vector<CAsset> m_Queue;
+		struct CPreview
+		{
+			CAsset m_Asset;
+			enum { DISK, THUMB, ORIGINAL } m_Source = DISK;
+			bool m_Detail = false;
+			std::shared_ptr<IHttpRequest> m_Request;
+			std::shared_ptr<CAssetValidation> m_Job;
+
+			void Cancel()
+			{
+				if(m_Request)
+					m_Request->Abort();
+				if(m_Job)
+					m_Job->Abort();
+			}
+		};
+		std::map<std::string, CPreview> m_Pending;
+		std::map<std::string, double> m_Arrived;
+		std::string m_FailedInstall;
+		struct CLocation
+		{
+			int m_Page = 1;
+			std::string m_Query;
+			std::vector<CAsset> m_Previous;
+		};
+		CLocation m_Locations[NUM_KINDS + 4];
 		std::vector<std::string> m_History;
-		std::set<std::string> m_TriedLocal, m_Favorites, m_Installed;
-		bool m_StageDownload = false, m_OriginalPreview = false, m_PresetFailed = false;
-		std::shared_ptr<CAssetValidation> m_Validation, m_PreviewJob;
-		bool m_RemotePreview = false;
+		std::set<std::string> m_Failed, m_Favorites, m_Installed;
+		bool m_StageDownload = false, m_PresetFailed = false;
+		std::shared_ptr<CAssetValidation> m_Validation;
 		std::string m_DetailBytes, m_DetailHash;
 		bool Busy() const { return m_Download || m_Validation; }
 		std::chrono::nanoseconds m_LastQuery{};
@@ -231,22 +256,16 @@ namespace
 
 		void DropPreviews(CGameClient *G)
 		{
-			if(m_Preview)
-				m_Preview->Abort();
-			m_Preview.reset();
-			m_Queue.clear();
-			if(m_PreviewJob)
-			{
-				m_PreviewJob->Abort();
-				m_PreviewJob.reset();
-			}
-			m_OriginalPreview = false;
+			for(auto &[Key, Preview] : m_Pending)
+				Preview.Cancel();
+			m_Pending.clear();
+			m_Arrived.clear();
 			m_DetailBytes.clear();
 			m_DetailHash.clear();
 			for(auto &It : m_Textures)
 				G->Graphics()->UnloadTexture(&It.second);
 			m_Textures.clear();
-			m_TriedLocal.clear();
+			m_Failed.clear();
 		}
 		void Remember(CGameClient *G, const CAsset &A)
 		{
@@ -353,7 +372,8 @@ namespace
 				m_Previous.clear();
 				m_KeepScroll = false;
 			}
-			DropPreviews(G);
+			if(!Append)
+				DropPreviews(G);
 			m_Selected.clear();
 			m_Items.clear();
 			m_Total = 0;
@@ -362,7 +382,10 @@ namespace
 				return;
 			const auto Url = CTeeDataProvider::Page(m_Kind, m_Page, m_Search.GetString(), m_Popular);
 			m_PageCache = "ero-market/cache/" + Digest(Url.data(), Url.size()) + ".json";
-			bool Cached = ParsePage(Read(G->Storage(), m_PageCache, 1024 * 1024));
+			m_CachedPage = Read(G->Storage(), m_PageCache, 1024 * 1024);
+			bool Cached = ParsePage(m_CachedPage);
+			if(!Cached)
+				m_CachedPage.clear();
 			m_Status = Cached ? "Cached catalog" : "";
 			m_Query = Network ? Url : "";
 		}
@@ -484,6 +507,7 @@ namespace
 			}
 			m_StageDownload = Stage;
 			m_Downloading = A;
+			m_FailedInstall.clear();
 			if(m_DetailHash == A.m_Hash && !m_DetailBytes.empty())
 			{
 				StartValidation(G, m_DetailBytes);
@@ -498,12 +522,6 @@ namespace
 			m_Download = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + A.m_File, MAX_FILE);
 			m_Status = "Downloading";
 		}
-		void DecodePreview(CGameClient *G, std::string B, bool Remote)
-		{
-			m_RemotePreview = Remote;
-			m_PreviewJob = std::make_shared<CAssetValidation>(m_Previewing, std::move(B), !m_OriginalPreview);
-			G->Engine()->AddJob(m_PreviewJob);
-		}
 		bool Texture(CGameClient *G, const CAsset &A, CImageInfo &Img)
 		{
 			auto T = G->Graphics()->LoadTextureRawMove(Img, 0, A.m_Name.c_str());
@@ -513,41 +531,87 @@ namespace
 			if(It != m_Textures.end())
 				G->Graphics()->UnloadTexture(&It->second);
 			m_Textures[A.Key()] = T;
+			m_Arrived[A.Key()] = EroMotion::Now();
 			return true;
 		}
+		void RequestPreview(CGameClient *G, const CAsset &A, bool Detail)
+		{
+			const auto Key = A.Key();
+			if(Detail)
+			{
+				for(auto &[Id, P] : m_Pending)
+					P.Cancel();
+				m_Pending.clear();
+				m_Selected = Key;
+				m_DetailBytes.clear();
+				m_DetailHash.clear();
+				m_Failed.erase(Key);
+			}
+			else if(m_Pending.size() >= 3 || m_Pending.count(Key) || m_Failed.count(Key) || m_Textures.count(Key))
+				return;
+			auto &P = m_Pending[Key];
+			P.m_Asset = A;
+			P.m_Detail = Detail;
+			P.m_Job = std::make_shared<CAssetValidation>(A, std::string(), !Detail, G->Storage());
+			G->Engine()->AddJob(P.m_Job);
+		}
+
 		void OpenDetail(CGameClient *G, const CAsset &A)
 		{
-			m_Selected = A.Key();
-			m_DetailBytes.clear();
-			m_DetailHash.clear();
-			auto B = ReadAsset(G->Storage(), A);
-			if(B.empty() && !A.m_Local)
-				B = Read(G->Storage(), "ero-market/cache/orig-" + A.m_Hash + ".png", MAX_FILE);
-			if(m_Preview)
+			RequestPreview(G, A, true);
+		}
+
+		void TickPreviews(CGameClient *G)
+		{
+			for(auto It = m_Pending.begin(); It != m_Pending.end();)
 			{
-				m_Preview->Abort();
-				m_Preview.reset();
+				auto &[Key, P] = *It;
+				const auto &A = P.m_Asset;
+				if(P.m_Detail && Key != m_Selected)
+				{
+					P.Cancel();
+					It = m_Pending.erase(It);
+					continue;
+				}
+				if(P.m_Request && P.m_Request->Done())
+				{
+					auto Bytes = Result(P.m_Request);
+					P.m_Request.reset();
+					if(!Bytes.empty())
+					{
+						P.m_Job = std::make_shared<CAssetValidation>(A, std::move(Bytes), !P.m_Detail, nullptr, P.m_Source == CPreview::THUMB);
+						G->Engine()->AddJob(P.m_Job);
+					}
+				}
+				if(P.m_Request || (P.m_Job && !P.m_Job->Done()))
+				{
+					++It;
+					continue;
+				}
+				auto Job = std::move(P.m_Job);
+				if(Job && Job->State() == IJob::STATE_DONE && Job->m_Valid && Texture(G, A, Job->m_Image))
+				{
+					if(P.m_Source != CPreview::DISK)
+						Cache(G, std::string("ero-market/cache/") + (P.m_Source == CPreview::THUMB ? "card-" : "orig-") + A.m_Hash + ".png", Job->m_Bytes);
+					if(P.m_Detail)
+					{
+						m_DetailHash = A.m_Hash;
+						m_DetailBytes = std::move(Job->m_Bytes);
+					}
+					m_Pending.erase(It);
+					return; // At most one texture upload per frame.
+				}
+				if(A.m_Local || P.m_Source == CPreview::ORIGINAL)
+				{
+					m_Failed.insert(Key);
+					It = m_Pending.erase(It);
+					continue;
+				}
+				const bool Thumb = !P.m_Detail && P.m_Source == CPreview::DISK && !A.m_Thumb.empty() && A.m_Thumb != A.m_File;
+				P.m_Source = Thumb ? CPreview::THUMB : CPreview::ORIGINAL;
+				P.m_Request = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + (Thumb ? A.m_Thumb : A.m_File), Thumb ? 1024 * 1024 : MAX_FILE);
+				++It;
 			}
-			if(m_PreviewJob)
-			{
-				m_PreviewJob->Abort();
-				m_PreviewJob.reset();
-			}
-			if(!m_OriginalPreview)
-				m_TriedLocal.erase(m_Previewing.Key());
-			m_OriginalPreview = true;
-			m_Previewing = A;
-			if(!B.empty())
-			{
-				DecodePreview(G, std::move(B), false);
-				return;
-			}
-			if(m_View != 0 || A.m_Local)
-			{
-				m_OriginalPreview = false;
-				return;
-			}
-			m_Preview = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + A.m_File, MAX_FILE);
 		}
 		void StartValidation(CGameClient *G, std::string Bytes)
 		{
@@ -557,6 +621,11 @@ namespace
 		}
 		void RecordResult(CGameClient *G)
 		{
+			const bool Error = m_Status == "Download failed or incompatible PNG" || m_Status == "Cannot save file" || m_Status == "Texture upload failed";
+			if(Error)
+				m_FailedInstall = m_Downloading.Key();
+			if(!m_StageDownload)
+				EroFriends::Notify(Localize(m_Status.c_str()), Error ? EroFriends::ERROR_NOTICE : m_Status == "Cancelled" || m_Status == "Existing file kept" ? EroFriends::INFO_NOTICE : EroFriends::SUCCESS_NOTICE, m_Downloading.m_Name.c_str());
 			if(!m_Library.count(m_Downloading.Key()) && !m_StageDownload)
 				Remember(G, m_Downloading);
 			m_Results.insert(m_Results.begin(), m_Status);
@@ -621,11 +690,14 @@ namespace
 			{
 				auto B = Result(m_Catalog);
 				m_Catalog.reset();
-				if(ParsePage(B))
+				const bool SamePage = !B.empty() && B == m_CachedPage;
+				m_CachedPage.clear();
+				if(SamePage || ParsePage(B))
 				{
-					Cache(G, m_PageCache, B);
-					DropPreviews(G);
-
+					if(!SamePage)
+						Cache(G, m_PageCache, B);
+					if(m_Previous.empty() && m_Selected.empty() && !SamePage)
+						DropPreviews(G);
 					m_Status = "TeeData";
 				}
 				else
@@ -667,52 +739,8 @@ namespace
 				m_PresetFailed = m_StageDownload && m_Status != "Installed";
 				RecordResult(G);
 			}
-			if(m_Preview && m_Preview->Done())
-			{
-				auto B = Result(m_Preview);
-				m_Preview.reset();
-				if(!B.empty())
-					DecodePreview(G, std::move(B), true);
-				else
-					m_OriginalPreview = false;
-			}
-			if(m_PreviewJob && m_PreviewJob->Done())
-			{
-				auto Job = std::move(m_PreviewJob);
-				if(Job->State() == IJob::STATE_DONE && Job->m_Valid && (!m_OriginalPreview || m_Selected == m_Previewing.Key()) && Texture(G, m_Previewing, Job->m_Image))
-				{
-					if(m_RemotePreview)
-						Cache(G, "ero-market/cache/orig-" + m_Previewing.m_Hash + ".png", Job->m_Bytes);
-					if(m_OriginalPreview)
-					{
-						m_DetailHash = m_Previewing.m_Hash;
-						m_DetailBytes = std::move(Job->m_Bytes);
-					}
-				}
-				else if(!m_RemotePreview && !m_Previewing.m_Local && m_View == 0 && !Job->m_Valid)
-				{
-					m_Preview = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + m_Previewing.m_File, MAX_FILE);
-					return;
-				}
-				m_OriginalPreview = false;
-			}
-			if(m_Rendered && !m_Preview && !m_PreviewJob && !m_Queue.empty())
-			{
-				m_Previewing = m_Queue.back();
-				m_Queue.pop_back();
-				if(m_Textures.count(m_Previewing.Key()))
-					return;
-				auto B = ReadAsset(G->Storage(), m_Previewing);
-				if(B.empty() && !m_Previewing.m_Local)
-					B = Read(G->Storage(), "ero-market/cache/orig-" + m_Previewing.m_Hash + ".png", MAX_FILE);
-				if(!B.empty())
-				{
-					DecodePreview(G, std::move(B), false);
-					return;
-				}
-				if(m_View == 0 && !m_Previewing.m_Local)
-					m_Preview = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + m_Previewing.m_File, MAX_FILE);
-			}
+			if(m_Rendered)
+				TickPreviews(G);
 		}
 	};
 	CMarket Market;
@@ -754,8 +782,11 @@ namespace
 		const ColorRGBA Tint(.41f, .42f, .44f, 1);
 		R.Draw4(Tint, Tint.Multiply(.80f).WithAlpha(1), ColorRGBA(.21f, .19f, .26f, 1), ColorRGBA(.19f, .18f, .24f, 1), IGraphics::CORNER_ALL, 6);
 		auto It = Market.m_Textures.find(A.Key());
-		if(It == Market.m_Textures.end())
+		if(It == Market.m_Textures.end() || Market.m_Failed.count(A.Key()))
+		{
+			Text(G, R, Localize(Market.m_Failed.count(A.Key()) ? "Preview failed · Retry" : "Loading"), 11, TEXTALIGN_MC);
 			return;
+		}
 		const float U = std::min(R.h * .85f, R.w * .70f);
 		const vec2 C = R.Center();
 		const float T = g_Config.m_EroHomeDetail == 2 ? std::chrono::duration<float>(time_get_nanoseconds() % std::chrono::seconds(12)).count() : 0;
@@ -783,7 +814,8 @@ namespace
 		}
 		Gr->TextureSet(It->second);
 		Gr->QuadsBegin();
-		Gr->SetColor(1, 1, 1, 1);
+		const float Fade = g_Config.m_EroQuiet || g_Config.m_EroReduceFlash ? 1.f : EroMotion::Enter(EroMotion::Now() - Market.m_Arrived.at(A.Key()), .18f);
+		Gr->SetColor(1, 1, 1, Fade);
 		switch(A.m_Kind)
 		{
 		case GAME:
@@ -854,7 +886,13 @@ namespace
 	}
 	void Navigate(CGameClient *G, int View, int Kind)
 	{
-		Market.m_Previous.clear();
+		if(View == Market.m_View && Kind == Market.m_Kind)
+			return;
+		auto &Old = Market.m_Locations[Market.m_View ? NUM_KINDS + Market.m_View - 1 : Market.m_Kind];
+		Old.m_Page = Market.m_View ? Market.m_LocalPage + 1 : Market.m_Page;
+		Old.m_Query = Market.m_View ? Market.m_Filter.GetString() : Market.m_Search.GetString();
+		Old.m_Previous = std::move(Market.m_Previous);
+		auto &Next = Market.m_Locations[View ? NUM_KINDS + View - 1 : Kind];
 		if(Market.m_Catalog)
 			Market.m_Catalog->Abort();
 		Market.m_Query.clear();
@@ -869,10 +907,20 @@ namespace
 		if(View == 1 || View == 2 || View == 4)
 			Market.Scan(G);
 		Market.m_Kind = Kind;
-		Market.m_Page = 1;
-		Market.m_LocalPage = 0;
-		if(!View)
+		if(View)
+		{
+			Market.m_LocalPage = Next.m_Page - 1;
+			Market.m_Filter.Set(Next.m_Query.c_str());
+			Market.m_LastFilter = Market.m_Filter.GetString();
+		}
+		else
+		{
+			Market.m_Page = Next.m_Page;
+			Market.m_Search.Set(Next.m_Query.c_str());
 			Market.Page(G, true);
+			Market.m_Previous = std::move(Next.m_Previous);
+		}
+		Market.m_KeepScroll = true;
 	}
 	void Card(CGameClient *G, const CAsset &A, CUIRect R, int Index, bool Detail)
 	{
@@ -911,9 +959,17 @@ namespace
 		bool Installed = Market.m_Installed.count(A.Key()) != 0;
 		Actions.VSplitRight(34, &Actions, &Star);
 		if(Button(G, s_Star[Index], Star, Favorite(A) ? "★" : "☆"))
+		{
+			const bool WasFavorite = Favorite(A);
 			ToggleFavorite(G, A);
+			if(WasFavorite == Favorite(A))
+				EroFriends::Notify(Localize("Cannot save file"), EroFriends::ERROR_NOTICE, A.m_Name.c_str());
+			else
+				EroFriends::Notify(Localize(WasFavorite ? "Removed from favorites" : "Added to favorites"), EroFriends::SUCCESS_NOTICE, A.m_Name.c_str());
+		}
 		const bool Active = Market.Active(A);
-		if(Button(G, s_Install[Index], Actions, Active ? Localize("In use") : Installed ? Localize("Apply") :
+		if(Button(G, s_Install[Index], Actions, Market.Busy() && Market.m_Downloading.Key() == A.Key() ? Localize("Installing") :
+			Market.m_FailedInstall == A.Key() ? Localize("Retry") : Active ? Localize("In use") : Installed ? Localize("Apply") :
 												  Localize("Install"),
 			   Active))
 		{
@@ -929,8 +985,13 @@ namespace
 		str_format(aInfo, sizeof(aInfo), "%s  ·  %.0f KiB", A.m_Local ? Localize("Local files") : A.m_Author.c_str(), A.m_Size / 1024.f);
 		Text(G, Author, aInfo, 10);
 		G->TextRender()->TextColor(G->TextRender()->DefaultTextColor());
-		if(!Detail && G->Ui()->DoButtonLogic(&s_Open[Index], 0, &R, BUTTONFLAG_LEFT))
-			Market.OpenDetail(G, A);
+		if((!Detail || Market.m_Failed.count(A.Key())) && G->Ui()->DoButtonLogic(&s_Open[Index], 0, &R, BUTTONFLAG_LEFT))
+		{
+			if(!Market.m_Failed.erase(A.Key()) || Detail || Market.m_Textures.count(A.Key()))
+				Market.OpenDetail(G, A);
+			else
+				Market.RequestPreview(G, A, false);
+		}
 	}
 } // namespace
 
@@ -963,7 +1024,7 @@ void EroMarketShutdown(CGameClient *G)
 		Market.m_Scan->Abort();
 	if(Market.m_CacheScan)
 		Market.m_CacheScan->Abort();
-	for(auto &R : {Market.m_Catalog, Market.m_Download, Market.m_Preview})
+	for(auto &R : {Market.m_Catalog, Market.m_Download})
 		if(R)
 			R->Abort();
 	if(Market.m_Validation)
@@ -1213,7 +1274,14 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 		Bar.VSplitRight(75, &Search, &Find);
 		Market.m_Search.SetEmptyText(Localize("Search"));
 		static std::string LastInput;
+		static int LastKind = -1;
 		static std::chrono::nanoseconds SearchAt{};
+		if(LastKind != Market.m_Kind)
+		{
+			LastKind = Market.m_Kind;
+			LastInput = Market.m_Search.GetString();
+			SearchAt = {};
+		}
 		G->Ui()->DoEditBox(&Market.m_Search, &Search, 12, IGraphics::CORNER_ALL, {}, &SECONDARY);
 		if(LastInput != Market.m_Search.GetString())
 		{
@@ -1447,24 +1515,38 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	}
 	if(List.empty())
 	{
-		if(!Market.m_Catalog && Market.m_Query.empty() && !Market.m_Scan)
+		if(!Market.m_View && !Market.m_Catalog && Market.m_Query.empty() && Market.m_Status == "Catalog unavailable. Retry or use the library.")
+		{
+			static CButtonContainer s_Retry;
+			View.HSplitTop(28, &Bar, nullptr);
+			if(Button(G, s_Retry, Bar, Localize("Retry")))
+				Market.Page(G, true);
+		}
+		else if(!Market.m_Catalog && Market.m_Query.empty() && !Market.m_Scan)
 			Text(G, View, Localize(Market.m_View == 1 ? "No matching resources" : Market.m_View == 2 ? "No favorites yet" :
 														    "No matching resources"),
 				14, TEXTALIGN_MC);
 		return;
 	}
-	static CScrollRegion s_GridScroll;
+	static CScrollRegion s_Grids[NUM_KINDS + 4];
+	auto &s_GridScroll = s_Grids[Market.m_View ? NUM_KINDS + Market.m_View - 1 : Market.m_Kind];
+	EroMemory::CScope GridMemory(Market.m_View ? 56 + Market.m_View : Market.m_Kind < 6 ? 56 : 61);
+	if(!Market.m_View)
+		EroMemory::CScope::Next = Market.m_Kind % 6;
 	auto Params = EroBrowserStyle::ScrollStyle();
 	Params.m_ScrollUnit = 40;
 	Params.m_ScrollbarThickness = 8;
 	Params.m_ScrollbarMargin = 1;
 	CUIRect GridArea = View;
 	static int LastPage = -1;
-	if(LastPage != Page)
+	static std::string LastQuery;
+	const std::string Query = Market.m_View ? Market.m_Filter.GetString() : Market.m_Search.GetString();
+	if(LastPage != Page || LastQuery != Query || Market.m_KeepScroll)
 	{
 		if(!Market.m_KeepScroll)
 			s_GridScroll.Reset();
 		LastPage = Page;
+		LastQuery = Query;
 		Market.m_KeepScroll = false;
 	}
 	bool LastVisible = false;
@@ -1483,8 +1565,8 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 		Visible.insert(A.Key());
 		if(I == Count - 1)
 			LastVisible = true;
-		if(Market.m_Queue.size() < PAGE_SIZE && !Market.m_Textures.count(A.Key()) && Market.m_TriedLocal.insert(A.Key()).second)
-			Market.m_Queue.push_back(A);
+		if(Market.m_Selected.empty())
+			Market.RequestPreview(G, A, false);
 		Card(G, A, R, I, false);
 	}
 	s_GridScroll.End();
@@ -1493,13 +1575,22 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 		if(!Visible.count(It->first))
 		{
 			G->Graphics()->UnloadTexture(&It->second);
-			Market.m_TriedLocal.erase(It->first);
+			Market.m_Arrived.erase(It->first);
 			It = Market.m_Textures.erase(It);
 		}
 		else
 			++It;
 	}
-	Market.m_Queue.erase(std::remove_if(Market.m_Queue.begin(), Market.m_Queue.end(), [&](const CAsset &A) {if(Visible.count(A.Key()))return false;Market.m_TriedLocal.erase(A.Key());return true; }), Market.m_Queue.end());
+	for(auto It = Market.m_Pending.begin(); It != Market.m_Pending.end();)
+	{
+		if(!Visible.count(It->first) && !It->second.m_Detail)
+		{
+			It->second.Cancel();
+			It = Market.m_Pending.erase(It);
+		}
+		else
+			++It;
+	}
 	if(s_Auto && LastVisible && !Market.m_View && !Market.m_Catalog && Market.m_Query.empty() && Page < Pages && G->Ui()->MouseHovered(&GridArea) && G->Input()->KeyPress(KEY_MOUSE_WHEEL_DOWN))
 	{
 		++Market.m_Page;

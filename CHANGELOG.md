@@ -1,3 +1,15 @@
+# EroClient 11.6.0-alpha.27 — Market & Notifications
+
+## Русский
+- Ero Market загружает миниатюры TeeData в фоне и сохраняет их отдельно от оригиналов. При недоступности миниатюры клиент пробует оригинал. Повторить загрузку можно с карточки.
+- При переходах между категориями сохраняются поисковый запрос, страница и прокрутка. Установка и ошибки отображаются на карточке.
+- Короткие уведомления используют цвета активной темы, иконки и Ero Motion. Повторы объединяются. Важные подтверждения остаются интерактивными.
+
+## English
+- Ero Market loads TeeData previews in the background and caches them separately from original assets. Missing previews fall back to the original. Retry failed loads from the card.
+- Category navigation preserves searches, pages and scrolling. Cards show installation and error states.
+- Compact notices use theme colors, icons and Ero Motion. Repeated messages are grouped. Important confirmations remain interactive.
+
 # EroClient 11.6.0-alpha.26 — Simplified Settings
 
 ## Русский

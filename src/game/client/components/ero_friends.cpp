@@ -54,7 +54,15 @@ namespace EroFriends
 		std::shared_ptr<EroStorage::CWrite> Writer;
 		bool Dirty = false, Rebuild = true, Invalid = false;
 		double NextSave = 0, NoticeTime = -10, LastAlert = -10, LastPanel = -10;
-		char Message[160]{};
+		struct CNotice
+		{
+			char m_aText[512]{};
+			ENotice m_Type = INFO_NOTICE;
+			double m_Start = -10, m_End = -10;
+			int m_Count = 1;
+			EroMotion::CTrack m_Shift;
+		};
+		CNotice Notices[3];
 		double Now() { return time_get() / (double)time_freq(); }
 		void Changed()
 		{
@@ -69,7 +77,8 @@ namespace EroFriends
 				return;
 			if(Alert)
 				LastAlert = Now();
-			str_format(Message, sizeof(Message), "%s%s%s", Text, *User ? "  ·  " : "", User);
+			if(!Notify(Text, Alert ? INFO_NOTICE : SUCCESS_NOTICE, User))
+				return;
 			NoticeTime = Now();
 			if(A.Options[1] && !A.Options[5])
 				EroExperience::Cue(G, Sound, Alert);
@@ -106,7 +115,7 @@ namespace EroFriends
 					Dirty = true;
 					NextSave = Now() + 45;
 					if(!Shutdown)
-						Notice(G, Localize("Cannot save Ero Friends"));
+						Notify(Localize("Cannot save Ero Friends"), ERROR_NOTICE);
 				}
 				Writer.reset();
 			}
@@ -561,22 +570,80 @@ namespace EroFriends
 		if(G->Friends()->IsFriend(Name, Clan, true) && Button(G, B[2], Cell(R, 2, 3), FontIcon::STAR, Favorites.count(Saved(G, {Name, Clan})), Localize("Favorites"), true))
 			Star(G, {Name, Clan});
 	}
+	bool Notify(const char *pText, ENotice Type, const char *pDetail)
+	{
+		const double Time = Now();
+		CNotice Next;
+		str_format(Next.m_aText, sizeof(Next.m_aText), "%s%s%s", pText, *pDetail ? "  ·  " : "", pDetail);
+		for(auto &N : Notices)
+		{
+			if(Time < N.m_End && N.m_Type == Type && !str_comp(N.m_aText, Next.m_aText))
+			{
+				N.m_Count = std::min(N.m_Count + 1, 99);
+				N.m_End = std::max(N.m_End, std::min(N.m_Start + 6, Time + 2.4));
+				return false;
+			}
+		}
+		if(Time - Notices[0].m_Start < .35 && Type <= Notices[0].m_Type)
+			return false;
+		Next.m_Type = Type;
+		Next.m_Start = Time;
+		Next.m_End = Time + (Type >= WARNING_NOTICE ? 5 : 2.8);
+		Notices[2] = Notices[1];
+		Notices[1] = Notices[0];
+		Notices[0] = Next;
+		return true;
+	}
+
 	void Toast(CGameClient *G)
 	{
-		if(Now() - NoticeTime > 2.4 || !Message[0])
+		const double Time = Now();
+		if((Time >= Notices[0].m_End && Time >= Notices[1].m_End && Time >= Notices[2].m_End) ||
+			!G->m_Menus.CanDisplayWarning() || G->m_Scoreboard.IsActive() || G->m_Chat.IsActive())
 			return;
 		auto U = G->Ui();
 		auto Screen = G->Graphics()->GetScreen();
 		U->MapScreen();
-		auto R = *U->Screen();
-		R.x += R.w * .5f - 135;
-		R.y += 37;
-		R.w = 270;
-		R.h = 24;
+		const auto Area = *U->Screen();
 		auto T = EroBrowserStyle::Palette();
-		R.Draw(T.m_Panel.WithAlpha(.97f), IGraphics::CORNER_ALL, 4);
-		CUIRect{R.x, R.y + 5, 2, R.h - 10}.Draw(T.m_Accent, IGraphics::CORNER_ALL, 1);
-		Label(G, R, Message, 12, EroThemes::Readable(T.m_Text, T.m_Panel), TEXTALIGN_MC);
+		const bool Still = g_Config.m_EroQuiet || g_Config.m_EroReduceFlash || !g_Config.m_EroTransitions;
+		const bool Playing = G->Client()->State() == IClient::STATE_ONLINE && !G->m_Menus.IsActive();
+		const char *apIcons[] = {FontIcon::INFO, "\uF00C", FontIcon::TRIANGLE_EXCLAMATION, FontIcon::XMARK};
+		const ColorRGBA Colors[] = {T.m_Accent, ColorRGBA(0x76d6b3u), ColorRGBA(0xffb668u), ColorRGBA(0xff8299u)};
+		float Offset = 0;
+		for(auto &N : Notices)
+		{
+			if(Time >= N.m_End)
+				continue;
+			const float Alpha = Still ? 1.f : std::min(EroMotion::Enter(Time - N.m_Start, .16f), EroMotion::Enter(N.m_End - Time, .22f));
+			const float Shift = N.m_Shift.Update(Time, Offset, Still ? 0.f : EroMotion::Duration(.17f));
+			const float Width = std::min(Area.w * .46f, 366.f);
+			const float Font = 11.f;
+			int Lines = 1;
+			G->TextRender()->TextWidth(Font, N.m_aText, -1, Width - 58, 0, {.m_pLineCount = &Lines});
+			CUIRect R{Area.x + Area.w - Width - 12 + 9 * (1 - Alpha), Area.y + (Playing ? 86.f : 39.f) + Shift, Width, 28.f + 13.f * (std::clamp(Lines, 1, 3) - 1)};
+			R.Draw(T.m_Panel.WithAlpha(.97f * Alpha), IGraphics::CORNER_ALL, 9);
+			CUIRect Icon, Count;
+			R.VSplitLeft(29, &Icon, &R);
+			R.VSplitRight(29, &R, &Count);
+			const auto Ink = EroThemes::Readable(T.m_Text, T.m_Panel).WithAlpha(Alpha);
+			G->TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Label(G, Icon, apIcons[N.m_Type], 13, EroThemes::Readable(Colors[N.m_Type], T.m_Panel).WithAlpha(Alpha), TEXTALIGN_MC);
+			G->TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			auto Old = G->TextRender()->GetTextColor();
+			G->TextRender()->TextColor(Ink);
+			U->DoLabel(&R, N.m_aText, Font, TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = Lines > 3, .m_EnableWidthCheck = false});
+			G->TextRender()->TextColor(Old);
+			if(N.m_Count > 1)
+			{
+				char aCount[16];
+				str_format(aCount, sizeof(aCount), "×%d", N.m_Count);
+				Label(G, Count, aCount, 10, Ink, TEXTALIGN_MC);
+			}
+			Offset += R.h + 5;
+			if(Playing || g_Config.m_EroQuiet)
+				break;
+		}
 		G->Graphics()->MapScreen(Screen);
 	}
 	namespace

@@ -8,6 +8,8 @@ namespace EroFriends
 	void Init(CGameClient *G);
 	void Update(CGameClient *G, bool Shutdown = false);
 	void Draw(CGameClient *G, CUIRect R, void (*Connect)(CGameClient *, const char *));
+	enum ENotice { INFO_NOTICE, SUCCESS_NOTICE, WARNING_NOTICE, ERROR_NOTICE };
+	bool Notify(const char *pText, ENotice Type, const char *pDetail = "");
 	void Toast(CGameClient *G);
 	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent = false, int PlayerId = -1);
 	void Toggle(CGameClient *G, const char *Name, const char *Clan);

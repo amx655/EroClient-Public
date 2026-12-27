@@ -1,3 +1,4 @@
+#include "ero_friends.h"
 #include "ero_performance.h"
 #include "ero_team.h"
 #include "ero_widgets.h"
@@ -1048,6 +1049,15 @@ void CMenus::UpdateMusicState()
 
 void CMenus::PopupMessage(const char *pTitle, const char *pMessage, const char *pButtonLabel, int NextPopup, FPopupButtonCallback pfnButtonCallback)
 {
+	if(m_Popup == POPUP_NONE && NextPopup == POPUP_NONE && pfnButtonCallback == &CMenus::DefaultButtonCallback &&
+		!str_comp(pButtonLabel, Localize("Ok")) && str_length(pMessage) < 100 && !str_find(pMessage, "\n") &&
+		(!str_comp(pTitle, Localize("Error")) || !str_comp(pTitle, Localize("Info")) || !str_comp(pTitle, Localize("Success"))))
+	{
+		if(EroFriends::Notify(pMessage, !str_comp(pTitle, Localize("Error")) ? EroFriends::ERROR_NOTICE :
+			!str_comp(pTitle, Localize("Success")) ? EroFriends::SUCCESS_NOTICE : EroFriends::INFO_NOTICE))
+			EroExperience::Feedback(EroExperience::NOTICE);
+		return;
+	}
 	EroExperience::Feedback(EroExperience::NOTICE);
 	// reset active item
 	Ui()->SetActiveItem(nullptr);
@@ -1080,11 +1090,17 @@ void CMenus::PopupConfirm(const char *pTitle, const char *pMessage, const char *
 
 void CMenus::PopupWarning(const char *pTopic, const char *pBody, const char *pButton, std::chrono::nanoseconds Duration)
 {
-	EroExperience::Feedback(EroExperience::WARNING);
 	// no multiline support for console
 	std::string BodyStr = pBody;
 	std::replace(BodyStr.begin(), BodyStr.end(), '\n', ' ');
 	log_warn("client", "%s: %s", pTopic, BodyStr.c_str());
+	if(Duration > 0s && m_Popup == POPUP_NONE && BodyStr.size() + str_length(pTopic) < 110)
+	{
+		if(EroFriends::Notify(pTopic, EroFriends::WARNING_NOTICE, BodyStr.c_str()))
+			EroExperience::Feedback(EroExperience::WARNING);
+		return;
+	}
+	EroExperience::Feedback(EroExperience::WARNING);
 
 	Ui()->SetActiveItem(nullptr);
 
@@ -1550,7 +1566,13 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	if(Compact)
 	{
 		const bool Alert = m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;
-		CUIRect{Box.x + 18, Box.y + 20, 3, 24}.Draw(Alert ? ColorRGBA(0xffb668u) : Theme.m_Accent, IGraphics::CORNER_ALL, 1);
+		CUIRect Icon{Box.x + 6, Box.y + 20, 22, 24};
+		const auto Old = TextRender()->GetTextColor();
+		TextRender()->TextColor(Alert ? ColorRGBA(0xffb668u) : Theme.m_Accent);
+		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+		Ui()->DoLabel(&Icon, Alert ? FontIcon::TRIANGLE_EXCLAMATION : FontIcon::INFO, 13, TEXTALIGN_MC);
+		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		TextRender()->TextColor(Old);
 	}
 
 	// Title
