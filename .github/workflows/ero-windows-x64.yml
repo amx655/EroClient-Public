@@ -70,11 +70,38 @@ jobs:
         with:
           go-version: '1.25.x'
           cache: false
+      - name: Install LunarG Vulkan SDK and verify Windows dependencies
+        timeout-minutes: 12
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($tool in 'cmake','python','rustup','cargo','go','git') {
+            Get-Command $tool -CommandType Application | Select-Object -First 1 Name,Source
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Missing MSVC x64 tools' }
+          $version = '1.3.296.0'
+          $sdk = Join-Path $env:RUNNER_TEMP "VulkanSDK\$version"
+          $installer = Join-Path $env:RUNNER_TEMP 'VulkanSDK.exe'
+          curl.exe -fLsS --retry 3 --max-time 300 "https://sdk.lunarg.com/sdk/download/$version/windows/VulkanSDK-$version-Installer.exe" -o $installer
+          if ($LASTEXITCODE) { throw 'Vulkan SDK download failed' }
+          $sig = Get-AuthenticodeSignature $installer
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'LunarG') { throw "Invalid Vulkan SDK installer: $($sig.Status) $($sig.SignerCertificate.Subject)" }
+          $p = Start-Process $installer -ArgumentList @('--root',$sdk,'--accept-licenses','--default-answer','--confirm-command','install') -PassThru -Wait
+          if ($p.ExitCode) { throw "Vulkan SDK installation failed: $($p.ExitCode)" }
+          $env:VULKAN_SDK = $sdk
+          $env:PATH = "$sdk\Bin;$env:PATH"
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+          "$sdk\Bin" >> $env:GITHUB_PATH
+          foreach ($tool in 'spirv-opt','glslangValidator') {
+            & "$sdk\Bin\$tool.exe" --version
+            if ($LASTEXITCODE) { throw "$tool unavailable" }
+          }
       - name: Release x64
         run: |
           rustup default stable-x86_64-pc-windows-msvc
           if ($LASTEXITCODE) { throw 'Rust unavailable' }
-          cmake -S src -B build -A x64 -DCLIENT=ON -DSERVER=OFF -DVULKAN=ON -DAUTOUPDATE=OFF -DVIDEORECORDER=OFF -DDISCORD=OFF -DMYSQL=OFF -DSTEAM=OFF -DTOOLS=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake -S src -B build -A x64 -DCLIENT=ON -DSERVER=OFF -DVULKAN=ON -DAUTOUPDATE=OFF -DVIDEORECORDER=OFF -DDISCORD=OFF -DMYSQL=OFF -DSTEAM=OFF -DTOOLS=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
           if ($LASTEXITCODE) { throw 'Configure failed' }
           cmake --build build --config Release --target game-client --parallel 3
       - name: Test and build native updater
