@@ -187,7 +187,7 @@ bool CSpectator::OnInput(const IInput::CEvent &Event)
 	const bool Toggle = Event.m_Key > 0 && Event.m_Key < KEY_LAST && Event.m_Key + KEY_LAST * Mask == g_Config.m_EroSpecKey;
 	if(g_Config.m_EroSpectatorPlus && !m_Classic && (Event.m_Flags & IInput::FLAG_PRESS) &&
 		Toggle && !(Event.m_Flags & IInput::FLAG_REPEAT) && GameClient()->m_Snap.m_SpecInfo.m_Active &&
-		!GameClient()->m_Menus.IsActive() && !GameClient()->m_Scoreboard.IsActive() && !Ui()->IsPopupOpen())
+		GameClient()->WindowFocused() && !GameClient()->m_Chat.IsActive() && !GameClient()->m_Menus.IsActive() && !GameClient()->m_Scoreboard.IsActive() && !Ui()->IsPopupOpen())
 	{
 		if(m_Active)
 			CloseSelector();
@@ -384,7 +384,7 @@ void CSpectator::OnRender()
 	}
 	if(!Watching)
 		m_LastTarget = -1;
-	if(m_Active && GameClient()->m_Menus.IsActive())
+	if(m_Active && (!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive() || GameClient()->m_Scoreboard.IsActive()))
 		CloseSelector();
 
 	if(!GameClient()->m_MultiViewActivated && m_MultiViewActivateDelay != 0.0f)

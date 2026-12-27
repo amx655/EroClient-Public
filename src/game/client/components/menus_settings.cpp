@@ -1,4 +1,5 @@
 #include "ero_widgets.h"
+#include "ero_hud_draft.h"
 #include "ero_friends.h"
 #include "ero_credits.h"
 #include <game/client/animstate.h>
@@ -289,7 +290,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	static double s_HighlightUntil = 0;
 	static int s_HighlightFolder = -1;
 	static CButtonContainer s_aSections[8], s_aTabs[140], s_Advanced, s_Close;
-	static int s_aLast[8]{};
+	int *s_aLast = &EroMemory::Values[EroMemory::LAST_ROUTE];
 	if(g_Config.m_UiSettingsPage == SETTINGS_ERO)
 		s_aLast[ActiveGroup] = RouteId;
 	auto CloseSearch = [&]() {
@@ -390,6 +391,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			g_Config.m_UiSettingsPage = Page;
 		}
 	}
+	if(s_Search && !Ui()->IsPopupOpen() && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		CloseSearch();
 	const bool EroPage = g_Config.m_UiSettingsPage == SETTINGS_ERO;
 	if(!Ui()->IsPopupOpen() && Input()->ModifierIsPressed() && Input()->KeyPress(KEY_K))
 	{
@@ -417,7 +420,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Button.HMargin(2, &Button);
 			const auto &Entry = s_aCategories[i];
 			if(NavButton(&s_aSections[i], Button, Localize(Entry.m_pName), i == ActiveGroup, Entry.m_pIcon))
-				Navigate(s_aLast[i] ? s_aLast[i] : Entry.m_aPrimary[0]);
+				{
+					int Target = Entry.m_aPrimary[0];
+					for(auto List : {Entry.m_aPrimary, Entry.m_aAdvanced})
+						for(; *List; ++List)
+							if(*List == s_aLast[i])
+								Target = *List;
+					Navigate(Target);
+				}
 		}
 	}
 	if(EroPage || s_Search)
@@ -765,6 +775,15 @@ void CMenus::RenderSettings(CUIRect MainView)
 		if(Folder == 91)
 		{
 			static CButtonContainer s_EditHud;
+			if(EroWidgets::HasDraft() && Client()->State() == IClient::STATE_ONLINE)
+			{
+				static CButtonContainer Resume;
+				if(Tab(&Resume, Line(MainView, 24), Localize("Resume unsaved HUD edits"), false))
+				{
+					GameClient()->OnRelease();
+					ResumeHud();
+				}
+			}
 			ConfigureHud(&s_EditHud, Line(MainView, 30), EroWidgets::Selected);
 		}
 		if(Folder == 93)
@@ -3462,7 +3481,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 				g_Config.m_EroChat = 1;
 			static CButtonContainer Edit, Keys;
 			if(g_Config.m_EroChat)
+			{
 				ConfigureHud(&Edit, NextRow(25), 13);
+				static CButtonContainer Fold;
+				if(Tab(&Fold, NextRow(24), Localize("Auto-hide inactive chat"), !EroMemory::Flag(59)))
+					EroMemory::Set(59, !EroMemory::Flag(59));
+			}
 			if(Tab(&Keys, NextRow(24), Localize("Key bindings"), false))
 				Navigate(23);
 			}

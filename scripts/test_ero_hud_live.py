@@ -13,13 +13,15 @@ assert len(fields) == 113
 layout = (components / "ero_chat_layout.h").read_text()
 layout = layout[layout.index("namespace EroChat"):layout.index("inline CUIRect SafeArea")] + "}"
 fields = sorted(set(fields + re.findall(r"g_Config\.(m_\w+)", layout)))
+draft = (components / "ero_hud_draft.h").read_text().split("namespace EroWidgets")[1].split("{",1)[1].rsplit("}",1)[0]
 program = """
+#include "ero_settings_memory.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 int round_to_int(float v) {return std::round(v);}
 struct Config {int """ + ", ".join(fields) + """;} g_Config{};
-""" + layout + state + """
+""" + layout + state + draft + """
 int main() {
  for (int i=0;i<Count;i++) {
   Items[i].X = i+1;
@@ -65,12 +67,22 @@ int main() {
   assert(Position(span/2+6,span)==50 && Position(span/2-6,span)==50);
   assert(Position(-100,span)==0 && Position(span+100,span)==100);
  }
+ Begin(13);
+ Draft[13].X=44;
+ EroChat::Preview.m_Width=512;
+ Suspend();
+ assert(!Editing && HasDraft() && Items[13].X==50);
+ RestoreDraft();
+ assert(Editing && Selected==13 && Draft[13].X==44 && EroChat::Preview.m_Width==512 && Items[13].X==50);
+ Finish(false);
+ ClearDraft();
+ assert(!HasDraft() && Items[13].X==50);
  Snap=false;
  assert(Position(6,200)==3 && Position(106,200)==53 && Position(10,0)==0);
 }
 """
 with tempfile.TemporaryDirectory() as tmp:
     exe = Path(tmp) / "hud"
-    subprocess.run(["c++", "-std=c++17", "-x", "c++", "-", "-o", exe], input=program, text=True, check=True)
+    subprocess.run(["c++", "-I", str(components), "-std=c++20", "-x", "c++", "-", "-o", exe], input=program, text=True, check=True)
     subprocess.run([exe], check=True)
 print("Sixteen elements: isolation, cancel, save, snap, free drag and bounds OK")

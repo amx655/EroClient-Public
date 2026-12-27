@@ -2,6 +2,7 @@
 #include "ero_performance.h"
 #include "ero_team.h"
 #include "ero_widgets.h"
+#include "ero_hud_draft.h"
 #include "ero_session.h"
 #include "ero_lab.h"
 #include "ero_experience.h"
@@ -1638,7 +1639,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			}
 
 			static CButtonContainer s_ButtonConfirm;
-			if(FlowButton(this, &s_ButtonConfirm, m_aPopupButtons[BUTTON_CONFIRM].m_aLabel, &ConfirmButton, true) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
+			if(m_Popup == POPUP_CONFIRM && (FlowButton(this, &s_ButtonConfirm, m_aPopupButtons[BUTTON_CONFIRM].m_aLabel, &ConfirmButton, true) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER)))
 			{
 				m_Popup = m_aPopupButtons[BUTTON_CONFIRM].m_NextPopup;
 				(this->*m_aPopupButtons[BUTTON_CONFIRM].m_pfnCallback)();
@@ -2621,7 +2622,7 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 void CMenus::SetActive(bool Active)
 {
 	if(!Active && EroWidgets::Editing)
-		EroWidgets::Finish(false);
+		EroWidgets::Suspend();
 	if(Active != m_MenuActive)
 	{
 		m_MenuOpened = EroMotion::Now();
@@ -2657,8 +2658,31 @@ void CMenus::SetActive(bool Active)
 	}
 }
 
+void CMenus::AcceptDisplay()
+{
+	m_DisplayTrial = {};
+}
+
+void CMenus::RevertDisplay()
+{
+	if(!m_DisplayTrial.m_Deadline)
+		return;
+	g_Config.m_GfxScreenWidth = m_DisplayTrial.m_Width;
+	g_Config.m_GfxScreenHeight = m_DisplayTrial.m_Height;
+	g_Config.m_GfxScreenRefreshRate = m_DisplayTrial.m_Refresh;
+	m_DisplayTrial = {};
+	Graphics()->ResizeToScreen();
+}
+
+void CMenus::ResumeHud()
+{
+	if(Client()->State() == IClient::STATE_ONLINE)
+		EroWidgets::RestoreDraft();
+}
+
 void CMenus::OnShutdown()
 {
+	RevertDisplay();
 	EroMarketShutdown(GameClient());
 	EroBg::Shutdown(GameClient());
 	m_CommunityIcons.Shutdown();
@@ -2677,6 +2701,8 @@ bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CMenus::OnInput(const IInput::CEvent &Event)
 {
+	if(Event.m_Key == KEY_ESCAPE && (Event.m_Flags & IInput::FLAG_REPEAT))
+		return true;
 	// Escape key is always handled to activate/deactivate menu
 	if((Event.m_Flags & IInput::FLAG_PRESS && Event.m_Key == KEY_ESCAPE) || IsActive())
 	{
@@ -2696,7 +2722,7 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 void CMenus::OnStateChange(int NewState, int OldState)
 {
 	if(NewState != IClient::STATE_ONLINE && EroWidgets::Editing)
-		EroWidgets::Finish(false);
+		EroWidgets::Suspend();
 	if(NewState == IClient::STATE_OFFLINE)
 	{
 		EroWidgets::Mention = -10;
@@ -3110,9 +3136,15 @@ static void RenderHudEditor(CGameClient *pGame)
 			D = {Selected == 13 ? D.Enabled : 0, Items[Selected].DefaultX, Items[Selected].DefaultY, Selected == 13 ? 12 : 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
 		}
 		if(Button(16, B, Localize("Cancel")))
+		{
+			ClearDraft();
 			Finish(false);
-		if(Button(17, C, Localize("Save"), true))
+		}
+		else if(Button(17, C, Localize("Save"), true))
+		{
+			ClearDraft();
 			Finish(true);
+		}
 		if(Selected != 13 && NextSelection == 13)
 		{
 			const auto &Chat = Draft[13];
@@ -3121,13 +3153,40 @@ static void RenderHudEditor(CGameClient *pGame)
 		}
 		Selected = NextSelection;
 	}
-	if(pUi->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
-		Finish(false);
+	if(Editing && pUi->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+	{
+		if(Selected == 13 && EroChat::Advanced)
+			EroChat::Advanced = false;
+		else
+			Suspend();
+	}
 	pGame->TextRender()->TextColor(Old);
 }
 
 void CMenus::OnRender()
 {
+	const bool Focus = GameClient()->WindowFocused();
+	if(m_DisplayTrial.m_Deadline)
+	{
+		const bool OwnDialog = m_Popup == POPUP_CONFIRM && m_aPopupButtons[BUTTON_CONFIRM].m_pfnCallback == &CMenus::AcceptDisplay;
+		const auto Left = m_DisplayTrial.m_Deadline - time_get();
+		if(!OwnDialog || !Focus || !IsActive() || Left <= 0)
+		{
+			if(OwnDialog)
+				m_Popup = POPUP_NONE;
+			RevertDisplay();
+			Ui()->ClearHotkeys();
+		}
+		else
+			str_format(m_aPopupMessage, sizeof(m_aPopupMessage), Localize("Reverting in %d seconds"), int((Left + time_freq() - 1) / time_freq()));
+	}
+	if(!Focus && IsActive())
+	{
+		Ui()->SetHotItem(nullptr);
+		Ui()->SetActiveItem(nullptr);
+		Ui()->ClearHotkeys();
+		EroWidgets::Drag = -1;
+	}
 	if(EroWait::Approved && EroWait::s_Next && Client()->State() == IClient::STATE_OFFLINE)
 	{
 		if(m_Popup != POPUP_DISCONNECTED || !EroWait::Full(Client()) || str_comp(EroWait::s_aAddress, Client()->ConnectAddressString()))
@@ -3168,13 +3227,19 @@ void CMenus::OnRender()
 	Ui()->StartCheck();
 	UpdateColors();
 
+	if(!Focus)
+	{
+		Ui()->FinishCheck();
+		return;
+	}
 	Ui()->Update();
 
 	if(EroWidgets::Editing && m_Popup != POPUP_NONE)
-		EroWidgets::Finish(false);
+		EroWidgets::Suspend();
 	if(EroWidgets::Editing)
 	{
-		RenderHudEditor(GameClient());
+		if(Focus)
+			RenderHudEditor(GameClient());
 		RenderTools()->RenderCursor(Ui()->MousePos(), 24.f);
 		Ui()->FinishCheck();
 		Ui()->ClearHotkeys();

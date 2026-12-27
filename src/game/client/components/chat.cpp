@@ -1,3 +1,4 @@
+#include "ero_settings_memory.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -180,7 +181,7 @@ void CChat::ToggleCursor()
 			GameClient()->OnRelease();
 		return;
 	}
-	if(!g_Config.m_ClShowChat || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Menus.IsActive() || GameClient()->m_GameConsole.IsActive())
+	if(!GameClient()->WindowFocused() || GameClient()->m_Spectator.IsActive() || GameClient()->m_Scoreboard.IsActive() || !g_Config.m_ClShowChat || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Menus.IsActive() || GameClient()->m_GameConsole.IsActive())
 		return;
 	auto &Controls = GameClient()->m_Controls;
 	Controls.ResetInput(g_Config.m_ClDummy);
@@ -318,7 +319,7 @@ bool CChat::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	if(!m_Interactive)
 		return false;
 	Ui()->ConvertMouseMove(&x, &y, CursorType);
-	const float Scale = 300.f / Graphics()->ScreenHeight();
+	const float Scale = (g_Config.m_EroChat ? Ui()->Screen()->h * .5f : 300.f) / std::max(1, Graphics()->ScreenHeight());
 	m_Pointer += vec2(x, y) * Scale;
 	return true;
 }
@@ -404,6 +405,8 @@ bool CChat::OnInput(const IInput::CEvent &Event)
 	{
 		if(Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN)
 		{
+			if(m_pSelected)
+				return true;
 			m_EroHistoryOffset = std::clamp(m_EroHistoryOffset + (Event.m_Key == KEY_MOUSE_WHEEL_UP ? 1 : -1), 0, MAX_LINES - 1);
 			m_pSelected = m_pHovered = nullptr;
 			return true;
@@ -420,6 +423,8 @@ bool CChat::OnInput(const IInput::CEvent &Event)
 			return true;
 		if(Event.m_Key == KEY_ESCAPE)
 		{
+			if(Event.m_Flags & IInput::FLAG_REPEAT)
+				return true;
 			if(m_pSelected)
 				m_pSelected = nullptr;
 			else
@@ -1184,7 +1189,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 	float FontSize = this->FontSize();
 
 	const bool IsScoreBoardOpen = !g_Config.m_EroChat && GameClient()->m_Scoreboard.IsActive() && (Graphics()->ScreenAspect() > 1.7f); // only assume scoreboard when screen ratio is widescreen(something around 16:9)
-	const bool ShowLargeArea = m_Interactive || (g_Config.m_EroChat && m_Mode != MODE_NONE) || m_Show || (m_Mode != MODE_NONE && g_Config.m_ClShowChat == 1) || g_Config.m_ClShowChat == 2;
+	const bool ShowLargeArea = (g_Config.m_EroChat && EroMemory::Flag(59)) || m_Interactive || (g_Config.m_EroChat && m_Mode != MODE_NONE) || m_Show || (m_Mode != MODE_NONE && g_Config.m_ClShowChat == 1) || g_Config.m_ClShowChat == 2;
 	const bool ForceRecreate = !g_Config.m_EroChat && (IsScoreBoardOpen != m_PrevScoreBoardShowed || ShowLargeArea != m_PrevShowChat);
 	m_PrevScoreBoardShowed = IsScoreBoardOpen;
 	m_PrevShowChat = ShowLargeArea;
@@ -1549,9 +1554,11 @@ void CChat::OnRender()
 		--m_PendingChatCounter;
 	}
 
-	const float Height = 300.0f;
 	const bool Ero = g_Config.m_EroChat;
-	if(Ero && EroWidgets::Editing)
+	const float Height = Ero ? Ui()->Screen()->h * .5f : 300.f;
+	if(m_Interactive && (!GameClient()->WindowFocused() || GameClient()->m_Spectator.IsActive() || EroWidgets::Editing))
+		CloseCursor();
+	if(EroWidgets::Editing || (Ero && !IsActive() && (GameClient()->m_Scoreboard.IsActive() || GameClient()->m_Spectator.IsActive())))
 		return;
 	// The world stretch changes the camera projection. Chat uses the native UI viewport.
 	const CUIRect Screen = Ero ? *Ui()->Screen() : CUIRect{};
@@ -1755,7 +1762,7 @@ void CChat::OnRender()
 		if(Ero ? y + Line.m_aYOffset[OffsetType] <= HeightLimit : y < HeightLimit)
 			break;
 
-		if(m_Interactive && !m_pSelected && m_Pointer.x >= x && m_Pointer.x < x + (Ero ? Box.w - 8 : float(g_Config.m_ClChatWidth)) &&
+		if(m_Interactive && !m_pSelected && (!Ero || Box.Inside(m_Pointer)) && m_Pointer.x >= x && m_Pointer.x < x + (Ero ? Box.w - 8 : float(g_Config.m_ClChatWidth)) &&
 			m_Pointer.y >= std::max(y, HeightLimit) && m_Pointer.y < y + Line.m_aYOffset[OffsetType])
 		{
 			m_pHovered = &Line;

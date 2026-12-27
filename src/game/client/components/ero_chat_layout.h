@@ -11,6 +11,7 @@ namespace EroChat
 {
 	struct CAppearance
 	{
+		bool operator==(const CAppearance &) const = default;
 		int m_Width = 340;
 		int m_Height = 180;
 		int m_Anchor = 2;

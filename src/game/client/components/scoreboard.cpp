@@ -163,7 +163,7 @@ void CScoreboard::OnRelease()
 
 bool CScoreboard::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
-	if(!IsActive() || !m_MouseUnlocked)
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || !IsActive() || !m_MouseUnlocked)
 		return false;
 
 	Ui()->ConvertMouseMove(&x, &y, CursorType);
@@ -174,6 +174,8 @@ bool CScoreboard::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CScoreboard::OnInput(const IInput::CEvent &Event)
 {
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive())
+		return false;
 	if(m_MouseUnlocked && Event.m_Key == KEY_ESCAPE && (Event.m_Flags & IInput::FLAG_PRESS))
 	{
 		LockMouse();
@@ -979,6 +981,12 @@ void CScoreboard::RenderRecordingNotification(float x)
 
 void CScoreboard::OnRender()
 {
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive())
+	{
+		if(m_MouseUnlocked)
+			LockMouse();
+		return;
+	}
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 

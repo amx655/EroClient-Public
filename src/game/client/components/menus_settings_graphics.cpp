@@ -3,6 +3,7 @@
 #include "menus.h"
 
 #include <base/str.h>
+#include <base/time.h>
 
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
@@ -99,12 +100,21 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 	}
 
 	const int NewSelected = s_ListBox.DoEnd();
-	if(OldSelected != NewSelected)
+	if(OldSelected != NewSelected && NewSelected >= 0 && NewSelected < s_NumNodes && !m_DisplayTrial.m_Deadline)
 	{
+		m_DisplayTrial = {g_Config.m_GfxScreenWidth, g_Config.m_GfxScreenHeight, g_Config.m_GfxScreenRefreshRate, time_get() + 15 * time_freq()};
 		g_Config.m_GfxScreenWidth = s_aModes[NewSelected].m_WindowWidth;
 		g_Config.m_GfxScreenHeight = s_aModes[NewSelected].m_WindowHeight;
 		g_Config.m_GfxScreenRefreshRate = s_aModes[NewSelected].m_RefreshRate;
 		Graphics()->ResizeToScreen();
+		if(g_Config.m_GfxScreenWidth != s_aModes[NewSelected].m_WindowWidth || g_Config.m_GfxScreenHeight != s_aModes[NewSelected].m_WindowHeight)
+			RevertDisplay();
+		else
+		{
+			Ui()->ClearHotkeys();
+			PopupConfirm(Localize("Keep this resolution?"), "", Localize("Keep"), Localize("Revert"), &CMenus::AcceptDisplay, POPUP_NONE, &CMenus::RevertDisplay);
+		}
+		return;
 	}
 
 	// switches

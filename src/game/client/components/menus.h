@@ -232,6 +232,14 @@ protected:
 		FPopupButtonCallback m_pfnCallback;
 	} m_aPopupButtons[NUM_BUTTONS];
 
+	struct CDisplayTrial
+	{
+		int m_Width, m_Height, m_Refresh;
+		int64_t m_Deadline;
+	} m_DisplayTrial{};
+	void AcceptDisplay();
+	void RevertDisplay();
+	void ResumeHud();
 	void PopupMessage(const char *pTitle, const char *pMessage,
 		const char *pButtonLabel, int NextPopup = POPUP_NONE, FPopupButtonCallback pfnButtonCallback = &CMenus::DefaultButtonCallback);
 	void PopupConfirm(const char *pTitle, const char *pMessage,

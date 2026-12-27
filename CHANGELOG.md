@@ -1,3 +1,17 @@
+# EroClient 11.6.0-alpha.28 — Performance & Quality
+
+## Русский
+- Скины загружаются небольшими очередями. Повторные обращения переиспользуют записи списка. Сокращено время на загрузку текстур за кадр.
+- В настройках графики новое разрешение нужно подтвердить за 15 секунд. При отмене или потере фокуса возвращается прежнее разрешение.
+- Меню запоминает последнюю вкладку каждой категории. Улучшены прокрутка, обработка Esc и взаимодействие чата, TAB и наблюдателя.
+- Esc оставляет черновик изменений HUD. Возобновите его в настройках HUD. Изменения применяются только после сохранения. Автоскрытие сообщений Ero Chat можно отключить.
+
+## English
+- Skin loading uses bounded batches and reuses recent entries. Texture uploads have a smaller frame budget.
+- Confirm resolution changes within 15 seconds. Cancel or switch away to restore the previous resolution.
+- Settings remember the last tab per category. Improved scrolling, Escape handling and coordination between chat, scoreboard and spectator controls.
+- Escape preserves unfinished HUD edits. Resume the draft from HUD settings and save explicitly to apply it. Ero Chat message auto-hide is optional.
+
 # EroClient 11.6.0-alpha.27 — Market & Notifications
 
 ## Русский

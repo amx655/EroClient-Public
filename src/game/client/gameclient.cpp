@@ -1,3 +1,4 @@
+#include "components/ero_hud_draft.h"
 #include "components/ero_widgets.h"
 #include <game/client/components/ero_settings_memory.h>
 #include <game/client/components/ero_audio.h>
@@ -234,6 +235,7 @@ void CGameClient::OnConsoleInit()
 		EroMemory::Load(p->GetInteger(0), p->GetInteger(1));
 	}, this, "Restore local settings navigation");
 	m_pConfigManager->RegisterCallback([](IConfigManager *pConfig, void *) {
+		EroWidgets::RememberDraft();
 		for(int Id = 0; Id < EroMemory::COUNT; ++Id)
 		{
 			if(!EroMemory::Values[Id])
@@ -518,6 +520,7 @@ void CGameClient::OnInit()
 	});
 
 	m_pGraphics = Kernel()->RequestInterface<IGraphics>();
+	m_pWindowGraphics = Kernel()->RequestInterface<IEngineGraphics>();
 
 	// propagate pointers
 	m_UI.Init(Kernel());
@@ -1054,6 +1057,11 @@ void CGameClient::UpdatePositions()
 	UpdateRenderedCharacters();
 }
 
+bool CGameClient::WindowFocused() const
+{
+	return !m_pWindowGraphics || m_pWindowGraphics->WindowActive();
+}
+
 void CGameClient::OnRender()
 {
 	if(!EroInput::g_Tester.m_Visible && EroInput::g_Tester.m_Last != EroInput::COUNT)
@@ -1235,7 +1243,7 @@ void CGameClient::OnRender()
 				Client()->GameTick(g_Config.m_ClDummy), m_Snap.m_pLocalInfo ? m_Snap.m_pLocalInfo->m_Latency : -1,
 				g_Config.m_ClDummy), g_Config.m_EroPerfThreshold, Client()->ReceiveAgeMs());
 		Box.AdvanceNotice(Now);
-		if(Box.m_NumNotices && !m_Scoreboard.IsActive())
+		if(Box.m_NumNotices && !m_Scoreboard.IsActive() && !m_Spectator.IsActive() && !m_Chat.IsActive() && !EroWidgets::Editing && WindowFocused())
 		{
 			const auto Old = Graphics()->GetScreen();
 			Ui()->MapScreen();

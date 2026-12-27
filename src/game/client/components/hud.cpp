@@ -2527,6 +2527,22 @@ void CHud::OnRender()
 	m_Height = 300.0f;
 	Graphics()->MapScreenToSize(m_Width, m_Height);
 
+	if(!EroWidgets::Editing && (GameClient()->m_Spectator.IsActive() || (GameClient()->m_Scoreboard.IsActive() && !GameClient()->m_Chat.IsActive() && !GameClient()->m_Menus.IsActive())))
+	{
+		EroPerf::s_TeamBounds = EroPerf::s_PerfBounds = {};
+		if(!GameClient()->m_Spectator.IsActive() && g_Config.m_ClShowhud)
+		{
+			if(EroWidgets::Enabled(12))
+			{
+				char aTime[16];
+				str_timestamp_format(aTime, sizeof(aTime), g_Config.m_TcShowLocalTimeSeconds ? "%H:%M:%S" : "%H:%M");
+				EroWidgets::Draw(TextRender(), {0, 0, m_Width, m_Height}, 12, aTime);
+			}
+			else
+				RenderLocalTime(m_Width * 3 / 7);
+		}
+		return;
+	}
 #if defined(CONF_VIDEORECORDER)
 	if((IVideo::Current() && g_Config.m_ClVideoShowhud) || (!IVideo::Current() && g_Config.m_ClShowhud))
 #else

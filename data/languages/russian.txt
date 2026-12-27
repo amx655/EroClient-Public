@@ -6755,3 +6755,21 @@ Installing
 
 Success
 == Готово
+
+Keep this resolution?
+== Сохранить это разрешение?
+
+Keep
+== Оставить
+
+Revert
+== Вернуть
+
+Reverting in %d seconds
+== Возврат прежнего разрешения через %d с
+
+Resume unsaved HUD edits
+== Продолжить редактирование черновика HUD
+
+Auto-hide inactive chat
+== Автоматически скрывать неактивный чат

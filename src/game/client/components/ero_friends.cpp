@@ -1,3 +1,4 @@
+#include "ero_widgets.h"
 #include "ero_backgrounds.h"
 #include <base/hash.h>
 #include <base/secure.h>
@@ -599,6 +600,7 @@ namespace EroFriends
 	{
 		const double Time = Now();
 		if((Time >= Notices[0].m_End && Time >= Notices[1].m_End && Time >= Notices[2].m_End) ||
+			!G->WindowFocused() || EroWidgets::Editing || G->m_Spectator.IsActive() || G->Ui()->IsPopupOpen() ||
 			!G->m_Menus.CanDisplayWarning() || G->m_Scoreboard.IsActive() || G->m_Chat.IsActive())
 			return;
 		auto U = G->Ui();
