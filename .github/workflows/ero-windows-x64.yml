@@ -20,7 +20,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check owner helper before spending build minutes
+        env:
+          HELPER: ${{ secrets.ERO_SIGN_OWNER_PS1 }}
+        shell: python
+        run: |
+          import os, subprocess
+          helper = os.environ.pop('HELPER').replace('\r\n','\n').rstrip('\n') + '\n'
+          blob = subprocess.check_output(['git','hash-object','--stdin'],input=helper.encode()).decode().strip()
+          if blob != '342185d4748d45eaa1319e2b5bb2a47b5c57a77e':
+              raise SystemExit('Set ERO_SIGN_OWNER_PS1 to the original scripts/ero_updater/sign-owner.ps1 (script only)')
+
   build:
+    needs: preflight
     runs-on: windows-latest
     timeout-minutes: 90
     outputs:
@@ -118,6 +134,8 @@ jobs:
         write(stage/'bundled.sha256',sums(stage))
         win=assets/(base+'-windows-x64.zip')
         pack(stage,win,win.stem)
+        with zipfile.ZipFile(win) as z:
+            assert hashlib.sha256(z.read(win.stem+'/EroUpdater.exe')).hexdigest()==digest(build/'EroUpdater.exe')
         source=assets/(base+'-source.zip')
         sub=subprocess.check_output(['git','-C','src','rev-parse','HEAD:ddnet-libs'],text=True).strip()
         subprocess.run(['git','-C','src','archive','--format=zip','--prefix='+source.stem+'/','-o',str(source.resolve()),sha],check=True)
@@ -126,55 +144,105 @@ jobs:
             assert not z.testzip()
         notes=(src/'CHANGELOG.md').read_text(encoding='utf-8-sig').split('\n# EroClient ',1)[0].strip()
         assert '## Русский' in notes and '## English' in notes
-        write(assets/'RELEASE.md',notes+f'\n\nCommit: {sha}\n\nWindows SHA-256: {digest(win)}\n')
-        write(assets/'BUILD-SOURCE.txt',f'{sha}\nddnet-libs {sub}\nWindows x64 Release · game-client · Go amd64\n')
-        write(assets/'latest.json',json.dumps(dict(tag_name=tag,draft=False,prerelease='-' in tag,assets=[dict(name=win.name,size=win.stat().st_size,digest='sha256:'+digest(win)),dict(name=win.name+'.sig',size=384)]),indent=2)+'\n')
-        write(assets/'signing-message.txt',f'amx655/EroClient-Public\n{tag}\n{win.name}\n{digest(win)}\n')
-        write(assets/'SHA256SUMS.txt',sums(assets))
-        kit=P('owner')
-        shutil.copytree(assets,kit)
-        write(kit/'OWNER-RU.txt',f'Версия {tag}, исходники {sha}.\nПроверьте суммы и сборку до подписания. Для владельца предусмотрен sign-owner.ps1 (PowerShell 7.4+, локальный RSA PEM). Секретные файлы в комплект не входят. В черновик добавляется только полученный файл .zip.sig к семи вложениям. latest.json — кандидат для проверки, не заменяйте публичный канал вручную.\n')
-        write(kit/'sign-owner.ps1',r'''#requires -Version 7.4
-        param([Parameter(Mandatory)][string]$KeyPath)
-        $ErrorActionPreference = 'Stop'
-        $key = (Resolve-Path -LiteralPath $KeyPath).Path
-        Push-Location $PSScriptRoot
-        try {
-            foreach ($line in Get-Content SHA256SUMS.txt) {
-                $sum,$file = $line -split '  ',2
-                if ((Get-FileHash -LiteralPath $file).Hash -ne $sum) { throw "Checksum: $file" }
-            }
-            $zip = Get-Item EroClient-*-windows-x64.zip
-            $hash = (Get-FileHash $zip.FullName).Hash.ToLowerInvariant()
-            $message = [IO.File]::ReadAllBytes((Resolve-Path signing-message.txt).Path)
-            $expected = "amx655/EroClient-Public@NL@TAG_VALUE@NL@$($zip.Name)@NL@$hash@NL@"
-            if ([Text.Encoding]::ASCII.GetString($message) -cne $expected) { throw 'Invalid message' }
-            $rsa = [Security.Cryptography.RSA]::Create()
-            $rsa.ImportFromPem([IO.File]::ReadAllText($key))
-            $pin = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($rsa.ExportSubjectPublicKeyInfo()))
-            if ($rsa.KeySize -ne 3072 -or $pin -ne 'ccc4e1a006088749138bbcac987beb7ec852ca361e54657ebd67b86016be60ca') { throw 'Key mismatch' }
-            $sig = $rsa.SignData($message,'SHA256',[Security.Cryptography.RSASignaturePadding]::Pkcs1)
-            if (!$rsa.VerifyData($message,$sig,'SHA256',[Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw 'Verification failed' }
-            [IO.File]::WriteAllBytes($zip.FullName+'.sig',$sig)
-        } finally {
-            if ($rsa) { $rsa.Dispose() }
-            Pop-Location
-        }
-        '''.replace('@NL@',chr(96)+'n').replace('TAG_VALUE',tag))
-        pack(kit,out/(base+'-Owner-Kit.zip'),base+'-Owner-Kit')
-        write(out/'SHA256SUMS.txt',sums(out))
-        with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as s:
-            print('\n    '+(out/'SHA256SUMS.txt').read_text().replace('\n','\n    '),file=s)
+        import datetime
+        date=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        tools=[subprocess.check_output(cmd,text=True).splitlines()[0] for cmd in [['cmake','--version'],['rustc','--version'],['go','version']]]
+        write(out/'RELEASE.md',notes+f'\n\n### Проверки / Checks\nWindows x64 Release · {sha}\n\nТесты обновлятора без TestSignature и проверка ZIP. Подпись и установка не проверены.\n\nUpdater tests excluding TestSignature and ZIP checks. Signing and installation not tested.\n\nSHA-256: {digest(win)}\n')
+        write(assets/'BUILD-SOURCE.txt',f'{tag} · Windows x64 Release · {date}\nhttps://github.com/amx655/EroClient-Public/commit/{sha}\nddnet-libs {sub}\n'+ '\n'.join(tools)+'\n'+f'Actions run {os.environ["GITHUB_RUN_ID"]} · game-client · Go amd64 · updater tests excluding TestSignature · ZIP CRC and helper SHA-256 checked\n')
       - uses: actions/upload-artifact@v4
         with:
-          name: Windows-x64-${{ steps.source.outputs.sha }}
+          name: binaries-${{ steps.source.outputs.sha }}
+          path: out/
+          compression-level: 0
+          retention-days: 7
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      SHA: ${{ needs.build.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: .github/ero-release
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries-${{ needs.build.outputs.sha }}
+          path: out
+      - name: Prepare seven unsigned assets using the trusted sync implementation
+        shell: python
+        run: |
+          import sys, os, json, zipfile, subprocess, hashlib
+          from pathlib import Path
+          sys.path.insert(0,'.github/ero-release')
+          import sync
+          tag=os.environ['TAG']
+          sync.version(tag)
+          assets=Path('out/assets')
+          win=assets/sync.name(tag)
+          source=assets/('EroClient-'+tag[1:]+'-source.zip')
+          for f in (win,source):
+              assert sync.size_valid(f.stat().st_size,sync.MAX_ZIP)
+              with zipfile.ZipFile(f) as z:
+                  assert not z.testzip()
+          meta=sync.current_manifest(dict(tag_name=tag,draft=False,prerelease='-' in tag,assets=[
+              dict(name=win.name,size=win.stat().st_size,digest='sha256:'+sync.sha256(win)),
+              dict(name=win.name+'.sig',size=384)]))
+          (assets/'latest.json').write_text(json.dumps(meta,indent=2)+'\n')
+          (assets/'update-manifest.txt').write_bytes(sync.canonical(meta))
+          pem=assets/'release-public.pem'
+          pem.write_bytes(sync.KEY.read_bytes())
+          assert sync.sha256(pem)=='5db0deb0dad23194ce8e7d6693df353cc1e389dc1ce933553130c9d616a6e6ab'
+          der=subprocess.check_output(['openssl','pkey','-pubin','-in',str(pem),'-outform','DER'])
+          assert hashlib.sha256(der).hexdigest()==sync.PIN
+          assert {f.name for f in assets.iterdir()}=={win.name,source.name,'BUILD-SOURCE.txt','latest.json','update-manifest.txt','release-public.pem'}
+          (assets/'SHA256.txt').write_text(''.join(f'{sync.sha256(f)}  {f.name}\n' for f in sorted(assets.iterdir())))
+      - name: Pack owner-only files and verify the kit
+        shell: python
+        env:
+          HELPER: ${{ secrets.ERO_SIGN_OWNER_PS1 }}
+        run: |
+          import os, subprocess, zipfile, hashlib
+          from pathlib import Path
+          helper=(os.environ.pop('HELPER').replace('\r\n','\n').rstrip('\n')+'\n').encode()
+          if subprocess.check_output(['git','hash-object','--stdin'],input=helper).decode().strip()!='342185d4748d45eaa1319e2b5bb2a47b5c57a77e':
+              raise SystemExit('Owner helper changed')
+          out=Path('out')
+          assets=out/'assets'
+          subprocess.run(['sha256sum','-c','SHA256.txt'],cwd=assets,check=True)
+          tag=os.environ['TAG']
+          root='EroClient-'+tag[1:]+'-Owner-Kit'
+          kit=out/(root+'.zip')
+          instructions=f"""Версия {tag}. Исходники {os.environ['SHA']}.
+          Распакуйте комплект в чистую папку. Проверьте SHA256.txt. Запустите локально .\\sign-owner.ps1 в PowerShell с установленным Git for Windows. Пароль зашифрованного ключа вводите только в локальном запросе OpenSSL.
+          После SIGNATURE VERIFIED добавьте в соответствующий черновик восьмой файл EroClient-{tag[1:]}-windows-x64.zip.sig. Не загружайте комплект, скрипт или ключи.
+          Перед публикацией проверьте подпись и восемь вложений. После публикации проверьте Actions и updates/latest.json. Не заменяйте канал вручную.
+          """
+          with zipfile.ZipFile(kit,'w') as z:
+              for f in assets.iterdir():
+                  z.write(f,root+'/'+f.name)
+              z.writestr(root+'/sign-owner.ps1',helper)
+              z.writestr(root+'/OWNER-RU.txt',instructions)
+          with zipfile.ZipFile(kit) as z:
+              assert len(z.namelist())==9 and not z.testzip()
+              assert z.read(root+'/sign-owner.ps1')==helper
+          sums=''.join(f'{hashlib.file_digest(f.open("rb"),"sha256").hexdigest()}  {f.relative_to(out)}\n' for f in sorted(out.rglob('*')) if f.is_file())
+          (out/'SHA256SUMS.txt').write_text(sums)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as log:
+              print('~~~\n'+sums+'~~~',file=log)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64-${{ needs.build.outputs.sha }}
           path: out/
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
 
   deliver:
-    needs: build
+    needs: [build, package]
     if: inputs.deliver && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -188,6 +256,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Windows-x64-${{ needs.build.outputs.sha }}
+      - name: Compare exact sync workflow blobs before delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          path="repos/$GITHUB_REPOSITORY/contents/.github/workflows/ero-release-sync.yml"
+          main=$(gh api "$path?ref=main" --jq .sha)
+          target=$(gh api "$path?ref=$SHA" --jq .sha)
+          [[ "$main" =~ ^[a-f0-9]{40}$ && "$main" == "$target" ]]
+          (cd assets && sha256sum -c SHA256.txt)
       - name: Verify and mirror both archives
         run: |
           set -euo pipefail
@@ -204,11 +282,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          title=$(head -1 assets/RELEASE.md | sed 's/^# EroClient /v/')
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | .tag_name' > "$RUNNER_TEMP/tags"
-          if grep -Fxq "$TAG" "$RUNNER_TEMP/tags"; then echo "Release already exists: $TAG"; exit 1; fi
-          gh release create "$TAG" --draft --prerelease --target "$SHA" --title "$title" --notes-file assets/RELEASE.md assets/*
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[]' | jq -se --arg t "$TAG" --arg sha "$SHA" 'map(select(.tag_name==$t and .draft and .target_commitish==$sha and (.assets|length)==7)) | if length==1 then .[0] else error("Draft mismatch") end' > "$RUNNER_TEMP/draft"
+          title=$(head -1 RELEASE.md | sed 's/^# //')
+          [[ "$title" == "EroClient ${TAG#v} — "* ]]
+          pre=false
+          if [[ "$TAG" == *-* ]]; then pre=true; fi
+          list() {
+            gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[]' | jq -s --arg t "$TAG" 'map(select(.tag_name==$t))'
+          }
+          list > "$RUNNER_TEMP/releases"
+          if jq -e 'length==0' "$RUNNER_TEMP/releases" >/dev/null; then
+            gh release create "$TAG" --draft --prerelease="$pre" --target "$SHA" --title "$title" --notes-file RELEASE.md assets/*
+          else
+            jq -e --arg sha "$SHA" 'length==1 and .[0].draft and .[0].target_commitish==$sha and all(.[0].assets[]; .name|endswith(".sig")|not)' "$RUNNER_TEMP/releases" >/dev/null
+            jq -r '.[0].assets[].name' "$RUNNER_TEMP/releases" > "$RUNNER_TEMP/existing"
+            while IFS= read -r n; do
+              [[ "$n" != */* && -f "assets/$n" ]] || { echo "Unexpected draft asset"; exit 1; }
+            done < "$RUNNER_TEMP/existing"
+            gh release edit "$TAG" --draft=true --prerelease="$pre" --title "$title" --notes-file RELEASE.md
+            gh release upload "$TAG" assets/* --clobber
+          fi
+          list | jq -e --arg sha "$SHA" --arg title "$title" --argjson pre "$pre" --rawfile notes RELEASE.md '
+            def clean: gsub("\\r";"") | sub("\\n+$";"");
+            if length==1 then .[0] else error("Release count") end |
+            select(.draft and .target_commitish==$sha and .prerelease==$pre and .name==$title and (.body|clean)==($notes|clean) and (.assets|length)==7)' > "$RUNNER_TEMP/draft"
           for f in assets/*; do
             jq -e --arg n "${f##*/}" --arg h "sha256:$(sha256sum "$f"|cut -d' ' -f1)" '.assets[]|select(.name==$n and .digest==$h)' "$RUNNER_TEMP/draft" >/dev/null
           done
