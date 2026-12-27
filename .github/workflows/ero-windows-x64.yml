@@ -80,11 +80,13 @@ jobs:
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'Missing MSVC x64 tools' }
-          $version = '1.3.296.0'
+          $version = '1.4.370.0'
           $sdk = Join-Path $env:RUNNER_TEMP "VulkanSDK\$version"
           $installer = Join-Path $env:RUNNER_TEMP 'VulkanSDK.exe'
-          curl.exe -fLsS --retry 3 --max-time 300 "https://sdk.lunarg.com/sdk/download/$version/windows/VulkanSDK-$version-Installer.exe" -o $installer
+          curl.exe -fLsS --retry 3 --max-time 300 "https://sdk.lunarg.com/sdk/download/$version/windows/vulkan-sdk.exe" -o $installer
+          if ($LASTEXITCODE) { curl.exe -fLsS --retry 2 --max-time 300 https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe -o $installer }
           if ($LASTEXITCODE) { throw 'Vulkan SDK download failed' }
+          if ((Get-FileHash $installer).Hash -ne '05B984F7279C82B5E4CEE9DB326ADE1F759230FA07A37F5F1F486F158F3A4102') { throw 'Unexpected Vulkan SDK SHA-256' }
           $sig = Get-AuthenticodeSignature $installer
           if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'LunarG') { throw "Invalid Vulkan SDK installer: $($sig.Status) $($sig.SignerCertificate.Subject)" }
           $p = Start-Process $installer -ArgumentList @('--root',$sdk,'--accept-licenses','--default-answer','--confirm-command','install') -PassThru -Wait
