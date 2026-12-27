@@ -94,7 +94,7 @@ jobs:
           SHA: ${{ steps.source.outputs.sha }}
         run: |
           from pathlib import Path as P
-          import os, shutil, hashlib, json, subprocess, zipfile, struct
+          import os, shutil, hashlib, subprocess, zipfile, struct
           tag, sha = os.environ['TAG'], os.environ['SHA']
           base = 'EroClient-' + tag[1:]
           src, build, stage, out = map(P,['src','build','stage','out'])
