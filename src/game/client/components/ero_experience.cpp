@@ -168,7 +168,7 @@ namespace EroExperience
 		const char *Status = nullptr;
 		int Page = -1, Selected = 0, VisualIndex = -1, ResetGroup = 0;
 		Values Draft{}, Custom{};
-		bool HaveCustom = false, Help = false, Intro = false, BackupReady = false;
+		bool HaveCustom = false, Help = false, BackupReady = false;
 		int ConfirmAction = 0;
 		CLineInputBuffered<64> Name, Search;
 		CScrollRegion aScroll[6];
@@ -429,9 +429,7 @@ namespace EroExperience
 		ConfirmAction = 0;
 		Draft = Snapshot();
 		VisualIndex = -1;
-		Intro = !g_Config.m_EroGuideSeen;
-		if(Section == 9 && !g_Config.m_EroHudSeen && !Intro)
-			Help = true;
+
 	}
 	void Cue(CGameClient *, int Sound, bool Alert, bool Test)
 	{
@@ -677,7 +675,6 @@ namespace EroExperience
 			   Help, Help ? SOUND_PICKUP_HEALTH : SOUND_CHAT_CLIENT))
 		{
 			Help = !Help;
-			Intro = false;
 			g_Config.m_EroGuideSeen = 1;
 			if(M == 3)
 				g_Config.m_EroHudSeen = 1;
@@ -689,27 +686,6 @@ namespace EroExperience
 		}
 		if(Active || Pending != Task::None)
 			Label(Line(Body, 24), Localize("Working locally…"), 11, Muted);
-		else if(Intro)
-		{
-			auto A = Card(Line(Body, 138));
-			Label(Line(A, 21), Localize("Welcome to EroClient 11.2"), 15, Ink);
-			Label(Line(A, 20), Localize("Explore five tools for your KoG setup. Help is always available in Ero Guide."), 11, Muted);
-			Switch(62, Line(A, 25), g_Config.m_EroUiClicks, Localize("Soft interface sounds"), "Optional clicks at 30% UI volume by default. Change categories in Audio+.");
-			auto B = Line(A, 28);
-			if(Button(1, Cell(B, 0, 2), Localize("Open guide"), true))
-			{
-				g_Config.m_EroGuideSeen = 1;
-				Intro = false;
-				Section = 11;
-				Page = -1;
-			}
-			if(Button(2, Cell(B, 1, 2), Localize("Skip")))
-			{
-				g_Config.m_EroGuideSeen = 1;
-				Intro = false;
-				Help = M == 3 && !g_Config.m_EroHudSeen;
-			}
-		}
 		else if(Help)
 		{
 			auto A = Card(Line(Body, 236));
@@ -1092,14 +1068,15 @@ namespace EroExperience
 				s_First = false;
 			}
 			auto &Mix = EroAudio::Mixes[0];
-			if(Part == 3)
+			if(Part == 1)
 			{
 			CUIRect Player, Volume;
 			Pair(49, 49, Player, Volume);
 			Player = Card(Player);
 			if(Switch(120, Player, g_Config.m_SndMusic, Localize("Sakura Lo-Fi"), "Local menu music. Fades when connecting."))
 				G->m_Menus.UpdateMusicState();
-			Slider(121, Volume, g_Config.m_SndBackgroundMusicVolume, 0, 100, Localize("Background music volume"), nullptr);
+			if(g_Config.m_SndMusic)
+				Slider(121, Volume, g_Config.m_SndBackgroundMusicVolume, 0, 100, Localize("Background music volume"), nullptr);
 			}
 			if(Part == 2)
 			{
@@ -1261,7 +1238,7 @@ namespace EroExperience
 				Slider(8, Left, *Fields[8].Ptr, 0, 100, Localize(Fields[8].Title), Hints[8]);
 				Slider(9, Right, *Fields[9].Ptr, 0, 100, Localize(Fields[9].Title), Hints[9]);
 			}
-			if(Part == 4)
+			if(Part == 1)
 			{
 			bool Off = !g_Config.m_SndEnable || !g_Config.m_SndVolume || !g_Config.m_EroUiVolume || g_Config.m_EroUiMute || Quiet;
 			auto Row = Line(Body, 26);
@@ -1281,7 +1258,7 @@ namespace EroExperience
 				Slider(10, Line(AudioLeft, 62), *Fields[10].Ptr, 0, 100, Localize(Fields[10].Title), Hints[10]);
 			for(int i = 11; i <= 13; i++)
 				Switch(i, Line(AudioRight, 25, 3), *Fields[i].Ptr, Localize(Fields[i].Title), Hints[i]);
-			Switch(14, Line(AudioLeft, 25, 3), g_Config.m_EroPerfSounds, Localize("Performance+ sounds"), "Play feedback when adjusting Performance+ controls.");
+			Switch(14, Line(AudioLeft, 25, 3), g_Config.m_EroPerfSounds, Localize("Monitoring sounds"), "Play feedback when adjusting Performance+ controls.");
 			int Focus = Quiet;
 			if(Switch(15, Line(AudioLeft, 25, 3), Focus, Localize("Focus mode"), "Temporarily silence Ero sounds until you exit."))
 				Quiet = Focus;
@@ -1290,7 +1267,7 @@ namespace EroExperience
 			bool Categories = EroMemory::Flag(45);
 			if(EroBrowserStyle::Disclosure(U, &FeedbackId, FeedbackRow, Localize("Feedback categories"), Categories))
 				EroMemory::Set(45, Categories = !Categories);
-			if(Categories)
+			if(Categories && !g_Config.m_EroUiMute)
 			{
 				Label(Line(Body, 18), Localize("Enable button sounds for controls. Preview bypasses category switches."), 11, Muted);
 				const char *Names[] = {"Click", "Toggle", "Tab", "Confirm", "Back", "Notification", "Warning"};
@@ -1314,7 +1291,7 @@ namespace EroExperience
 			CUIRect Left, Right;
 			if(Part == 3)
 			{
-				Pair(248, 136, Left, Right);
+				Pair(g_Config.m_EroMentionMark ? 248 : 112, 148, Left, Right);
 				CardHeader(Left, "Mentions");
 				const char *apModes[] = {"Off", "Mark only", "Compact notice", "Both"};
 				const int Mode = g_Config.m_EroMentionMark + 2 * g_Config.m_EroMentionFlash;
@@ -1332,16 +1309,33 @@ namespace EroExperience
 						}
 					}
 				}
+				if(g_Config.m_EroMentionMark)
+				{
 				const char *apColors[] = {"Bright red", "Accent", "White", "Mint", "Gold", "Blue"};
 				if(Button(75, Line(Left, 23), Localize(apColors[g_Config.m_EroMentionColor]), true))
 					g_Config.m_EroMentionColor = (g_Config.m_EroMentionColor + 1) % 6;
 				Slider(76, Line(Left, 49), g_Config.m_EroMentionSize, 14, 48, Localize("Mark size"), nullptr, "");
 				Slider(77, Line(Left, 49), g_Config.m_EroMentionSeconds, 1, 10, Localize("Mark duration"), nullptr, Localize(" s"));
+				}
 				CardHeader(Right, "Notifications");
 				Switch(72, Line(Right, 26), g_Config.m_ClShowNotifications, Localize("System notifications"), nullptr);
-				Switch(73, Line(Right, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
+				if(g_Config.m_ClShowNotifications)
+					Switch(73, Line(Right, 26), g_Config.m_EroDesktopAlerts, Localize("Windows alerts when minimized"), nullptr);
 				Switch(74, Line(Right, 26), g_Config.m_EroTimeoutAlert, Localize("Notify on confirmed timeout"), nullptr);
-				Label(Line(Body, 22), Localize("Desktop alerts require system notifications. Chat text stays private."), 11, Muted);
+				Pair(g_Config.m_EroTeamHud ? 140 : 72, g_Config.m_EroTeamHud ? 144 : 72, Left, Right);
+				CardHeader(Left, "Team panel");
+				Switch(192, Line(Left, 25), g_Config.m_EroTeamHud, Localize("Team HUD"), "Use the HUD editor to move the team panel.");
+				if(g_Config.m_EroTeamHud)
+				{
+					Slider(193, Line(Left, 49), g_Config.m_EroTeamRows, 2, 12, Localize("Visible players"), nullptr, "");
+					CardHeader(Right, "Team alerts");
+					Switch(194, Line(Right, 25), g_Config.m_EroTeamNotices, Localize("Roster notices"), "Choose when to show team alerts.");
+					if(g_Config.m_EroTeamNotices)
+					{
+						Switch(195, Line(Right, 25), g_Config.m_EroTeamSecondary, Localize("Secondary notices"), nullptr);
+						Switch(196, Line(Right, 25), g_Config.m_EroTeamSounds, Localize("Team sounds"), nullptr);
+					}
+				}
 			}
 			else if(Part == 1)
 			{
@@ -1362,42 +1356,12 @@ namespace EroExperience
 						EroWidgets::Selected = i;
 				}
 				Switch(103, Line(Right, 26, 4), g_Config.m_EroTabClock, Localize("Local time on scoreboard"), nullptr);
-				auto Style = Line(Right, 24);
-				const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
-				for(int i = 0; i < 3; ++i)
-					if(Button(86 + i, Cell(Style, i, 3), Localize(apStyles[i]), EroWidgets::Items[4].Style == i))
-						EroWidgets::Items[4].Style = i;
-
-				Pair(167, 167, Left, Right);
+				Pair(112, 112, Left, Right);
 				CardHeader(Left, "Visibility");
-				Switch(89, Line(Left, 26, 4), g_Config.m_EroPerfEnabled, Localize("Performance HUD"), nullptr);
-				Switch(90, Line(Left, 26, 4), g_Config.m_EroTeamHud, Localize("Team HUD"), nullptr);
 				Switch(101, Line(Left, 26, 4), g_Config.m_EroMenuLogo, Localize("Main menu logo"), nullptr);
 				if(Switch(102, Line(Left, 26, 4), g_Config.m_SndMusic, Localize("Menu music player"), nullptr))
 					G->m_Menus.UpdateMusicState();
-
-				const int Index = EroWidgets::Selected;
-				auto &Item = EroWidgets::Items[Index];
-				if(CardHeader(Right, "Widget appearance", 112))
-				{
-					Item.Scale = Index == 13 ? 12 : 100;
-					Item.Opacity = Index == 6 ? 90 : Index == 7 ? 87 : 100;
-				}
-				auto Picker = Line(Right, 22, 2);
-				CUIRect Prev, Next;
-				Picker.VSplitLeft(26, &Prev, &Picker);
-				Picker.VSplitRight(26, &Picker, &Next);
-				if(Button(93, Prev, "<"))
-					EroWidgets::Selected = (Index + EroWidgets::Count - 1) % EroWidgets::Count;
-				if(Button(94, Next, ">"))
-					EroWidgets::Selected = (Index + 1) % EroWidgets::Count;
-				Label(Picker, Localize(Item.Name), 11, Accent, TEXTALIGN_MC);
-				if(Index == 13)
-					Slider(95, Line(Right, 49, 1), Item.Scale, 8, 24, Localize("Font size"), nullptr, "");
-				else
-					Slider(95, Line(Right, 49, 1), Item.Scale, !EroWidgets::PanelWidget(Index) ? 50 : 70, !EroWidgets::PanelWidget(Index) ? 200 : 160, Localize("Scale"), nullptr);
-				Slider(96, Line(Right, 49, 1), Item.Opacity, !EroWidgets::PanelWidget(Index) ? 10 : 15, 100, Localize("Opacity"), nullptr);
-				Pair(80, 80, Left, Right);
+				Left = Right;
 				CardHeader(Left, "Map progress");
 				Switch(106, Line(Left, 28), g_Config.m_EroWidgetProgressEnabled, Localize("Show progress"), "Estimates use checkpoints or a completed route. A dash means unknown.");
 			}
@@ -1405,7 +1369,6 @@ namespace EroExperience
 		else if(M == 4)
 		{
 			CUIRect L;
-			if(Folder == 102)
 			{
 				CUIRect Check, Result;
 				Pair(40, 40, Check, Result);
@@ -1421,7 +1384,6 @@ namespace EroExperience
 				BackupReady = false;
 			}
 			}
-			if(Folder == 73)
 			{
 				CUIRect Save, Restore;
 				Pair(44, 44, Save, Restore);
@@ -1437,7 +1399,6 @@ namespace EroExperience
 			}
 			Label(Line(Body, 19), Localize("Backup covers Visual+, audio, layout and selected interface settings."), 10.5f, Muted);
 			}
-			if(Folder == 102)
 			{
 			if(Checked)
 			{
@@ -1459,7 +1420,6 @@ namespace EroExperience
 			}
 
 			}
-			if(Folder == 101)
 			{
 				CUIRect Modules, Explanation;
 				Pair(118, 118, Modules, Explanation);
@@ -1536,10 +1496,10 @@ namespace EroExperience
 			Search.SetEmptyText(Localize("Search guides"));
 			U->DoClearableEditBox(&Search, &L, 12);
 			Q = str_utf8_skip_whitespaces(Search.GetString());
-			if(!*Q || str_utf8_find_nocase("Ero Audio Studio Opus", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q))
+			if(*Q && (str_utf8_find_nocase("Ero Audio Studio Opus", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q)))
 			{
 				++Hits;
-				if(Button(111, Line(Body, 22), "Ero Audio Studio"))
+				if(Button(111, Line(Body, 22), Localize("Sound packs")))
 				{
 					Section = 8;
 					Page = -1;
@@ -1548,10 +1508,10 @@ namespace EroExperience
 				Label(Line(Body, 16), Localize("Select an event, open Folder, copy a mono .opus file there and enter its filename."), 10, Ink);
 				Label(Line(Body, 16), Localize("Save a mix in an empty slot. Imported files must stay in ero-audio."), 10, Muted);
 			}
-			if(!*Q || str_utf8_find_nocase("Session+ Run Review Quick Return Session Recovery Map Vote Preview", Q))
+			if(*Q && (str_utf8_find_nocase("Session+ Run Review Quick Return Session Recovery Map Vote Preview", Q)))
 			{
 				++Hits;
-				if(Button(110, Line(Body, 22), "Session+"))
+				if(Button(110, Line(Body, 22), Localize("Session")))
 				{
 					Section = 5;
 					Page = -1;
@@ -1606,7 +1566,7 @@ namespace EroExperience
 				Label(Row, Detail, 10.5f, Ink);
 			}
 			}
-			if(Part == 1 && (!*Q || str_utf8_find_nocase("Ero Motion", Q) || str_utf8_find_nocase(Localize("Motion speed"), Q) || str_utf8_find_nocase(Localize("Interface animations"), Q)))
+			if(Part == 1 && *Q && (str_utf8_find_nocase("Ero Motion", Q) || str_utf8_find_nocase(Localize("Motion speed"), Q) || str_utf8_find_nocase(Localize("Interface animations"), Q)))
 			{
 				++Hits;
 				auto Row = Line(Body, 78);

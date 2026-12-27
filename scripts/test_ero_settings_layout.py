@@ -17,13 +17,19 @@ assert "MainView.VSplitRight(120.0f" in ui
 assert "if(EroPage)" in ui and "ConfigureHud(&s_EditHud" in ui
 for key,name in re.findall(r'case (-?\d+): return Localize\("([^"]+)"\);',ui.split('auto RouteTitle')[1].split('default:')[0]):
     labels[int(key)] = name
-assert labels[111]=="Ero Guide"
+assert labels[111]=="Guide"
 groups = []
 for line in ui.split('s_aCategories[] = {')[1].split('};')[0].strip().splitlines():
     primary,advanced = [[int(n) for n in re.findall('-?\\d+', part)] for part in re.findall(r'\{([-0-9, ]*)\}',line)]
     groups.append((line.split('"')[1],primary,advanced))
 assert len(groups)==8
-assert sorted(k for _,a,b in groups for k in a+b)==sorted(labels)
+aliases={35:32,41:93,42:93,73:101,83:81,84:81,102:101,**{i:111 for i in range(113,119)}}
+canonical=ui.split('auto Canonical')[1].split('};')[0]
+for cases,target in re.findall(r'((?:case \d+:\s*)+)return (\d+);',canonical):
+    for key in map(int,re.findall(r'\d+',cases)):
+        assert aliases.get(key,{92:91,94:91,95:93}.get(key))==int(target)
+assert 'Id >= 113 && Id <= 118 ? 111 : Id' in canonical
+assert sorted(k for _,a,b in groups for k in a+b)==sorted(set(labels)-set(aliases))
 assert all(name in ru for name,_,_ in groups)
 assert 'if(ActiveGroup == 7)' in ui and 'EroWidgets::Begin(Index)' in ui
 font=ImageFont.truetype(str(root/'data/fonts/DejaVuSans.ttf'),115)
@@ -40,9 +46,9 @@ assert all(name in style for name in ['SettingsColumns','SettingsReset','Setting
 markers=[
     ['SettingsCard(Style)', 'PreviewTile(Inner', 'ResetIcon(&Reset,'],
     ['Folder == 15 || Folder == 33','Toggle(40,','auto &Margin = EroAntiPing','Folder == 14','Folder == 13'],
-    ['ConfigureHud(&s_EditHud', 'CardHeader(Left, "Indicators"', 'SettingsColumns(MainView, Notices','EroTab()'],
+    ['ConfigureHud(&s_EditHud', 'CardHeader(Left, "Indicators"', 'CardHeader(Right, "Team alerts")','EroTab()'],
     ['Group(Left, Localize("Monitoring HUD"))','RenderPart(MEASURE)','RenderPart(OPTIMIZE)','RenderPart(EVENTS)','NET_STATS'],
-    ['SettingsColumns(Content, Incoming','SettingsColumns(MainView, Binding','SettingsCard(PreviewPane)'],
+    ['SettingsColumns(Content, Incoming','SettingsColumns(MainView, Binding','ConfigureHud(&Edit, NextRow'],
     ['Pair(49, 49, Player','Pair(62, 62','Pair(134, 134','EroAudio::KeepPreview'],
     ['EroMigration::Draw','Pair(44, 44','const int Cols = Body.w >= 536','SettingsListRow(Ui(), &Buttons[i + 3]'],
     ['Pair(118, 118','Pair(40, 40','EroUpdates::CanCheck','Search guides']]
@@ -96,12 +102,12 @@ for x,y in resolutions:
 
     content=body-6-12
     column=(content-8)/2 if content>=536 else content
-    assert column >= 248 and column-16-24-21 >= measure(ru["Widget appearance"])*13/11.5
+    assert column >= 248 and column-16-24-21 >= measure(ru["Team alerts"])*13/11.5
     gallery=content if content<536 else content-10-min(265,max(206,content*.28))
     cols=min(5,max(1,int((gallery-14)/108)))
     tile=(gallery-14)/cols
     assert tile>=108 and min(81,max(65,tile*.59))>=65
-print(f'{cases} shell layouts, {len(resolutions)} resolutions, RU/EN, {len(labels)} unique destinations')
+print(f'{cases} shell layouts, {len(resolutions)} resolutions, RU/EN, {len(labels)-len(aliases)} unique destinations')
 for i,(name,primary,advanced) in enumerate(groups):
     assert all(mark in ui+experience for mark in markers[i]),name
     assert checked[i]==len(resolutions)*4*(1+bool(advanced))

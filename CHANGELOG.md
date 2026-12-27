@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.26 — Simplified Settings
+
+## Русский
+- В «Диагностике» собраны сетевые показатели и журнал событий BlackBox. Резервные копии и разбор ошибок доступны в «Восстановлении».
+- В «Сессии» и мониторинге сначала видны основные показатели. Подробности открываются по запросу.
+- Уведомления об упоминаниях, тайм-ауте и команде собраны вместе. Громкость, музыка, звуки интерфейса и звуковые наборы находятся в разделе «Звук».
+- Оформление чата и виджетов настраивается в редакторе HUD во время игры. В разделе «Система» можно проверить назначения клавиш и конфликты.
+- Сокращена справка. Сохранены имена параметров и переходы из старых настроек.
+
+## English
+- Diagnostics brings together network statistics and BlackBox events. Find backups and error reports in Recovery.
+- Session and monitoring show essential metrics first, with details on demand.
+- Mentions, timeout and team alerts share a page. Sound groups volume, music, UI audio and sound packs.
+- Edit chat and widget appearance in the in-game HUD editor. Review shortcuts and conflicts under System.
+- Shorter help, with existing configuration keys and legacy settings routes preserved.
+
 # EroClient 11.6.0-alpha.25 — Player
 
 ## RU

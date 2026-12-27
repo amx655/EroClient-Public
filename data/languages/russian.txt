@@ -6719,3 +6719,27 @@ Outline
 
 Click to cycle
 == Клик для смены
+
+Key bindings
+== Назначение клавиш
+
+Guide
+== Справка
+
+Sound packs
+== Звуковые наборы
+
+Overview
+== Обзор
+
+Quick messages and bindings
+== Быстрые сообщения и клавиши
+
+Monitoring sounds
+== Звуки мониторинга
+
+Anchor
+== Привязка
+
+Check key conflicts before assigning a shortcut.
+== Перед назначением клавиши проверьте конфликты.

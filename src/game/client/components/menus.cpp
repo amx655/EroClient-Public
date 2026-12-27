@@ -2815,7 +2815,7 @@ static void RenderHudEditor(CGameClient *pGame)
 	CUIRect Panel{s_Right ? Screen.w - 306 : 14.f, (Screen.h - 414) / 2, 292, 414};
 	if(Selected == 13)
 	{
-		Panel.h = EroChat::Advanced ? 536 : 304;
+		Panel.h = EroChat::Advanced ? 560 : 304;
 		Panel.y = (Screen.h - Panel.h) / 2;
 	}
 	CUIRect Work;
@@ -3036,6 +3036,16 @@ static void RenderHudEditor(CGameClient *pGame)
 				Slider(34, Localize("Messages"), P.m_Limit, 1, 64);
 				Slider(35, Localize("Display (s)"), P.m_Hold, 1, 60);
 				Slider(36, Localize("Fade (0.1 s)"), P.m_Fade, 1, 100);
+				const char *apAnchors[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
+				Line(19).VSplitMid(&A, &B, 4);
+				Label(A, Localize("Anchor"));
+				if(Button(48, B, Localize(apAnchors[P.m_Anchor])))
+				{
+					P.m_Anchor = (P.m_Anchor + 1) % 4;
+					const auto Safe = EroChat::SafeArea(Screen);
+					D.X = std::max(0, round_to_int((P.m_Anchor & 1) ? Safe.x + Safe.w - Box.x - Box.w : Box.x - Safe.x));
+					D.Y = std::max(0, round_to_int((P.m_Anchor & 2) ? Safe.y + Safe.h - Box.y - Box.h : Box.y - Safe.y));
+				}
 				auto Color = [&](int Id, CUIRect R, const char *pName, int &Index) {
 					CUIRect Dot;
 					R.VSplitRight(18, &R, &Dot);
