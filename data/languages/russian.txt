@@ -6935,3 +6935,111 @@ Entity texture sampling
 
 Entity background blur
 == Размытие фона Entities
+
+Gun
+== Пистолет
+
+Ninja
+== Ниндзя
+
+Hook head
+== Головка крюка
+
+Hook chain
+== Цепь крюка
+
+Gun projectile
+== Пуля пистолета
+
+Shotgun projectile
+== Дробь
+
+Grenade projectile
+== Граната
+
+Laser projectile
+== Луч лазера
+
+Hammer cursor
+== Прицел молота
+
+Gun cursor
+== Прицел пистолета
+
+Shotgun cursor
+== Прицел дробовика
+
+Grenade cursor
+== Прицел гранатомёта
+
+Laser cursor
+== Прицел лазера
+
+Ninja cursor
+== Прицел ниндзя
+
+Gun flash
+== Вспышка пистолета
+
+Shotgun flash
+== Вспышка дробовика
+
+Ninja flash
+== Вспышка ниндзя
+
+Smoke
+== Дым
+
+Shine
+== Блеск
+
+Explosion
+== Взрыв
+
+Projectile trail
+== След снаряда
+
+Death splashes
+== Эффект смерти
+
+Shell
+== Гильза
+
+Air jump
+== Двойной прыжок
+
+Impact
+== Попадание
+
+Sparks (Extras)
+== Искры (Extras)
+
+My GameSkin
+== Мой GameSkin
+
+My particles
+== Мои частицы
+
+Save and apply
+== Сохранить и применить
+
+Set
+== Набор
+
+Empty set
+== Пустой набор
+
+Set selected
+== Набор выбран
+
+Tee (0 = inherit)
+== Тии (0 = общая)
+
+Dummy (0 = inherit)
+== Дамми (0 = общая)
+
+Spectator (0 = inherit)
+== Наблюдатель (0 = общая)
+
+Group by map
+== По картам

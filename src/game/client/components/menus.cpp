@@ -2693,6 +2693,7 @@ void CMenus::ResumeHud()
 void CMenus::OnShutdown()
 {
 	RevertDisplay();
+	ClearMapPreviews();
 	EroMarketShutdown(GameClient());
 	EroBg::Shutdown(GameClient());
 	m_CommunityIcons.Shutdown();

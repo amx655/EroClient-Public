@@ -1,3 +1,17 @@
+# EroClient 11.6.0-alpha.31 — Customization & Quality
+
+## Русский
+- В Market откройте «Мой GameSkin» или «Мои частицы». Соберите набор из установленных текстур, проверьте предпросмотр и сохраните в один из четырёх слотов каждого редактора. Для искр используются текстуры Extras. Исходные PNG остаются без изменений.
+- В «Управлении» можно отдельно задать чувствительность мыши для Тии, дамми и наблюдателя. Ноль сохраняет прежнюю чувствительность.
+- В браузере включите «По картам», чтобы раскрывать серверы одной карты вместе. Нажмите на доступную миниатюру DDNet для увеличения. Файл карты не загружается.
+- Тестовая версия для Windows x64. Перед обновлением сохраните копию конфигурации.
+
+## English
+- Open My GameSkin or My particles in Market to mix installed textures. Preview your selection and save up to four sets per editor. Sparks use Extras textures. Original PNG files remain unchanged.
+- Set separate mouse sensitivities for your Tee, dummy and spectator in Controls. Zero keeps the existing sensitivity.
+- Enable Group by map in the server browser to expand matching servers together. Click an available DDNet thumbnail to enlarge it without downloading the map.
+- Windows x64 preview build. Back up your configuration before updating.
+
 # EroClient 11.6.0-alpha.30 — Ero Clarity
 
 ## Русский

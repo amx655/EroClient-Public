@@ -518,6 +518,14 @@ bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 		}
 	}
 
+	if(CursorType == IInput::CURSOR_MOUSE)
+	{
+		const int Override = GameClient()->m_Snap.m_SpecInfo.m_Active ? g_Config.m_EroSpectatorSens :
+			(g_Config.m_ClDummy ? g_Config.m_EroDummySens : g_Config.m_EroTeeSens);
+		if(Override > 0)
+			Factor = Override / 100.f;
+	}
+
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active && GameClient()->m_Snap.m_SpecInfo.m_SpectatorId < 0)
 		Factor *= GameClient()->m_Camera.m_Zoom;
 

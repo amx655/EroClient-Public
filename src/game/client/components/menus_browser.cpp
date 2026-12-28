@@ -11,6 +11,8 @@
 #include <base/time.h>
 
 #include <engine/engine.h>
+#include <engine/http.h>
+#include <algorithm>
 #include <engine/favorites.h>
 #include <engine/font_icons.h>
 #include <engine/friends.h>
@@ -359,6 +361,122 @@ static ColorRGBA BrowserPing(const CServerInfo &Server)
 	return EroThemes::Blend(Neutral, MONITOR_COLORS[Quality], .63f);
 }
 
+namespace
+{
+	struct CPreview
+	{
+		std::string m_Map;
+		IGraphics::CTextureHandle m_Texture;
+		int64_t m_LastUse = 0;
+	};
+	struct CMapPreviewCache
+	{
+		CPreview m_aEntries[8];
+		std::string m_Map;
+		int64_t m_Start = 0;
+		bool m_Expanded = false;
+		std::shared_ptr<IHttpRequest> m_Request;
+		std::shared_ptr<EroMarketAssets::CAssetValidation> m_Job;
+
+		void Cancel()
+		{
+			if(m_Request)
+				m_Request->Abort();
+			if(m_Job)
+				m_Job->Abort();
+			m_Request.reset();
+			m_Job.reset();
+		}
+
+		CPreview *Lookup(CGameClient *G, IHttp *Http, const char *pMap)
+		{
+			using namespace EroMarketAssets;
+			const auto Now = time_get();
+			if(m_Map != pMap)
+			{
+				Cancel();
+				m_Map = pMap;
+				m_Expanded = false;
+				m_Start = Now + time_freq() / 4;
+			}
+			if(m_Map.empty())
+				return nullptr;
+			auto *pSlot = m_aEntries;
+			for(auto &Entry : m_aEntries)
+			{
+				if(Entry.m_Map == m_Map)
+				{
+					if(Entry.m_Texture.IsValid())
+					{
+						Entry.m_LastUse = Now;
+						return &Entry;
+					}
+					if(Now - Entry.m_LastUse < 60 * time_freq())
+						return nullptr;
+					pSlot = &Entry;
+					break;
+				}
+				if(Entry.m_LastUse < pSlot->m_LastUse)
+					pSlot = &Entry;
+			}
+			if(Now < m_Start)
+				return nullptr;
+			if(!m_Request && !m_Job)
+			{
+				std::string File = m_Map;
+				std::replace(File.begin(), File.end(), ' ', '_');
+				char aEscaped[512];
+				EscapeUrl(aEscaped, File.c_str());
+				m_Request = CTeeDataProvider::Fetch(Http, std::string("https://ddnet.org/ranks/maps/") + aEscaped + ".png", 1024 * 1024);
+				return nullptr;
+			}
+			if(m_Request)
+			{
+				if(!m_Request->Done())
+					return nullptr;
+				if(m_Request->State() == EHttpState::DONE && m_Request->StatusCode() == 200)
+				{
+					unsigned char *P;
+					size_t N;
+					m_Request->Result(&P, &N);
+					CAsset A;
+					A.m_Kind = MAPART;
+					A.m_Width = 8;
+					A.m_Height = 5;
+					if(N)
+					{
+						m_Job = std::make_shared<CAssetValidation>(A, std::string((char *)P, N), true, nullptr, true);
+						G->Engine()->AddJob(m_Job);
+					}
+				}
+				m_Request.reset();
+			}
+			if(m_Job && !m_Job->Done())
+				return nullptr;
+			if(pSlot->m_Texture.IsValid())
+				G->Graphics()->UnloadTexture(&pSlot->m_Texture);
+			pSlot->m_Map = m_Map;
+			pSlot->m_LastUse = Now;
+			if(m_Job && m_Job->m_Valid)
+			{
+				ConvertToRgba(m_Job->m_Image);
+				pSlot->m_Texture = G->Graphics()->LoadTextureRawMove(m_Job->m_Image, 0, "DDNet map preview");
+			}
+			m_Job.reset();
+			return pSlot->m_Texture.IsValid() ? pSlot : nullptr;
+		}
+	} s_Previews;
+}
+
+void CMenus::ClearMapPreviews()
+{
+	s_Previews.Cancel();
+	for(auto &Entry : s_Previews.m_aEntries)
+		if(Entry.m_Texture.IsValid())
+			Graphics()->UnloadTexture(&Entry.m_Texture);
+	s_Previews = {};
+}
+
 void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemActivated)
 {
 	static CListBox s_ListBox;
@@ -366,6 +484,11 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	s_ListBox.SetScrollbarWidth(ScrollStyle.m_ScrollbarThickness);
 	s_ListBox.SetScrollbarMargin(ScrollStyle.m_ScrollbarMargin);
 
+	CUIRect Toggle;
+	View.HSplitTop(21, &Toggle, &View);
+	Toggle.VSplitLeft(168, &Toggle, nullptr);
+	if(DoButton_CheckBox(&g_Config.m_EroGroupMaps, Localize("Group by map"), g_Config.m_EroGroupMaps, &Toggle))
+		g_Config.m_EroGroupMaps ^= 1;
 	CUIRect Headers;
 	View.HSplitTop(ms_ListheaderHeight, &Headers, &View);
 	Headers.Draw(s_BrowserCard, IGraphics::CORNER_T, 5.0f);
@@ -559,7 +682,48 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	}
 
 	s_ListBox.SetActive(!Ui()->IsPopupOpen());
-	s_ListBox.DoStart(ms_ListheaderHeight, NumServers, 1, 3, -1, &View, false, IGraphics::CORNER_ALL, false, &ScrollStyle);
+	struct CGroup
+	{
+		bool m_Open = false;
+		std::vector<int> m_vIndices;
+	};
+	static std::map<std::string, CGroup, std::less<>> s_Groups;
+	static std::vector<decltype(s_Groups)::iterator> s_vOrder;
+	static std::vector<int> s_vRows;
+	const bool Grouped = g_Config.m_EroGroupMaps != 0;
+	if(Grouped)
+	{
+		for(auto Group : s_vOrder)
+			Group->second.m_vIndices.clear();
+		s_vOrder.clear();
+		s_vRows.clear();
+		for(int i = 0; i < NumServers; ++i)
+		{
+			const char *pMap = ServerBrowser()->SortedGet(i)->m_aMap;
+			auto It = s_Groups.find(pMap);
+			if(It == s_Groups.end())
+				It = s_Groups.try_emplace(pMap).first;
+			auto &Indices = It->second.m_vIndices;
+			if(Indices.empty())
+				s_vOrder.push_back(It);
+			Indices.push_back(i);
+		}
+		for(auto It = s_Groups.begin(); It != s_Groups.end();)
+			if(It->second.m_vIndices.empty())
+				It = s_Groups.erase(It);
+			else
+				++It;
+		int Index = 0;
+		for(auto It : s_vOrder)
+		{
+			s_vRows.push_back(-1 - Index++);
+			const auto &Group = It->second;
+			if(Group.m_Open)
+				s_vRows.insert(s_vRows.end(), Group.m_vIndices.begin(), Group.m_vIndices.end());
+		}
+	}
+	const int NumRows = Grouped ? (int)s_vRows.size() : NumServers;
+	s_ListBox.DoStart(ms_ListheaderHeight, NumRows, 1, 3, -1, &View, false, IGraphics::CORNER_ALL, false, &ScrollStyle);
 
 	if(m_ServerBrowserShouldRevealSelection)
 	{
@@ -585,8 +749,40 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	if(vpServerBrowserUiElements.size() < (size_t)NumServers)
 		vpServerBrowserUiElements.resize(NumServers, nullptr);
 
-	for(int i = 0; i < NumServers; i++)
+	for(int RowIndex = 0; RowIndex < NumRows; ++RowIndex)
 	{
+		const int i = Grouped ? s_vRows[RowIndex] : RowIndex;
+		if(i < 0)
+		{
+			auto &[Map, Group] = *s_vOrder[-1 - i];
+			const auto Header = s_ListBox.DoNextItem(&Group, false);
+			if(Header.m_Visible)
+			{
+				CUIRect R = Header.m_Rect;
+				R.Margin(1, &R);
+				R.Draw(Ui()->MouseHovered(&R) ? s_BrowserCard : s_BrowserTheme.m_Panel, IGraphics::CORNER_ALL, 4);
+				R.VMargin(6, &R);
+				int Players = 0, Ping = -1;
+				for(int Server : Group.m_vIndices)
+				{
+					const auto *p = ServerBrowser()->SortedGet(Server);
+					Players += ServerBrowser()->Players(*p);
+					if(!p->m_LatencyIsEstimated && (Ping < 0 || p->m_Latency < Ping))
+						Ping = p->m_Latency;
+				}
+				CUIRect Stats;
+				R.VSplitRight(145, &R, &Stats);
+				char aText[256];
+				str_format(aText, sizeof(aText), "%s  %s  (%d)", Group.m_Open ? "−" : "+", Map.c_str(), (int)Group.m_vIndices.size());
+				SLabelProperties Props;
+				Props.m_MaxWidth = R.w;
+				Props.m_EllipsisAtEnd = true;
+				Ui()->DoLabel(&R, aText, 12, TEXTALIGN_ML, Props);
+				str_format(aText, sizeof(aText), "%s %d   ·   %s", Localize("Players"), Players, Ping < 0 ? "—" : (std::to_string(Ping) + " ms").c_str());
+				Ui()->DoLabel(&Stats, aText, 11, TEXTALIGN_MR);
+			}
+			continue;
+		}
 		const CServerInfo *pItem = ServerBrowser()->SortedGet(i);
 
 		const CListboxItem ListItem = s_ListBox.DoNextItem(pItem, str_comp(pItem->m_aAddress, g_Config.m_UiServerAddress) == 0);
@@ -748,7 +944,15 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		}
 	}
 
-	const int NewSelected = s_ListBox.DoEnd();
+	const int SelectedRow = s_ListBox.DoEnd();
+	const int NewSelected = Grouped && SelectedRow >= 0 && SelectedRow < NumRows ? s_vRows[SelectedRow] : SelectedRow;
+	if(Grouped && SelectedRow >= 0 && NewSelected < 0)
+	{
+		auto &Group = s_vOrder[-1 - NewSelected]->second;
+		Group.m_Open = !Group.m_Open;
+		WasListboxItemActivated = false;
+		return;
+	}
 	if(NewSelected != m_SelectedIndex)
 	{
 		m_SelectedIndex = NewSelected;
@@ -1589,6 +1793,21 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 		RightColumn.HSplitTop(15.0f, &Row, &RightColumn);
 		Ui()->DoLabel(&Row, aPingLabel, FontSize, TEXTALIGN_ML, PingLabelProps);
 
+		const bool Official = str_comp(pSelectedServer->m_aCommunityId, IServerBrowser::COMMUNITY_DDNET) == 0;
+		if(auto *pPreview = s_Previews.Lookup(GameClient(), Http(), Official ? pSelectedServer->m_aMap : ""); pPreview && Scoreboard.h > 94)
+		{
+			CUIRect Image;
+			const float H = std::min(Scoreboard.w * .625f, s_Previews.m_Expanded ? Scoreboard.h - 30 : 58.f);
+			Scoreboard.HSplitTop(H, &Image, &Scoreboard);
+			Image.VMargin((Image.w - H * 1.6f) / 2, &Image);
+			Graphics()->TextureSet(pPreview->m_Texture);
+			Graphics()->QuadsBegin();
+			IGraphics::CQuadItem Quad(Image.x, Image.y, Image.w, Image.h);
+			Graphics()->QuadsDrawTL(&Quad, 1);
+			Graphics()->QuadsEnd();
+			if(Ui()->DoButtonLogic(pPreview, 0, &Image, BUTTONFLAG_LEFT))
+				s_Previews.m_Expanded = !s_Previews.m_Expanded;
+		}
 		RenderServerbrowserInfoScoreboard(Scoreboard, pSelectedServer);
 	}
 	else

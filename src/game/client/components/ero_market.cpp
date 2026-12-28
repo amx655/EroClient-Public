@@ -18,6 +18,8 @@
 #include <engine/font_icons.h>
 #include <engine/http.h>
 #include <engine/image.h>
+#include <engine/gfx/image_manipulation.h>
+#include <sstream>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 #include <engine/shared/jobs.h>
@@ -85,7 +87,7 @@ namespace
 			std::string m_Query;
 			std::vector<CAsset> m_Previous;
 		};
-		CLocation m_Locations[NUM_KINDS + 4];
+		CLocation m_Locations[NUM_KINDS + 6];
 		std::vector<std::string> m_History;
 		std::set<std::string> m_Failed, m_Favorites, m_Installed;
 		bool m_StageDownload = false, m_PresetFailed = false;
@@ -884,10 +886,14 @@ namespace
 				Market.m_Favorites.insert(A.Key());
 		}
 	}
+#include "ero_mix.inc"
+
 	void Navigate(CGameClient *G, int View, int Kind)
 	{
 		if(View == Market.m_View && Kind == Market.m_Kind)
 			return;
+		if(Market.m_View >= 5)
+			s_aMixers[Market.m_View - 5].Clear(G);
 		auto &Old = Market.m_Locations[Market.m_View ? NUM_KINDS + Market.m_View - 1 : Market.m_Kind];
 		Old.m_Page = Market.m_View ? Market.m_LocalPage + 1 : Market.m_Page;
 		Old.m_Query = Market.m_View ? Market.m_Filter.GetString() : Market.m_Search.GetString();
@@ -904,7 +910,7 @@ namespace
 		if(View == 2 && Market.m_Source == 3)
 			Market.m_Source = 0;
 		Market.m_Dirty = true;
-		if(View == 1 || View == 2 || View == 4)
+		if(View == 1 || View == 2 || View >= 4)
 			Market.Scan(G);
 		Market.m_Kind = Kind;
 		if(View)
@@ -1014,12 +1020,16 @@ void EroMarketTick(CGameClient *G)
 	WasOnline = EroSession::Online;
 	Market.Init(G);
 	Market.Tick(G);
+	if(!Market.m_Rendered && Market.m_WasVisible && Market.m_View >= 5)
+		s_aMixers[Market.m_View - 5].Clear(G);
 	Market.m_WasVisible = Market.m_Rendered;
 	Market.m_Rendered = false;
 	ContinuePreset(G);
 }
 void EroMarketShutdown(CGameClient *G)
 {
+	for(auto &Mixer : s_aMixers)
+		Mixer.Clear(G);
 	if(Market.m_Scan)
 		Market.m_Scan->Abort();
 	if(Market.m_CacheScan)
@@ -1100,7 +1110,7 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	if(First)
 	{
 		Market.ScanCache(G);
-		Market.m_View = EroMemory::Index(EroMemory::MARKET_VIEW, 4);
+		Market.m_View = EroMemory::Index(EroMemory::MARKET_VIEW, 6);
 		Market.m_Kind = EroMemory::Index(EroMemory::MARKET_KIND, NUM_KINDS - 1);
 		Market.m_LocalPage = EroMemory::Index(EroMemory::MARKET_LOCAL, 10000);
 		Market.m_Page = 1 + EroMemory::Index(EroMemory::MARKET_PAGE, 9999);
@@ -1108,7 +1118,7 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 		Market.m_Source = EroMemory::Index(EroMemory::MARKET_SOURCE, Market.m_View == 2 ? 2 : 3);
 		Market.m_Order = EroMemory::Index(EroMemory::MARKET_ORDER, 3);
 		Market.m_Popular = EroMemory::Flag(47);
-		if(Market.m_View == 1 || Market.m_View == 2 || Market.m_View == 4)
+		if(Market.m_View == 1 || Market.m_View == 2 || Market.m_View >= 4)
 			Market.Scan(G);
 	}
 	EroMemory::CScope Memory(56 + Market.m_View);
@@ -1168,20 +1178,21 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	Side.Draw(MenuPalette.m_Panel, IGraphics::CORNER_ALL, 6);
 	Side.Margin(4, &Side);
 	const char *apIcons[] = {FontIcon::DICE_ONE, FontIcon::USER, FontIcon::LAYER_GROUP, FontIcon::STAR, FontIcon::HEART, FontIcon::IMAGE, FontIcon::MAP};
-	static CButtonContainer s_Categories[NUM_KINDS], s_Sections[4];
+	const float SidePitch = std::min(27.f, (Side.h - 12) / (NUM_KINDS + 6));
+	static CButtonContainer s_Categories[NUM_KINDS], s_Sections[6];
 	for(int I = 0; I < NUM_KINDS; ++I)
 	{
-		Side.HSplitTop(27, &Bar, &Side);
+		Side.HSplitTop(SidePitch, &Bar, &Side);
 		if(Button(G, s_Categories[I], Bar, Localize(CATEGORIES[I].m_pLabel), Market.m_View == 0 && Market.m_Kind == I, apIcons[I]))
 		{
 			Navigate(G, 0, I);
 		}
 	}
 	Side.HSplitTop(12, nullptr, &Side);
-	const char *Labels[] = {"Library", "Favorites", "Downloads", "Collections"};
-	for(int I = 0; I < 4; ++I)
+	const char *Labels[] = {"Library", "Favorites", "Downloads", "Collections", "My GameSkin", "My particles"};
+	for(int I = 0; I < 6; ++I)
 	{
-		Side.HSplitTop(27, &Bar, &Side);
+		Side.HSplitTop(SidePitch, &Bar, &Side);
 		if(Button(G, s_Sections[I], Bar, Localize(Labels[I]), Market.m_View == I + 1))
 			Navigate(G, I + 1, Market.m_Kind);
 	}
@@ -1192,6 +1203,11 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	EroMemory::Values[EroMemory::MARKET_ORDER] = Market.m_Order;
 	EroMemory::Values[EroMemory::MARKET_PAGE] = !Market.m_View && Market.m_Search.IsEmpty() && !s_Auto ? Market.m_Page - 1 : 0;
 	EroMemory::Set(47, Market.m_Popular);
+	if(Market.m_View >= 5)
+	{
+		RenderMixer(G, View, Market.m_View == 6);
+		return;
+	}
 	EroMemory::CScope::Select(Market.m_View ? 28 + Market.m_View - 1 : 56 + Market.m_Kind);
 	if(Market.m_View == 3)
 	{
