@@ -7043,3 +7043,15 @@ Spectator (0 = inherit)
 
 Group by map
 == По картам
+
+Filmstrip
+== Лента
+
+Set name
+== Название набора
+
+Save failed
+== Ошибка сохранения
+
+Missing resource
+== Ресурс не найден

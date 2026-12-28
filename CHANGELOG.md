@@ -1,3 +1,17 @@
+# EroClient 11.6.0-alpha.32 — Ero Market Mix UX
+
+## Русский
+- В Market откройте «Мой GameSkin» или «Мои частицы». Слева выберите элемент, в центре сравните его в установленных наборах, справа проверьте выбор и сохраните результат.
+- Три размера карточек, горизонтальная лента со стрелками и прокруткой, отдельная позиция для каждой категории. Звезда сохраняет избранный спрайт.
+- Поиск понимает русские и английские названия, авторов, ключевые слова категорий, распространённые синонимы, транслитерацию и ошибки раскладки. Сначала идут точные совпадения. Доступность метаданных зависит от источника.
+- Все четыре слота можно переименовать. Сохранённые рецепты Alpha.31 совместимы. Миниатюры загружаются по мере необходимости. Оригинальные PNG остаются без изменений.
+
+## English
+- Open My GameSkin or My particles in Market. Choose a sprite on the left, compare installed sets in the center, then preview and save your choice on the right.
+- Three card sizes, a horizontal filmstrip with arrow and wheel controls, and separate scroll positions for each category. Star individual sprites to keep them in Favorites.
+- Search by name, author or category keywords in English or Russian. Exact matches come first, with support for typos, common synonyms, transliteration and keyboard layout errors. Metadata depends on the source.
+- Rename any of the four slots. Alpha.31 recipes remain compatible. Thumbnails load on demand and original PNGs stay intact.
+
 # EroClient 11.6.0-alpha.31 — Customization & Quality
 
 ## Русский

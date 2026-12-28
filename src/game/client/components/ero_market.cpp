@@ -4,6 +4,7 @@
 #include "ero_browser_style.h"
 #include "ero_experience.h"
 #include "ero_market_assets.h"
+#include "ero_mix_search.h"
 #include "ero_pack.h"
 #include "ero_sakura.h"
 #include "ero_session.h"
@@ -1134,6 +1135,9 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	Head.VSplitLeft(30, nullptr, &Head);
 	static int s_Size = -1;
 	static bool s_Auto = true;
+	static int s_Ribbon = -1;
+	if(s_Ribbon < 0)
+		s_Ribbon = Read(G->Storage(), "ero-market/mix-ribbon", 1) == "1";
 	if(s_Size < 0)
 	{
 		const auto Choice = Read(G->Storage(), "ero-market/grid", 2);
@@ -1151,7 +1155,15 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 		s_Size = (s_Size + 1) % 3;
 		SaveGrid();
 	}
-	if(Button(G, s_Mode, Mode, Localize(s_Auto ? "Scroll" : "Pages")))
+	if(Market.m_View >= 5)
+	{
+		if(Button(G, s_Mode, Mode, Localize(s_Ribbon ? "Filmstrip" : "Grid")))
+		{
+			s_Ribbon ^= 1;
+			Store(G->Storage(), "ero-market/mix-ribbon", std::to_string(s_Ribbon));
+		}
+	}
+	else if(Button(G, s_Mode, Mode, Localize(s_Auto ? "Scroll" : "Pages")))
 	{
 		s_Auto = !s_Auto;
 		SaveGrid();
@@ -1205,7 +1217,7 @@ void EroMarketRender(CGameClient *G, IHttp *Http, CUIRect View)
 	EroMemory::Set(47, Market.m_Popular);
 	if(Market.m_View >= 5)
 	{
-		RenderMixer(G, View, Market.m_View == 6);
+		RenderMixer(G, View, Market.m_View == 6, s_Size, s_Ribbon);
 		return;
 	}
 	EroMemory::CScope::Select(Market.m_View ? 28 + Market.m_View - 1 : 56 + Market.m_Kind);

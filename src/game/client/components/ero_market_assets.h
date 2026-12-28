@@ -38,7 +38,9 @@ namespace EroMarketAssets
 	struct CAsset
 	{
 		int m_Kind = 0, m_Id = 0, m_Size = 0, m_Width = 0, m_Height = 0;
-		std::string m_Name, m_Author, m_Hash, m_File, m_Thumb;
+		std::string m_Name, m_Author, m_Hash, m_File, m_Thumb, m_Tags;
+		std::string m_MixPath; // Runtime-only local atlas path, never read from remote metadata.
+		int m_GridX = 0, m_GridY = 0;
 		bool m_Local = false;
 		std::string Key() const { return m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
 		std::string LocalName() const { return m_Local ? m_Name : "ero_" + m_Hash.substr(0, 18); }

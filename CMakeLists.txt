@@ -2862,6 +2862,7 @@ if(CLIENT)
     components/ero_market_assets.h
     components/ero_migration.cpp
     components/ero_migration.h
+    components/ero_mix_search.h
     components/ero_pack.h
     components/ero_menu_style.h
     components/ero_motion.h

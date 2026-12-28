@@ -54,6 +54,20 @@ namespace EroMarketAssets
 		A.m_Height = Number(V, "height");
 		A.m_Name = Field(V, "name");
 		A.m_Author = Field(V["author"], "name");
+		A.m_Tags = Field(V, "tags");
+		if(!Plain(A.m_Tags, 256))
+			A.m_Tags.clear();
+		const auto &Tags = V["tags"];
+		if(Tags.type == json_array)
+		{
+			for(unsigned i = 0; i < std::min(16u, Tags.u.array.length); ++i)
+			{
+				const auto &Tag = Tags[i];
+				const std::string Name = Tag.type == json_string ? std::string(Tag.u.string.ptr, Tag.u.string.length) : Field(Tag, "name");
+				if(Plain(Name, 48) && A.m_Tags.size() + Name.size() < 256)
+					A.m_Tags += " " + Name;
+			}
+		}
 		A.m_Hash = Field(V, "checksum");
 		A.m_File = Field(V, "file_path");
 		A.m_Thumb = Field(V, "thumbnail_path");
@@ -76,6 +90,8 @@ namespace EroMarketAssets
 		Int("width", A.m_Width);
 		Int("height", A.m_Height);
 		Str("name", A.m_Name);
+		if(!A.m_Tags.empty())
+			Str("tags", A.m_Tags);
 		Str("status", "accepted");
 		Str("checksum", A.m_Hash);
 		Str("file_path", A.m_File);
@@ -251,30 +267,40 @@ namespace EroMarketAssets
 
 	void CAssetValidation::Run()
 	{
-		// Only the gallery may use a derivative. Installation always validates the original.
-		if(m_pStorage)
+		if(m_pStorage && m_Card && m_Asset.m_Local && !m_Asset.m_MixPath.empty())
 		{
-			if(m_Card && !m_Asset.m_Local)
-			{
-				m_Bytes = Read(m_pStorage, "ero-market/cache/card-" + m_Asset.m_Hash + ".png", 1024 * 1024);
-				m_Thumbnail = !m_Bytes.empty();
-			}
-			if(!m_Thumbnail)
-			{
-				m_Bytes = ReadAsset(m_pStorage, m_Asset);
-				if(m_Bytes.empty() && !m_Asset.m_Local)
-					m_Bytes = Read(m_pStorage, "ero-market/cache/orig-" + m_Asset.m_Hash + ".png", MAX_FILE);
-			}
-		}
-		if(m_Card && m_Thumbnail)
-		{
-			int W, H;
-			m_Valid = PngHeader(reinterpret_cast<const uint8_t *>(m_Bytes.data()), m_Bytes.size(), m_Asset.m_Kind, W, H) &&
-				W <= 1024 && H <= 1024 && W * m_Asset.m_Height == H * m_Asset.m_Width &&
-				Decode(m_Bytes, m_Image, nullptr) && (m_Image.m_Format == CImageInfo::FORMAT_RGBA || m_Asset.m_Kind == MAPART);
+			m_Bytes = ReadFrom(m_pStorage, m_Asset.m_MixPath, MAX_FILE, IStorage::TYPE_ALL);
+			m_Valid = Decode(m_Bytes, m_Image, nullptr) && m_Image.m_Format == CImageInfo::FORMAT_RGBA &&
+				m_Asset.m_GridX > 0 && m_Asset.m_GridY > 0 &&
+				m_Image.m_Width % m_Asset.m_GridX == 0 && m_Image.m_Height % m_Asset.m_GridY == 0;
 		}
 		else
-			m_Valid = Decode(m_Bytes, m_Image, &m_Asset);
+		{
+			// Only the gallery may use a derivative. Installation always validates the original.
+			if(m_pStorage)
+			{
+				if(m_Card && !m_Asset.m_Local)
+				{
+					m_Bytes = Read(m_pStorage, "ero-market/cache/card-" + m_Asset.m_Hash + ".png", 1024 * 1024);
+					m_Thumbnail = !m_Bytes.empty();
+				}
+				if(!m_Thumbnail)
+				{
+					m_Bytes = ReadAsset(m_pStorage, m_Asset);
+					if(m_Bytes.empty() && !m_Asset.m_Local)
+						m_Bytes = Read(m_pStorage, "ero-market/cache/orig-" + m_Asset.m_Hash + ".png", MAX_FILE);
+				}
+			}
+			if(m_Card && m_Thumbnail)
+			{
+				int W, H;
+				m_Valid = PngHeader(reinterpret_cast<const uint8_t *>(m_Bytes.data()), m_Bytes.size(), m_Asset.m_Kind, W, H) &&
+					W <= 1024 && H <= 1024 && W * m_Asset.m_Height == H * m_Asset.m_Width &&
+					Decode(m_Bytes, m_Image, nullptr) && (m_Image.m_Format == CImageInfo::FORMAT_RGBA || m_Asset.m_Kind == MAPART);
+			}
+			else
+				m_Valid = Decode(m_Bytes, m_Image, &m_Asset);
+		}
 		if(m_Card && m_Valid && std::max(m_Image.m_Width, m_Image.m_Height) > 512)
 		{
 			float Scale = 512.f / std::max(m_Image.m_Width, m_Image.m_Height);
