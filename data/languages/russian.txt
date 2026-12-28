@@ -6914,3 +6914,24 @@ Particle density
 
 Reduce decoration in crowds
 == Меньше частиц в толпе
+
+Entity textures
+== Текстуры Entities
+
+Saturation
+== Насыщенность
+
+Entity brightness
+== Яркость тайлов
+
+Entity contrast
+== Контраст тайлов
+
+Entity saturation
+== Насыщенность тайлов
+
+Entity texture sampling
+== Фильтрация тайлов
+
+Entity background blur
+== Размытие фона Entities

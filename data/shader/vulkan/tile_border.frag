@@ -23,7 +23,17 @@ void main()
 	vec3 realTexCoords = vec3(fract(TexCoord.xy), TexCoord.z);
 	vec2 dx = dFdx(TexCoord.xy);
 	vec2 dy = dFdy(TexCoord.xy);
-	vec4 tex = textureGrad(gTextureSampler, realTexCoords, dx, dy);
+	vec4 tex;
+	if(ClarityVariant == 1 && gClarity.w == 1.0)
+	{
+		vec2 dims = vec2(textureSize(gTextureSampler, 0).xy);
+		vec2 center = (floor(realTexCoords.xy * dims) + 0.5) / dims;
+		tex = textureLod(gTextureSampler, vec3(center, TexCoord.z), 0.0);
+	}
+	else if(ClarityVariant == 1 && gClarity.w == 2.0)
+		tex = textureGrad(gTextureSampler, realTexCoords, dx * 1.68179, dy * 1.68179);
+	else
+		tex = textureGrad(gTextureSampler, realTexCoords, dx, dy);
 	FragClr = tex * gColorBO.gVertColor;
 #else
 	FragClr = gColorBO.gVertColor;

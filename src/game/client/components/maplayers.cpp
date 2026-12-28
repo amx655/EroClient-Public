@@ -67,5 +67,11 @@ void CMapLayers::OnRender()
 		g_Config.m_EroWorldSat != 100 || g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 ||
 		g_Config.m_EroSampling || g_Config.m_EroSoftBg;
 	m_Params.m_pWorldLayers = AdjustMap && m_OnlineOnly && (m_Type == ERenderType::RENDERTYPE_BACKGROUND || m_Type == ERenderType::RENDERTYPE_FOREGROUND) ? m_pLayers : nullptr;
+	// BACKGROUND_FORCE only renders the design preceding the game layer.
+	if(m_OnlineOnly && m_Type == ERenderType::RENDERTYPE_BACKGROUND_FORCE && g_Config.m_EroEntityBlur)
+		m_Params.m_pWorldLayers = m_pLayers;
+	m_Params.m_AdjustEntities = m_OnlineOnly && m_Type == ERenderType::RENDERTYPE_FOREGROUND &&
+		m_Params.m_EntityOverlayVal > 0 && (g_Config.m_EroEntityLight != 100 || g_Config.m_EroEntityContrast != 100 ||
+			g_Config.m_EroEntitySat != 100 || g_Config.m_EroEntitySampling);
 	m_MapRenderer.Render(m_Params);
 }

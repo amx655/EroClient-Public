@@ -371,3 +371,8 @@
 {14, 45, -1, "Weapon saturation", "clarity визуал насыщенность насыщенность оружия color separation"},
 {14, 46, -1, "Particle saturation", "clarity визуал частицы насыщенность частиц particles"},
 {14, 46, -1, "Reduce decoration in crowds", "clarity визуал плотность частиц меньше частиц в толпе particle density"},
+{14, 44, -1, "Entity brightness", "entities наложение яркость тайлов light"},
+{14, 44, -1, "Entity contrast", "entities наложение контраст тайлов contrast"},
+{14, 44, -1, "Entity saturation", "entities наложение насыщенность тайлов sat"},
+{14, 44, -1, "Entity texture sampling", "entities наложение фильтрация тайлов sampling"},
+{14, 44, -1, "Entity background blur", "entities наложение размытие фона entities blur"},

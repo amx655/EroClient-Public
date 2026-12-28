@@ -23,7 +23,21 @@ void main()
 	vec3 realTexCoords = vec3(fract(TexCoord.xy), TexCoord.z);
 	vec2 dx = dFdx(TexCoord.xy);
 	vec2 dy = dFdy(TexCoord.xy);
+#if ERO_VARIANT == 1 && __VERSION__ >= 130 && !defined(TW_TILE_3D_TEXTURED)
+	vec4 tex;
+	if(gClarity.w == 1.0)
+	{
+		vec2 dims = vec2(textureSize(gTextureSampler, 0).xy);
+		vec2 center = (floor(realTexCoords.xy * dims) + 0.5) / dims;
+		tex = textureLod(gTextureSampler, vec3(center, TexCoord.z), 0.0);
+	}
+	else if(gClarity.w == 2.0)
+		tex = textureGrad(gTextureSampler, realTexCoords, dx * 1.68179, dy * 1.68179);
+	else
+		tex = textureGrad(gTextureSampler, realTexCoords, dx, dy);
+#else
 	vec4 tex = textureGrad(gTextureSampler, realTexCoords, dx, dy);
+#endif
 	FragClr = tex * gVertColor;
 #else
 	FragClr = gVertColor;

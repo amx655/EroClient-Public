@@ -565,6 +565,11 @@ ColorRGBA CRenderLayerTile::GetRenderColor(const CRenderLayerParams &Params) con
 // Adjust design passes only. Never fade foreground occluders or entity overlays.
 static void BeginWorldPass(IGraphics *pGraphics, const CRenderLayerParams &Params, int Group, float &Alpha)
 {
+	if(Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND_FORCE)
+	{
+		pGraphics->SetClarity(vec4(0, 0, 0, 4.f * g_Config.m_EroEntityBlur));
+		return;
+	}
 	bool Blur = false;
 	if(Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND &&
 		(g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 || g_Config.m_EroSoftBg))
@@ -583,6 +588,10 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 	UseTexture(GetTexture());
 	ColorRGBA Color = GetRenderColor(Params);
 	const bool World = Params.m_pWorldLayers && !IsEntity();
+	const bool Atlas = Params.m_AdjustEntities && UsesEntityAtlas();
+	if(Atlas)
+		Graphics()->SetClarity(vec4((g_Config.m_EroEntityLight - 100) * 0.01f, (g_Config.m_EroEntityContrast - 100) * 0.01f,
+			(g_Config.m_EroEntitySat - 100) * 0.01f, float(g_Config.m_EroEntitySampling)));
 	if(World)
 		BeginWorldPass(Graphics(), Params, m_GroupId, Color.a);
 	if(Graphics()->IsTileBufferingEnabled() && Params.m_TileAndQuadBuffering)
@@ -594,7 +603,7 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 		RenderTileLayerNoTileBuffer(Color, Params);
 	}
 
-	if(World)
+	if(World || Atlas)
 		Graphics()->SetClarity({});
 
 	if(Params.m_DebugRenderTileClips && m_LayerClip.has_value())
@@ -1611,6 +1620,8 @@ void CRenderLayerEntityTele::RenderTileLayerWithTileBuffer(const ColorRGBA &Colo
 	RenderTileLayer(Color, Params);
 	if(Params.m_RenderText)
 	{
+		if(Params.m_AdjustEntities)
+			Graphics()->SetClarity({}); // Keep number overlays legible.
 		Graphics()->TextureSet(m_pMapImages->GetOverlayCenter());
 		RenderTileLayer(Color, Params, &m_VisualTeleNumbers.value());
 	}
@@ -1782,6 +1793,8 @@ void CRenderLayerEntitySwitch::RenderTileLayerWithTileBuffer(const ColorRGBA &Co
 	RenderTileLayer(Color, Params);
 	if(Params.m_RenderText)
 	{
+		if(Params.m_AdjustEntities)
+			Graphics()->SetClarity({}); // Keep number overlays legible.
 		Graphics()->TextureSet(m_pMapImages->GetOverlayTop());
 		RenderTileLayer(Color, Params, &m_VisualSwitchNumberTop.value());
 		Graphics()->TextureSet(m_pMapImages->GetOverlayBottom());
