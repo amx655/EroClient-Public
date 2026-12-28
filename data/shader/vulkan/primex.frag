@@ -15,6 +15,7 @@ layout (location = 0) noperspective in vec2 texCoord;
 layout (location = 1) noperspective in vec4 vertColor;
 
 layout (location = 0) out vec4 FragClr;
+layout(constant_id = 0) const int ClarityVariant = 0;
 void main()
 {
 #ifdef TW_TEXTURED
@@ -23,6 +24,8 @@ void main()
 #else
 	FragClr = vertColor * gColorBO.gVerticesColor;
 #endif
+	if(ClarityVariant == 0)
+		return;
 	if(gClarity.w < 0.0)
 		FragClr.rgb = vec3(gClarity.w == -1.0 ? 1.0 : 0.0);
 	else

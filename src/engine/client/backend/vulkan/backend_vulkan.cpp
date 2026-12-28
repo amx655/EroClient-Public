@@ -642,6 +642,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 
 	struct SPipelineContainer
 	{
+		int m_ClarityVariant = -1;
 		// 3 blend modes - 2 viewport & scissor modes - 2 texture modes
 		std::array<std::array<std::array<VkPipelineLayout, VULKAN_BACKEND_TEXTURE_MODE_COUNT>, VULKAN_BACKEND_CLIP_MODE_COUNT>, VULKAN_BACKEND_BLEND_MODE_COUNT> m_aaaPipelineLayouts;
 		std::array<std::array<std::array<VkPipeline, VULKAN_BACKEND_TEXTURE_MODE_COUNT>, VULKAN_BACKEND_CLIP_MODE_COUNT>, VULKAN_BACKEND_BLEND_MODE_COUNT> m_aaaPipelines;
@@ -1020,14 +1021,14 @@ private:
 	SPipelineContainer m_StandardLinePipeline;
 	SPipelineContainer m_Standard3DPipeline;
 	SPipelineContainer m_TextPipeline;
-	SPipelineContainer m_TilePipeline;
-	SPipelineContainer m_TileBorderPipeline;
-	SPipelineContainer m_PrimExPipeline;
-	SPipelineContainer m_PrimExRotationlessPipeline;
-	SPipelineContainer m_SpriteMultiPipeline;
-	SPipelineContainer m_SpriteMultiPushPipeline;
-	SPipelineContainer m_QuadPipeline;
-	SPipelineContainer m_QuadGroupedPipeline;
+	SPipelineContainer m_aTilePipeline[3];
+	SPipelineContainer m_aTileBorderPipeline[3];
+	SPipelineContainer m_aPrimExPipeline[3];
+	SPipelineContainer m_aPrimExRotationlessPipeline[3];
+	SPipelineContainer m_aSpriteMultiPipeline[3];
+	SPipelineContainer m_aSpriteMultiPushPipeline[3];
+	SPipelineContainer m_aQuadPipeline[3];
+	SPipelineContainer m_aQuadGroupedPipeline[3];
 
 	std::vector<VkPipeline> m_vLastPipeline;
 
@@ -3262,20 +3263,20 @@ protected:
 			return GetPipeline(m_StandardPipeline, IsTextured, BlendModeIndex, DynamicIndex);
 	}
 
-	VkPipelineLayout &GetTileLayerPipeLayout(bool IsBorder, bool IsTextured, size_t BlendModeIndex, size_t DynamicIndex)
+	VkPipelineLayout &GetTileLayerPipeLayout(int Variant, bool IsBorder, bool IsTextured, size_t BlendModeIndex, size_t DynamicIndex)
 	{
 		if(!IsBorder)
-			return GetPipeLayout(m_TilePipeline, IsTextured, BlendModeIndex, DynamicIndex);
+			return GetPipeLayout(m_aTilePipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 		else
-			return GetPipeLayout(m_TileBorderPipeline, IsTextured, BlendModeIndex, DynamicIndex);
+			return GetPipeLayout(m_aTileBorderPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 	}
 
-	VkPipeline &GetTileLayerPipe(bool IsBorder, bool IsTextured, size_t BlendModeIndex, size_t DynamicIndex)
+	VkPipeline &GetTileLayerPipe(int Variant, bool IsBorder, bool IsTextured, size_t BlendModeIndex, size_t DynamicIndex)
 	{
 		if(!IsBorder)
-			return GetPipeline(m_TilePipeline, IsTextured, BlendModeIndex, DynamicIndex);
+			return GetPipeline(m_aTilePipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 		else
-			return GetPipeline(m_TileBorderPipeline, IsTextured, BlendModeIndex, DynamicIndex);
+			return GetPipeline(m_aTileBorderPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 	}
 
 	void GetStateIndices(const SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SState &State, bool &IsTextured, size_t &BlendModeIndex, size_t &DynamicIndex, size_t &AddressModeIndex)
@@ -3423,8 +3424,9 @@ protected:
 		size_t DynamicIndex;
 		size_t AddressModeIndex;
 		GetStateIndices(ExecBuffer, State, IsTextured, BlendModeIndex, DynamicIndex, AddressModeIndex);
-		auto &PipeLayout = GetTileLayerPipeLayout(IsBorder, IsTextured, BlendModeIndex, DynamicIndex);
-		auto &PipeLine = GetTileLayerPipe(IsBorder, IsTextured, BlendModeIndex, DynamicIndex);
+		const int Variant = State.ClarityVariant(IsTextured && !IsBorder);
+		auto &PipeLayout = GetTileLayerPipeLayout(Variant, IsBorder, IsTextured, BlendModeIndex, DynamicIndex);
+		auto &PipeLine = GetTileLayerPipe(Variant, IsBorder, IsTextured, BlendModeIndex, DynamicIndex);
 
 		VkCommandBuffer *pCommandBuffer;
 		if(!GetGraphicCommandBuffer(pCommandBuffer, ExecBuffer.m_ThreadIndex))
@@ -3459,7 +3461,8 @@ protected:
 
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, VertexPushConstantSize, &VertexPushConstants);
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(SUniformTileGPosBorder) + sizeof(SUniformTileGVertColorAlign), FragPushConstantSize, &FragPushConstants);
-		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &State.m_Clarity);
+		if(Variant != 0)
+			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &State.m_Clarity);
 
 		size_t DrawCount = IndicesDrawNum;
 		vkCmdBindIndexBuffer(CommandBuffer, ExecBuffer.m_IndexBuffer, 0, VK_INDEX_TYPE_UINT32);
@@ -4817,6 +4820,13 @@ public:
 		if(!CreateShaders(pVertName, pFragName, aShaderStages, Module))
 			return false;
 
+		// Fragment specialization removes unused paths before drawing. Standard
+		// and text shaders have no Clarity constant.
+		const VkSpecializationMapEntry Entry{0, 0, sizeof(int)};
+		const VkSpecializationInfo Info{1, &Entry, sizeof(int), &PipeContainer.m_ClarityVariant};
+		if(PipeContainer.m_ClarityVariant >= 0)
+			aShaderStages[1].pSpecializationInfo = &Info;
+
 		bool HasSampler = TexMode == VULKAN_BACKEND_TEXTURE_MODE_TEXTURED;
 
 		VkPipelineVertexInputStateCreateInfo VertexInputInfo{};
@@ -5066,7 +5076,12 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreateTileGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, IsBorder, !IsBorder ? m_TilePipeline : m_TileBorderPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < (HasSampler && !IsBorder ? 3 : 2); ++Variant)
+				{
+					m_aTilePipeline[Variant].m_ClarityVariant = Variant;
+					m_aTileBorderPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreateTileGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, IsBorder, !IsBorder ? m_aTilePipeline[Variant] : m_aTileBorderPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5106,7 +5121,12 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreatePrimExGraphicsPipelineImpl(pVertName, pFragName, Rotationless, Rotationless ? m_PrimExRotationlessPipeline : m_PrimExPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < 2; ++Variant)
+				{
+					m_aPrimExRotationlessPipeline[Variant].m_ClarityVariant = Variant;
+					m_aPrimExPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreatePrimExGraphicsPipelineImpl(pVertName, pFragName, Rotationless, Rotationless ? m_aPrimExRotationlessPipeline[Variant] : m_aPrimExPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5231,7 +5251,11 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreateSpriteMultiGraphicsPipelineImpl(pVertName, pFragName, m_SpriteMultiPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < 2; ++Variant)
+				{
+					m_aSpriteMultiPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreateSpriteMultiGraphicsPipelineImpl(pVertName, pFragName, m_aSpriteMultiPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5269,7 +5293,11 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreateSpriteMultiPushGraphicsPipelineImpl(pVertName, pFragName, m_SpriteMultiPushPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < 2; ++Variant)
+				{
+					m_aSpriteMultiPushPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreateSpriteMultiPushGraphicsPipelineImpl(pVertName, pFragName, m_aSpriteMultiPushPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5316,7 +5344,11 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreateQuadGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, m_QuadPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < (HasSampler ? 3 : 2); ++Variant)
+				{
+					m_aQuadPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreateQuadGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, m_aQuadPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5355,7 +5387,11 @@ public:
 		{
 			for(size_t j = 0; j < VULKAN_BACKEND_CLIP_MODE_COUNT; ++j)
 			{
-				Ret &= CreateQuadGroupedGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, m_QuadGroupedPipeline, TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				for(int Variant = 0; Variant < (HasSampler ? 3 : 2); ++Variant)
+				{
+					m_aQuadGroupedPipeline[Variant].m_ClarityVariant = Variant;
+					Ret &= CreateQuadGroupedGraphicsPipelineImpl<HasSampler>(pVertName, pFragName, m_aQuadGroupedPipeline[Variant], TexMode, EVulkanBackendBlendModes(i), EVulkanBackendClipModes(j));
+				}
 			}
 		}
 
@@ -5550,14 +5586,22 @@ public:
 		m_StandardLinePipeline.Destroy(m_VKDevice);
 		m_Standard3DPipeline.Destroy(m_VKDevice);
 		m_TextPipeline.Destroy(m_VKDevice);
-		m_TilePipeline.Destroy(m_VKDevice);
-		m_TileBorderPipeline.Destroy(m_VKDevice);
-		m_PrimExPipeline.Destroy(m_VKDevice);
-		m_PrimExRotationlessPipeline.Destroy(m_VKDevice);
-		m_SpriteMultiPipeline.Destroy(m_VKDevice);
-		m_SpriteMultiPushPipeline.Destroy(m_VKDevice);
-		m_QuadPipeline.Destroy(m_VKDevice);
-		m_QuadGroupedPipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aTilePipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aTileBorderPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aPrimExPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aPrimExRotationlessPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aSpriteMultiPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aSpriteMultiPushPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aQuadPipeline)
+			Pipeline.Destroy(m_VKDevice);
+		for(auto &Pipeline : m_aQuadGroupedPipeline)
+			Pipeline.Destroy(m_VKDevice);
 
 		DestroyFramebuffers();
 
@@ -7257,8 +7301,9 @@ public:
 		size_t DynamicIndex;
 		size_t AddressModeIndex;
 		GetStateIndices(ExecBuffer, pCommand->m_State, IsTextured, BlendModeIndex, DynamicIndex, AddressModeIndex);
-		auto &PipeLayout = GetPipeLayout(CanBeGrouped ? m_QuadGroupedPipeline : m_QuadPipeline, IsTextured, BlendModeIndex, DynamicIndex);
-		auto &PipeLine = GetPipeline(CanBeGrouped ? m_QuadGroupedPipeline : m_QuadPipeline, IsTextured, BlendModeIndex, DynamicIndex);
+		const int Variant = pCommand->m_State.ClarityVariant(IsTextured);
+		auto &PipeLayout = GetPipeLayout(CanBeGrouped ? m_aQuadGroupedPipeline[Variant] : m_aQuadPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
+		auto &PipeLine = GetPipeline(CanBeGrouped ? m_aQuadGroupedPipeline[Variant] : m_aQuadPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 
 		VkCommandBuffer *pCommandBuffer;
 		if(!GetGraphicCommandBuffer(pCommandBuffer, ExecBuffer.m_ThreadIndex))
@@ -7287,7 +7332,8 @@ public:
 
 			mem_copy(PushConstantVertex.m_aPos, m.data(), sizeof(PushConstantVertex.m_aPos));
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(SUniformQuadGroupedGPos), &PushConstantVertex);
-			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
+			if(Variant != 0)
+				vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
 
 			VkDeviceSize IndexOffset = (VkDeviceSize)((ptrdiff_t)(pCommand->m_QuadOffset) * 6);
 			vkCmdDrawIndexed(CommandBuffer, static_cast<uint32_t>(DrawCount * 6), 1, IndexOffset, 0, 0);
@@ -7299,7 +7345,8 @@ public:
 			PushConstantVertex.m_QuadOffset = pCommand->m_QuadOffset;
 
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(PushConstantVertex), &PushConstantVertex);
-			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
+			if(Variant != 0)
+				vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
 
 			size_t RenderOffset = 0;
 			while(DrawCount > 0)
@@ -7475,8 +7522,9 @@ public:
 		size_t DynamicIndex;
 		size_t AddressModeIndex;
 		GetStateIndices(ExecBuffer, pCommand->m_State, IsTextured, BlendModeIndex, DynamicIndex, AddressModeIndex);
-		auto &PipeLayout = GetPipeLayout(IsRotationless ? m_PrimExRotationlessPipeline : m_PrimExPipeline, IsTextured, BlendModeIndex, DynamicIndex);
-		auto &PipeLine = GetPipeline(IsRotationless ? m_PrimExRotationlessPipeline : m_PrimExPipeline, IsTextured, BlendModeIndex, DynamicIndex);
+		const int Variant = pCommand->m_State.ClarityVariant();
+		auto &PipeLayout = GetPipeLayout(IsRotationless ? m_aPrimExRotationlessPipeline[Variant] : m_aPrimExPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
+		auto &PipeLine = GetPipeline(IsRotationless ? m_aPrimExRotationlessPipeline[Variant] : m_aPrimExPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 
 		VkCommandBuffer *pCommandBuffer;
 		if(!GetGraphicCommandBuffer(pCommandBuffer, ExecBuffer.m_ThreadIndex))
@@ -7517,7 +7565,8 @@ public:
 
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, VertexPushConstantSize, &PushConstantVertex);
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(SUniformPrimExGPos) + sizeof(SUniformPrimExGVertColorAlign), sizeof(PushConstantColor), &PushConstantColor);
-		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
+		if(Variant != 0)
+			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
 
 		vkCmdDrawIndexed(CommandBuffer, static_cast<uint32_t>(pCommand->m_DrawNum), 1, 0, 0, 0);
 
@@ -7541,8 +7590,9 @@ public:
 		size_t DynamicIndex;
 		size_t AddressModeIndex;
 		GetStateIndices(ExecBuffer, pCommand->m_State, IsTextured, BlendModeIndex, DynamicIndex, AddressModeIndex);
-		auto &PipeLayout = GetPipeLayout(CanBePushed ? m_SpriteMultiPushPipeline : m_SpriteMultiPipeline, IsTextured, BlendModeIndex, DynamicIndex);
-		auto &PipeLine = GetPipeline(CanBePushed ? m_SpriteMultiPushPipeline : m_SpriteMultiPipeline, IsTextured, BlendModeIndex, DynamicIndex);
+		const int Variant = pCommand->m_State.ClarityVariant();
+		auto &PipeLayout = GetPipeLayout(CanBePushed ? m_aSpriteMultiPushPipeline[Variant] : m_aSpriteMultiPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
+		auto &PipeLine = GetPipeline(CanBePushed ? m_aSpriteMultiPushPipeline[Variant] : m_aSpriteMultiPipeline[Variant], IsTextured, BlendModeIndex, DynamicIndex);
 
 		VkCommandBuffer *pCommandBuffer;
 		if(!GetGraphicCommandBuffer(pCommandBuffer, ExecBuffer.m_ThreadIndex))
@@ -7575,7 +7625,8 @@ public:
 
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(SUniformSpriteMultiPushGPosBase) + sizeof(vec4) * pCommand->m_DrawCount, &PushConstantVertex);
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(SUniformSpriteMultiPushGPos), sizeof(PushConstantColor), &PushConstantColor);
-			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
+			if(Variant != 0)
+				vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
 		}
 		else
 		{
@@ -7589,7 +7640,8 @@ public:
 
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(PushConstantVertex), &PushConstantVertex);
 			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(SUniformSpriteMultiGPos) + sizeof(SUniformSpriteMultiGVertColorAlign), sizeof(PushConstantColor), &PushConstantColor);
-			vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
+			if(Variant != 0)
+				vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 80, sizeof(vec4), &pCommand->m_State.m_Clarity);
 		}
 
 		const int RSPCount = 512;

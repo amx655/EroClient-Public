@@ -63,6 +63,9 @@ void CMapLayers::OnRender()
 	m_Params.m_DebugRenderClusterClips = g_Config.m_DbgRenderClusterClips;
 	m_Params.m_DebugRenderTileClips = g_Config.m_DbgRenderTileClips;
 
-	m_Params.m_pWorldLayers = m_OnlineOnly && (m_Type == ERenderType::RENDERTYPE_BACKGROUND || m_Type == ERenderType::RENDERTYPE_FOREGROUND) ? m_pLayers : nullptr;
+	const bool AdjustMap = g_Config.m_EroWorldLight != 100 || g_Config.m_EroWorldContrast != 100 ||
+		g_Config.m_EroWorldSat != 100 || g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 ||
+		g_Config.m_EroSampling || g_Config.m_EroSoftBg;
+	m_Params.m_pWorldLayers = AdjustMap && m_OnlineOnly && (m_Type == ERenderType::RENDERTYPE_BACKGROUND || m_Type == ERenderType::RENDERTYPE_FOREGROUND) ? m_pLayers : nullptr;
 	m_MapRenderer.Render(m_Params);
 }

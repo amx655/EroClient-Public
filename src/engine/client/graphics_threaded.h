@@ -193,6 +193,14 @@ public:
 		EBlendMode m_BlendMode;
 		EWrapMode m_WrapMode;
 		vec4 m_Clarity{0, 0, 0, 0};
+
+		// Select a compiled program once per draw, never per fragment.
+		int ClarityVariant(bool TexturedMap = false) const
+		{
+			if(m_Clarity.w >= 4.f)
+				return TexturedMap ? 2 : int(m_Clarity.x != 0 || m_Clarity.y != 0 || m_Clarity.z != 0);
+			return int(m_Clarity != vec4{});
+		}
 		int m_Texture;
 		SPoint m_ScreenTL;
 		SPoint m_ScreenBR;

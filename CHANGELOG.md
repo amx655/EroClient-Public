@@ -1,6 +1,7 @@
 # EroClient 11.6.0-alpha.30 — Ero Clarity
 
 ## Русский
+- При отключённых эффектах Clarity используется исходный путь рендера. Размытие параллакса переведено на одну выборку из уменьшенной текстуры.
 - В настройках EroClient появился раздел «Визуал» с поиском и сбросом отдельных групп. По умолчанию сохраняется привычное отображение.
 - Карта — яркость, контраст, насыщенность, прозрачность фоновых слоёв и фильтрация текстур. Мягкий фон работает с текстурами параллакса. Передний план остаётся непрозрачным там, где он закрывает объекты.
 - Entities — прозрачность по типам тайлов, узоры и масштабирование существующей обводки.
@@ -9,6 +10,7 @@
 - Тестовая версия для Windows x64. Для эффектов шейдеров используйте OpenGL 3.3 или Vulkan. Сохраните копию конфигурации перед обновлением.
 
 ## English
+- Disabled Clarity effects use the original rendering path. Parallax blur now samples a reduced mip level once per fragment.
 - New World visuals category with searchable settings and per-group resets. All effects are optional and off by default.
 - Map brightness, contrast, saturation, background layer opacity and texture filtering. Soft background filters parallax textures only. Foreground occluders keep their original opacity.
 - Entities adds per-type tile opacity, block patterns and screen-scaled outlines.

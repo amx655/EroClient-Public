@@ -18,10 +18,13 @@ layout (location = 1) noperspective in vec4 vertColor;
 
 layout (location = 0) out vec4 FragClr;
 
+layout(constant_id = 0) const int ClarityVariant = 0;
 void main()
 {
 	vec4 tex = texture(gTextureSampler, texCoord);
 	FragClr = tex * vertColor * gColorBO.gVerticesColor;
+	if(ClarityVariant == 0)
+		return;
 	if(any(notEqual(gClarity.xyz, vec3(0.0))))
 	{
 		float light = dot(FragClr.rgb, vec3(0.2126, 0.7152, 0.0722));

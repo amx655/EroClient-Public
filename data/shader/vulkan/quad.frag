@@ -52,39 +52,29 @@ layout (location = 1) noperspective in vec2 TexCoord;
 #endif
 
 layout (location = 0) out vec4 FragClr;
+layout(constant_id = 0) const int ClarityVariant = 0;
 void main()
 {
 #ifdef TW_QUAD_TEXTURED
-#if __VERSION__ >= 130 && !defined(TW_TILE_3D_TEXTURED)
 	vec4 TexColor;
-	if(gClarity.w >= 4.0)
-	{
-		// Four bilinear taps implement the separable [1 2 1] kernel on a reduced mip.
-		float level = floor(gClarity.w * 0.25);
-		vec2 d = exp2(level) * 0.5 / vec2(textureSize(gTextureSampler, 0).xy);
-		TexColor = 0.25 * (
-			textureLod(gTextureSampler, TexCoord.xy + d, level) +
-			textureLod(gTextureSampler, TexCoord.xy - d, level) +
-			textureLod(gTextureSampler, TexCoord.xy + vec2(d.x, -d.y), level) +
-			textureLod(gTextureSampler, TexCoord.xy - vec2(d.x, -d.y), level));
-	}
-	else if(gClarity.w == 1.0)
+	if(ClarityVariant == 2)
+		TexColor = textureLod(gTextureSampler, TexCoord, gClarity.w * 0.25 + 1.0);
+	else if(ClarityVariant == 1 && gClarity.w == 1.0)
 	{
 		vec2 dims = vec2(textureSize(gTextureSampler, 0).xy);
 		vec2 center = (floor(TexCoord.xy * dims) + 0.5) / dims;
 		TexColor = textureLod(gTextureSampler, center, 0.0);
 	}
-	else if(gClarity.w == 2.0)
+	else if(ClarityVariant == 1 && gClarity.w == 2.0)
 		TexColor = texture(gTextureSampler, TexCoord.xy, 0.75);
 	else
 		TexColor = texture(gTextureSampler, TexCoord);
-#else
-	vec4 TexColor = texture(gTextureSampler, TexCoord);
-#endif
 	FragClr = TexColor * QuadColor * gQuadBO.gUniEls[QuadIndex].gVertColor;
 #else
 	FragClr = QuadColor * gQuadBO.gUniEls[QuadIndex].gVertColor;
 #endif
+	if(ClarityVariant == 0)
+		return;
 	if(any(notEqual(gClarity.xyz, vec3(0.0))))
 	{
 		float light = dot(FragClr.rgb, vec3(0.2126, 0.7152, 0.0722));

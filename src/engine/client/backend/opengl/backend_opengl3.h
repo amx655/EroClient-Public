@@ -28,16 +28,34 @@ protected:
 
 	CGLSLPrimitiveProgram *m_pPrimitiveProgram;
 	CGLSLPrimitiveProgram *m_pPrimitiveProgramTextured;
-	CGLSLQuadProgram *m_pQuadProgram;
-	CGLSLQuadProgram *m_pQuadProgramTextured;
-	CGLSLQuadProgram *m_pQuadProgramGrouped;
-	CGLSLQuadProgram *m_pQuadProgramTexturedGrouped;
+
+
+
+
 	CGLSLTextProgram *m_pTextProgram;
-	CGLSLPrimitiveExProgram *m_pPrimitiveExProgram;
-	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTextured;
-	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramRotationless;
-	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTexturedRotationless;
-	CGLSLSpriteMultipleProgram *m_pSpriteProgramMultiple;
+
+
+
+
+
+
+	struct SPrograms
+	{
+		CGLSLTileProgram *m_pTileProgram = nullptr;
+		CGLSLTileProgram *m_pTileProgramTextured = nullptr;
+		CGLSLTileProgram *m_pBorderTileProgram = nullptr;
+		CGLSLTileProgram *m_pBorderTileProgramTextured = nullptr;
+		CGLSLQuadProgram *m_pQuadProgram = nullptr;
+		CGLSLQuadProgram *m_pQuadProgramTextured = nullptr;
+		CGLSLQuadProgram *m_pQuadProgramGrouped = nullptr;
+		CGLSLQuadProgram *m_pQuadProgramTexturedGrouped = nullptr;
+		CGLSLPrimitiveExProgram *m_pPrimitiveExProgram = nullptr;
+		CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTextured = nullptr;
+		CGLSLPrimitiveExProgram *m_pPrimitiveExProgramRotationless = nullptr;
+		CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTexturedRotationless = nullptr;
+		CGLSLSpriteMultipleProgram *m_pSpriteProgramMultiple = nullptr;
+	};
+	SPrograms m_aPrograms[3];
 
 	TWGLuint m_LastProgramId;
 
