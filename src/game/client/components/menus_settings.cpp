@@ -2401,7 +2401,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			LabScroll.End();
 			ShowingLab = true;
 		}
-		if(ShowingLab)
+		if(ShowingLab || Folder == 17 || Folder == 16)
 		{
 			// Keep the shared restart warning below the page.
 		}
