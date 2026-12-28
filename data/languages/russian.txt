@@ -6773,3 +6773,45 @@ Resume unsaved HUD edits
 
 Auto-hide inactive chat
 == Автоматически скрывать неактивный чат
+
+Visual offset only. Requires server zoom permission.
+== Только смещение обзора. Сервер должен разрешать масштабирование.
+
+Velocity Camera
+== Смещение по скорости
+
+Camera Stabilizer
+== Стабилизация
+
+Freeze Camera
+== Отключать при заморозке
+
+Smart Recenter
+== Автоцентрирование
+
+Camera Lock (hold)
+== Фиксация (удерживать)
+
+Edit camera in game
+== Настроить камеру в игре
+
+Join a compatible server to preview
+== Для просмотра нужен совместимый сервер
+
+Ero Cursor
+== Курсор Ero
+
+Default
+== Обычный
+
+Ring
+== Кольцо
+
+Diamond
+== Ромб
+
+Ingame cursor scale
+== Размер игрового курсора
+
+Cursor tint
+== Цвет курсора

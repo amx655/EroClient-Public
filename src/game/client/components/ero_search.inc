@@ -1,4 +1,6 @@
 // Settings destinations and bilingual aliases. Page IDs follow CMenus::SETTINGS_*.
+{14, 17, -1, "Camera", "камера velocity freeze stabilizer recenter lock смещение заморозка"},
+{14, 4, -1, "Ero Cursor", "курсор размер цвет cursor"},
 {14, 92, 0, "FPS", " фпс кадры размер цвет прозрачность scale size opacity color position hud"},
 {14, 92, 1, "Prediction", "Предсказание предикт задержка размер цвет прозрачность scale size opacity color position hud"},
 {14, 92, 2, "Ping", "Пинг пинг latency размер цвет прозрачность scale size opacity color position hud"},

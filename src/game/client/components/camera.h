@@ -52,6 +52,16 @@ private:
 	float MinZoomLevel();
 	float MaxZoomLevel();
 
+	// Render-only state. Never feed this into the mouse compensation path.
+	struct CViewOffset
+	{
+		vec2 m_Last{}, m_Filtered{}, m_Lead{}, m_Base{}, m_Shown{};
+		int m_Id = -1;
+		float m_Return = 1;
+		vec2 Step(vec2 Position, vec2 Velocity, vec2 Base, int Id, float Dt, int Lead, int Stability, bool Frozen, bool Recenter, bool Lock);
+	} m_ViewOffset;
+	bool m_ViewHeld = false;
+
 	vec2 m_LastTargetPos;
 	float m_DyncamSmoothingSpeedBias;
 	bool m_CanUseCameraInfo;
@@ -89,6 +99,7 @@ public:
 
 	// DDRace
 
+	void OnRelease() override { m_ViewHeld = false; }
 	void OnConsoleInit() override;
 	void OnReset() override;
 

@@ -96,7 +96,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	// Folder keys are independent of localized labels and navigation order.
 	static const char *const apFolders[12][8] = {
 		{"Themes", "Backgrounds", "Screen", "Interface", "Accessibility"},
-		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce", "Better Spectator"},
+		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce", "Better Spectator", "Camera"},
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
 		{"Team panel", "Notifications"},
@@ -118,7 +118,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	};
 	static constexpr CCategory s_aCategories[] = {
 		{"Visual design", "\uF53F", {1, 2, 4, 3, 5}, {61, 62, 63}},
-		{"Game", "\uF11B", {11, 14, 16}, {12, 13, 15}},
+		{"Game", "\uF11B", {11, 14, 16, 17}, {12, 13, 15}},
 		{"HUD", "\uF0B2", {91, 64, 93}, {}},
 		{"Performance", "\uF201", {31, 32}, {33, 34}},
 		{"Communication", "\uF075", {21, 22, 112}, {}},
@@ -172,6 +172,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 13: return Localize("Check aim timing on a practice map first.");
 		case 14: return Localize("Check server rules before using optional input modes.");
 		case 15: return Localize("Debounce filters repeated presses. Releases still pass through.");
+		case 17: return Localize("Visual offset only. Requires server zoom permission.");
 		case 16: return Localize("Press once to open or close. Use arrows and Enter to select.");
 		case 21: return Localize("Drag the preview to position Ero Chat.");
 		case 22: return Localize("Translation sends text to the selected service. Use a trusted endpoint.");
@@ -1338,12 +1339,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 			return Height;
 		};
 		auto ReadShortcut = [&](CUIRect Row, int Index, const char *pLabel, const char *pCommand) {
-			static CButtonContainer Read[7], Clear[7];
-			static double Error[7]{};
-			static CBindSlot Slots[7] = {EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT};
+			static CButtonContainer Read[8], Clear[8];
+			static double Error[8]{};
+			static CBindSlot Slots[8] = {EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT};
 			static double Refresh = -1;
 			auto &Binds = GameClient()->m_Binds;
-			const char *apCommands[] = {"ero_chat_cursor", nullptr, EroTeam::Commands[0], EroTeam::Commands[1], EroTeam::Commands[2], EroTeam::Commands[3], "ero_why_lag"};
+			const char *apCommands[] = {"ero_chat_cursor", nullptr, EroTeam::Commands[0], EroTeam::Commands[1], EroTeam::Commands[2], EroTeam::Commands[3], "ero_why_lag", "+ero_camera_lock"};
 			if(Now >= Refresh || Now + 1 < Refresh)
 			{
 				Refresh = Now + .5;
@@ -1355,7 +1356,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						const char *pBound = Binds.Get(K, M);
 						if(!pBound || !*pBound)
 							continue;
-						for(int i = 0; i < 7; ++i)
+						for(int i = 0; i < 8; ++i)
 							if(apCommands[i] && Slots[i] == EMPTY_BIND_SLOT && !str_comp(pBound, apCommands[i]))
 								Slots[i] = CBindSlot(K, M);
 					}
@@ -1394,7 +1395,26 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Error[Index] = 0;
 		};
 		bool ShowingLab = false;
-		if(Folder == 16)
+		if(Folder == 17)
+		{
+			MainView.h = 254;
+			auto Body = Group(MainView, Localize("Camera"));
+			Control(Body, Localize("Velocity Camera"), g_Config.m_EroVelocity, 0, 100);
+			Control(Body, Localize("Camera Stabilizer"), g_Config.m_EroStabilizer, 0, 100, "%");
+			static CButtonContainer Freeze, Center, Live;
+			if(g_Config.m_EroVelocity && Tab(&Freeze, Line(Body), Localize("Freeze Camera"), g_Config.m_EroFreeze))
+				g_Config.m_EroFreeze ^= 1;
+			if(Tab(&Center, Line(Body), Localize("Smart Recenter"), g_Config.m_EroRecenter))
+				g_Config.m_EroRecenter ^= 1;
+			ReadShortcut(Line(Body), 7, Localize("Camera Lock (hold)"), "+ero_camera_lock");
+			const bool Ready = Client()->State() == IClient::STATE_ONLINE && GameClient()->m_Snap.m_pLocalCharacter && GameClient()->m_Camera.ZoomAllowed();
+			if(Tab(&Live, Line(Body), Ready ? Localize("Edit camera in game") : Localize("Join a compatible server to preview"), false) && Ready)
+			{
+				Ui()->SetActiveItem(nullptr);
+				m_CameraEditor = true;
+			}
+		}
+		else if(Folder == 16)
 		{
 			static CButtonContainer s_Enable;
 			MainView.h = 145;
@@ -2463,7 +2483,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 							Visible++;
 				float GalleryHeight = 44 + TileHeight * std::max(1, (Visible + Cols - 1) / Cols);
 				Content.h = s_Subsection == 0 ? (Stack ? GalleryHeight + 350 : std::max(340.f, GalleryHeight)) : s_Subsection == 1 ? (Stack ? 474 : 250) :
-																		     (Stack ? 475 : 280);
+																		     (Stack ? 625 : 336);
 				s_ContentScroll.AddRect(Content);
 				Stream.y += Content.h + 8;
 				CUIRect Style = Content, Appearance{};
@@ -2488,7 +2508,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				{
 					Left.w = std::min(Left.w, 760.f);
 					if(Stack)
-						Left.HSplitTop(s_Subsection == 1 ? 250 : 185, &Left, &Right);
+						Left.HSplitTop(s_Subsection == 1 ? 250 : 336, &Left, &Right);
 					else
 						Left.VSplitMid(&Left, &Right, 10);
 					if(Stack)
@@ -2751,7 +2771,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 				TextRender()->TextColor(TextRender()->DefaultTextColor());
 				if(s_Subsection == 2)
 				{
-					Left.h = 185;
+					CUIRect CursorPanel;
+					Left.HSplitTop(185, &Left, &CursorPanel);
+					CursorPanel.HSplitTop(6, nullptr, &CursorPanel);
+					auto Cursor = Group(CursorPanel, Localize("Ero Cursor"));
+					static CButtonContainer Styles[3], ResetTint;
+					const char *apStyles[] = {Localize("Default"), Localize("Ring"), Localize("Diamond")};
+					Choices(Cursor, Styles, apStyles, 3, g_Config.m_EroCursor, 3);
+					Control(Cursor, Localize("Ingame cursor scale"), g_Config.m_TcCursorScale, 0, 500, "%");
+					if(g_Config.m_EroCursor)
+						DoLine_ColorPicker(&ResetTint, 22, 11, 4, &Cursor, Localize("Cursor tint"), &g_Config.m_EroCursorColor, ColorRGBA(1, 1, 1, 1), false, nullptr, false);
 					auto R = Group(Left, Localize("Layout"));
 					Control(R, Localize("Panel width"), g_Config.m_EroHomeWidth, 300, 540);
 					Control(R, Localize("Position"), g_Config.m_EroHomePosition, 0, 100, "%");

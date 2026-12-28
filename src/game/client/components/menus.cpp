@@ -814,13 +814,21 @@ static CUIRect FlowPanel(CUIRect Screen, float Width, float Height)
 	return Screen;
 }
 
-static CUIRect FlowConnectionBox(CUIRect Screen)
+static CUIRect FlowConnectionBox(CUIRect Screen, IGraphics *pGraphics, double Age)
 {
 	const auto Theme = EroBrowserStyle::Palette();
-	CUIRect Box = FlowPanel(Screen, 460, 240);
-	Box.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 7);
-	Box.Margin(18, &Box);
-	CUIRect{Box.x + Box.w / 2 - 22, Box.y + 30, 44, 2}.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1);
+	const float Reveal = EroMotion::Enter(Age, .18f);
+	CUIRect Box = FlowPanel(Screen, 432, 238);
+	Box.Draw(Theme.m_Back.WithAlpha(.91f + .07f * Reveal), IGraphics::CORNER_ALL, 10);
+	Box.DrawOutline(Theme.m_Accent.WithAlpha(.32f));
+	EroBg::DrawLogo(pGraphics, Box.x + Box.w * .5f, Box.y - 34, 27);
+	Box.Margin(16, &Box);
+	CUIRect Rail{Box.x, Box.y + 31, Box.w, 2};
+	Rail.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 1);
+	const float Phase = g_Config.m_EroTransitions ? .5f + .5f * std::sin(float(Age) * 3.f) : .5f;
+	Rail.x += (Rail.w - 54) * Phase;
+	Rail.w = 54;
+	Rail.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1);
 	return Box;
 }
 
@@ -1561,8 +1569,8 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	// Scale only the dialog surface. Child controls retain their layout and focus.
 	const float Phase = EroMotion::Enter(EroMotion::Now() - m_DialogOpened, .20f, 0, true);
 	CUIRect Surface = Box;
-	if(Compact)
-		Box.Margin(3.f * (1 - Phase), &Surface);
+	if(m_Popup != POPUP_FIRST_LAUNCH)
+		Box.Margin((Compact ? 3.f : 2.f) * (1 - Phase), &Surface);
 	Surface.Draw(BgColor.WithAlpha(BgColor.a * (.65f + .35f * std::min(1.f, Phase))), IGraphics::CORNER_ALL, 6);
 	if(Compact)
 	{
@@ -2419,7 +2427,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 void CMenus::RenderPopupConnecting(CUIRect Screen)
 {
 	const float FontSize = 15.f;
-	CUIRect Box = FlowConnectionBox(Screen), Label;
+	CUIRect Box = FlowConnectionBox(Screen, Graphics(), double(time_get() - Client()->StateStartTime()) / time_freq()), Label;
 	Box.HSplitTop(24.0f, &Label, &Box);
 	char Status[128];
 	str_format(Status, sizeof(Status), Localize("Retry %d/%d"), EroConnect::Attempts, g_Config.m_EroRetryLimit);
@@ -2560,7 +2568,7 @@ void CMenus::RenderPopupLoading(CUIRect Screen)
 		aLabel2[0] = '\0';
 	}
 
-	CUIRect Box = FlowConnectionBox(Screen), Label;
+	CUIRect Box = FlowConnectionBox(Screen, Graphics(), double(time_get() - Client()->StateStartTime()) / time_freq()), Label;
 	const auto &Info = Client()->ServerInfo();
 	SLabelProperties Props;
 	Props.m_MaxWidth = Box.w;
@@ -2621,6 +2629,8 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	if(!Active)
+		m_CameraEditor = false;
 	if(!Active && EroWidgets::Editing)
 		EroWidgets::Suspend();
 	if(Active != m_MenuActive)
@@ -2721,6 +2731,8 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	if(NewState != IClient::STATE_ONLINE)
+		m_CameraEditor = false;
 	if(NewState != IClient::STATE_ONLINE && EroWidgets::Editing)
 		EroWidgets::Suspend();
 	if(NewState == IClient::STATE_OFFLINE)
@@ -3233,6 +3245,50 @@ void CMenus::OnRender()
 		return;
 	}
 	Ui()->Update();
+
+	if(m_CameraEditor && (m_Popup != POPUP_NONE || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Camera.ZoomAllowed()))
+		m_CameraEditor = false;
+	if(m_CameraEditor)
+	{
+		Ui()->MapScreen();
+		const auto Theme = EroThemes::Current();
+		const CUIRect Screen = *Ui()->Screen();
+		CUIRect Panel{Screen.w - 289, 16, 273, 176};
+		Panel.Draw(Theme.m_Back.WithAlpha(.95f), IGraphics::CORNER_ALL, 8);
+		Panel.DrawOutline(Theme.m_Accent.WithAlpha(.45f));
+		Panel.Margin(11, &Panel);
+		auto Row = [&]() {
+			CUIRect R;
+			Panel.HSplitTop(22, &R, &Panel);
+			Panel.HSplitTop(4, nullptr, &Panel);
+			return R;
+		};
+		CUIRect R = Row();
+		Ui()->DoLabel(&R, Localize("Camera"), 14, TEXTALIGN_ML);
+		auto Slider = [&](int &Value, const char *pLabel) {
+			CUIRect Rect = Row();
+			Ui()->DoScrollbarOption(&Value, &Value, &Rect, pLabel, 0, 100);
+		};
+		Slider(g_Config.m_EroVelocity, Localize("Velocity Camera"));
+		Slider(g_Config.m_EroStabilizer, Localize("Camera Stabilizer"));
+		static CButtonContainer s_Freeze, s_Center, s_Done;
+		R = Row();
+		if(DoButton_Menu(&s_Freeze, Localize("Freeze Camera"), g_Config.m_EroFreeze, &R))
+			g_Config.m_EroFreeze ^= 1;
+		R = Row();
+		if(DoButton_Menu(&s_Center, Localize("Smart Recenter"), g_Config.m_EroRecenter, &R))
+			g_Config.m_EroRecenter ^= 1;
+		R = Row();
+		if(DoButton_Menu(&s_Done, Localize("Done"), 0, &R) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		{
+			m_CameraEditor = false;
+			Ui()->SetActiveItem(nullptr);
+		}
+		RenderTools()->RenderCursor(Ui()->MousePos(), 24.f);
+		Ui()->FinishCheck();
+		Ui()->ClearHotkeys();
+		return;
+	}
 
 	if(EroWidgets::Editing && m_Popup != POPUP_NONE)
 		EroWidgets::Suspend();

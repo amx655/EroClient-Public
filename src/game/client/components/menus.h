@@ -145,6 +145,7 @@ protected:
 	int m_Popup;
 	bool m_ShowStart;
 	bool m_MenuActive;
+	bool m_CameraEditor = false;
 	double m_MenuOpened = 0;
 	double m_DialogOpened = 0;
 	int m_LastDialog = -1;

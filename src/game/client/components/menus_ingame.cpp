@@ -1037,9 +1037,10 @@ void CMenus::RenderServerControl(CUIRect MainView)
 	// render background
 	CUIRect Bottom, RconExtension, TabBar, Button;
 	MainView.HSplitTop(20.0f, &Bottom, &MainView);
-	Bottom.Draw(ms_ColorTabbarActive, IGraphics::CORNER_NONE, 0.0f);
+	Bottom.Draw(EroBrowserStyle::Palette().m_Back, IGraphics::CORNER_NONE, 0.0f);
 	MainView.HSplitTop(20.0f, &TabBar, &MainView);
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	const auto Surface = EroBrowserStyle::Palette().m_Back;
+	MainView.Draw(Surface.WithAlpha(.82f + .16f * EroMotion::Enter(EroMotion::Now() - m_MenuOpened, .16f)), IGraphics::CORNER_B, 10.f);
 	MainView.Margin(10.0f, &MainView);
 
 	if(Client()->RconAuthed())
@@ -1441,7 +1442,8 @@ void CMenus::SortGhostlist()
 void CMenus::RenderGhost(CUIRect MainView)
 {
 	// render background
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	const auto Surface = EroBrowserStyle::Palette().m_Back;
+	MainView.Draw(Surface.WithAlpha(.82f + .16f * EroMotion::Enter(EroMotion::Now() - m_MenuOpened, .16f)), IGraphics::CORNER_B, 10.f);
 
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	MainView.HSplitBottom(5.0f, &MainView, nullptr);
@@ -1455,7 +1457,7 @@ void CMenus::RenderGhost(CUIRect MainView)
 	View.HSplitBottom(28.0f, &View, &Status);
 
 	// split of the scrollbar
-	Headers.Draw(ColorRGBA(1, 1, 1, 0.25f), IGraphics::CORNER_T, 5.0f);
+	Headers.Draw(EroBrowserStyle::Palette().m_Accent.WithAlpha(.15f), IGraphics::CORNER_T, 5.0f);
 	Headers.VSplitRight(20.0f, &Headers, nullptr);
 
 	class CColumn

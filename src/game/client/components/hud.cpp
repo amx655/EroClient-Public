@@ -6,6 +6,8 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "hud.h"
 
+#include <array>
+
 #include "binds.h"
 #include "camera.h"
 #include "controls.h"
@@ -1339,6 +1341,41 @@ void CHud::RenderCursor()
 			Alpha /= 2.0f;
 	}
 
+	if(g_Config.m_EroCursor && GameClient()->m_Snap.m_pLocalCharacter && Client()->State() == IClient::STATE_ONLINE)
+	{
+		const auto Ink = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_EroCursorColor));
+		const auto Accent = EroThemes::Blend(EroThemes::Current().m_Accent, Ink, .72f);
+		const float Radius = 10.f * Scale;
+		const int Segments = g_Config.m_EroCursor == 1 ? 24 : 4;
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		for(int Pass = 0; Pass < 2; ++Pass)
+		{
+			Graphics()->SetColor(Pass ? Accent : ColorRGBA(0.f, 0.f, 0.f, .9f));
+			const float Width = (Pass ? 1.f : 2.2f) * Scale;
+			static const auto s_aDirections = [] {
+				std::array<vec2, 24> aPoints;
+				for(int n = 0; n < 24; ++n)
+					aPoints[n] = direction(2.f * pi * n / 24);
+				return aPoints;
+			}();
+			IGraphics::CFreeformItem aEdges[24];
+			vec2 Prev(1, 0);
+			for(int i = 1; i <= Segments; ++i)
+			{
+				const vec2 Next = s_aDirections[(i * (24 / Segments)) % 24];
+				aEdges[i - 1] = IGraphics::CFreeformItem(TargetPos + Prev * (Radius - Width), TargetPos + Prev * (Radius + Width),
+					TargetPos + Next * (Radius - Width), TargetPos + Next * (Radius + Width));
+				Prev = Next;
+			}
+			Graphics()->QuadsDrawFreeform(aEdges, Segments);
+			IGraphics::CQuadItem Dot(TargetPos.x, TargetPos.y, Width * 2, Width * 2);
+			Graphics()->QuadsDraw(&Dot, 1);
+		}
+		Graphics()->QuadsEnd();
+		Graphics()->SetColor(1, 1, 1, 1);
+		return;
+	}
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
 	Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeaponCursors[CurWeapon]);
 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_aCursorOffset[CurWeapon], TargetPos.x, TargetPos.y, Scale, Scale);

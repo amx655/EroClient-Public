@@ -1,3 +1,17 @@
+# EroClient 11.6.0-alpha.29 — Ero Camera
+
+## Русский
+- В разделе «Игра → Камера» доступны смещение по скорости, стабилизация, отключение смещения при заморозке и возврат камеры при возрождении и резких перемещениях. Для фиксации смещения назначьте клавишу и удерживайте её.
+- Панель поверх игры позволяет настраивать камеру на совместимых серверах. По умолчанию эффекты выключены. Изменения касаются только отображения.
+- В разделе «Оформление → Интерфейс» добавлены кольцо и ромб с выбором цвета. Размер использует существующую настройку игрового курсора. Обновлены оформление подключения и анимации игровых окон.
+- Тестовая версия для Windows x64. Перед обновлением сохраните копию конфигурации. Интеграция профиля KoG в эту сборку не входит.
+
+## English
+- Game → Camera adds velocity lead, stabilization, freeze suppression and recentering on respawn or abrupt position changes. Assign and hold a key to lock the offset.
+- Tune the view over live gameplay on compatible servers. Camera effects are optional, off by default and affect rendering only.
+- Visual design → Interface adds tinted ring and diamond cursors using the existing in-game cursor scale. Refined connection screens and in-game window animations.
+- Windows x64 test build. Back up your configuration before updating. KoG profile integration is not included.
+
 # EroClient 11.6.0-alpha.28 — Performance & Quality
 
 ## Русский
