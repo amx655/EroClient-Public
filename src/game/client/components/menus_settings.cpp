@@ -2433,15 +2433,17 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Scroll.Begin(&MainView, &Style);
 			CUIRect Left, Right;
 			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
-			static int s_aReset[8];
-			constexpr float aHeights[] = {160, 216, 236, 160, 112, 124, 88, 88};
+			static int s_aReset[9];
+			constexpr float aHeights[] = {160, 216, 236, 160, 112, 124, 88, 88, 262};
 			float Height = 0;
-			for(int Column = 0; Column < 2; ++Column)
+			for(int Column = 0; Column < (Folder == 44 ? 3 : 2); ++Column)
 			{
-				const int Index = 2 * (Folder - 43) + Column;
+				const int Index = Column == 2 ? 8 : 2 * (Folder - 43) + Column;
 				CUIRect CardRect = Wide ? (Column ? Right : Left) : MainView;
 				if(!Wide)
 					CardRect.y += Height;
+				else if(Column == 2)
+					CardRect.y += aHeights[3] + 6;
 				CardRect.h = aHeights[Index];
 				Height = std::max(Height, CardRect.y - MainView.y + CardRect.h + 6);
 				CUIRect Reset = CardRect;
@@ -2480,6 +2482,27 @@ void CMenus::RenderSettings(CUIRect MainView)
 					const char *apOptions[] = {Localize("Original"), Localize("Pixel"), Localize("Smooth")};
 					FitLabel(Line(R, 14), Localize("Texture sampling"), 11, TEXTALIGN_ML);
 					Choices(R, s_aChoices, apOptions, 3, g_Config.m_EroSampling, 3);
+					break;
+				}
+				case 8:
+				{
+					auto R = Group(CardRect, Localize("Entity textures"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroEntityLight = 100;
+						g_Config.m_EroEntityContrast = 100;
+						g_Config.m_EroEntitySat = 100;
+						g_Config.m_EroEntityBlur = 0;
+						g_Config.m_EroEntitySampling = 0;
+					}
+					Control(R, Localize("Entity brightness"), g_Config.m_EroEntityLight, 50, 150, "%");
+					Control(R, Localize("Entity contrast"), g_Config.m_EroEntityContrast, 50, 150, "%");
+					Control(R, Localize("Entity saturation"), g_Config.m_EroEntitySat, 0, 200, "%");
+					Control(R, Localize("Entity background blur"), g_Config.m_EroEntityBlur, 0, 4, "");
+					static CButtonContainer s_aChoices[3];
+					const char *apOptions[] = {Localize("Original"), Localize("Pixel"), Localize("Smooth")};
+					FitLabel(Line(R, 14), Localize("Entity texture sampling"), 11, TEXTALIGN_ML);
+					Choices(R, s_aChoices, apOptions, 3, g_Config.m_EroEntitySampling, 3);
 					break;
 				}
 				case 2:

@@ -1,3 +1,13 @@
+# EroClient 11.6.0-alpha.31 — Entity textures
+
+## Русский
+- В разделе «Визуал» → Entities появились отдельные настройки яркости, контраста, насыщенности и фильтрации активного набора. Они применяются при отрисовке без изменения PNG.
+- Размытие пользовательского фона Entities работает при 100% наложения. Блоки и подсказки остаются резкими.
+
+## English
+- World visuals → Entities now has independent brightness, contrast, saturation and sampling controls for the active texture set. Changes apply at draw time without modifying PNG files.
+- At 100% overlay, the optional entities background can be blurred separately from gameplay tiles and labels.
+
 # EroClient 11.6.0-alpha.30 — Ero Clarity
 
 ## Русский

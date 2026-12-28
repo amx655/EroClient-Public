@@ -6861,6 +6861,24 @@ Soft background
 Texture sampling
 == Фильтрация текстур
 
+Entity textures
+== Текстуры блоков
+
+Entity brightness
+== Яркость блоков
+
+Entity contrast
+== Контраст блоков
+
+Entity saturation
+== Насыщенность блоков
+
+Entity background blur
+== Размытие фона Entities
+
+Entity texture sampling
+== Фильтрация текстур блоков
+
 Tile opacity
 == Прозрачность тайлов
 

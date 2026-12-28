@@ -562,9 +562,14 @@ ColorRGBA CRenderLayerTile::GetRenderColor(const CRenderLayerParams &Params) con
 	return Color;
 }
 
-// Adjust design passes only. Never fade foreground occluders or entity overlays.
+// The optional entities backdrop is drawn separately, before gameplay tiles.
 static void BeginWorldPass(IGraphics *pGraphics, const CRenderLayerParams &Params, int Group, float &Alpha)
 {
+	if(Params.m_EntityBackgroundBlur)
+	{
+		pGraphics->SetClarity(vec4(0.f, 0.f, 0.f, 4.f * Params.m_EntityBackgroundBlur));
+		return;
+	}
 	bool Blur = false;
 	if(Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND &&
 		(g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 || g_Config.m_EroSoftBg))
@@ -582,7 +587,10 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 {
 	UseTexture(GetTexture());
 	ColorRGBA Color = GetRenderColor(Params);
-	const bool World = Params.m_pWorldLayers && !IsEntity();
+	const bool World = (Params.m_pWorldLayers || Params.m_EntityBackgroundBlur) && !IsEntity();
+	const bool Entities = Params.m_EntityClarity != vec4{} && UsesEntityAtlas();
+	if(Entities)
+		Graphics()->SetClarity(Params.m_EntityClarity);
 	if(World)
 		BeginWorldPass(Graphics(), Params, m_GroupId, Color.a);
 	if(Graphics()->IsTileBufferingEnabled() && Params.m_TileAndQuadBuffering)
@@ -594,7 +602,7 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 		RenderTileLayerNoTileBuffer(Color, Params);
 	}
 
-	if(World)
+	if(World || Entities)
 		Graphics()->SetClarity({});
 
 	if(Params.m_DebugRenderTileClips && m_LayerClip.has_value())
@@ -1456,7 +1464,7 @@ void CRenderLayerQuads::Render(const CRenderLayerParams &Params)
 
 	bool Force = Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND_FORCE || Params.m_RenderType == ERenderType::RENDERTYPE_FULL_DESIGN;
 	float Alpha = Force ? 1.f : (100 - Params.m_EntityOverlayVal) / 100.0f;
-	const bool World = Params.m_pWorldLayers;
+	const bool World = Params.m_pWorldLayers || Params.m_EntityBackgroundBlur;
 	if(World)
 		BeginWorldPass(Graphics(), Params, m_GroupId, Alpha);
 	if(!Graphics()->IsQuadBufferingEnabled() || !Params.m_TileAndQuadBuffering)
@@ -1611,6 +1619,8 @@ void CRenderLayerEntityTele::RenderTileLayerWithTileBuffer(const ColorRGBA &Colo
 	RenderTileLayer(Color, Params);
 	if(Params.m_RenderText)
 	{
+		if(Params.m_EntityClarity != vec4{})
+			Graphics()->SetClarity({});
 		Graphics()->TextureSet(m_pMapImages->GetOverlayCenter());
 		RenderTileLayer(Color, Params, &m_VisualTeleNumbers.value());
 	}
@@ -1623,6 +1633,8 @@ void CRenderLayerEntityTele::RenderTileLayerNoTileBuffer(const ColorRGBA &Color,
 	Graphics()->BlendNormal();
 	RenderMap()->RenderTelemap(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, (Params.m_RenderTileBorder ? TILERENDERFLAG_EXTEND : 0) | LAYERRENDERFLAG_TRANSPARENT);
 	int OverlayRenderFlags = (Params.m_RenderText ? OVERLAYRENDERFLAG_TEXT : 0) | (Params.m_RenderInvalidTiles ? OVERLAYRENDERFLAG_EDITOR : 0);
+	if(Params.m_EntityClarity != vec4{})
+		Graphics()->SetClarity({});
 	RenderMap()->RenderTeleOverlay(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a);
 }
 
@@ -1782,6 +1794,8 @@ void CRenderLayerEntitySwitch::RenderTileLayerWithTileBuffer(const ColorRGBA &Co
 	RenderTileLayer(Color, Params);
 	if(Params.m_RenderText)
 	{
+		if(Params.m_EntityClarity != vec4{})
+			Graphics()->SetClarity({});
 		Graphics()->TextureSet(m_pMapImages->GetOverlayTop());
 		RenderTileLayer(Color, Params, &m_VisualSwitchNumberTop.value());
 		Graphics()->TextureSet(m_pMapImages->GetOverlayBottom());
@@ -1796,6 +1810,8 @@ void CRenderLayerEntitySwitch::RenderTileLayerNoTileBuffer(const ColorRGBA &Colo
 	Graphics()->BlendNormal();
 	RenderMap()->RenderSwitchmap(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, (Params.m_RenderTileBorder ? TILERENDERFLAG_EXTEND : 0) | LAYERRENDERFLAG_TRANSPARENT);
 	int OverlayRenderFlags = (Params.m_RenderText ? OVERLAYRENDERFLAG_TEXT : 0) | (Params.m_RenderInvalidTiles ? OVERLAYRENDERFLAG_EDITOR : 0);
+	if(Params.m_EntityClarity != vec4{})
+		Graphics()->SetClarity({});
 	RenderMap()->RenderSwitchOverlay(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a);
 }
 

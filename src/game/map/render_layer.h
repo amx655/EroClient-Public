@@ -50,6 +50,8 @@ public:
 	int m_RenderType;
 	const class CLayers *m_pWorldLayers = nullptr;
 	int m_EntityOverlayVal;
+	vec4 m_EntityClarity{};
+	int m_EntityBackgroundBlur = 0;
 	vec2 m_Center;
 	float m_Zoom;
 	bool m_RenderText;
@@ -135,6 +137,7 @@ protected:
 	template<class T>
 	T *GetData() const;
 
+	virtual bool UsesEntityAtlas() const { return IsEntity(); }
 	virtual bool IsEntity() const { return false; }
 	virtual ColorRGBA GetRenderColor(const CRenderLayerParams &Params) const;
 	virtual void InitTileData();
@@ -348,6 +351,7 @@ public:
 	void Unload() override;
 
 protected:
+	bool UsesEntityAtlas() const override { return false; }
 	void RenderTileLayerWithTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params) override;
 	void RenderTileLayerNoTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params) override;
 	void GetTileData(unsigned char *pIndex, unsigned char *pFlags, int *pAngleRotate, unsigned int x, unsigned int y, int CurOverlay) const override;

@@ -22,7 +22,7 @@ groups = []
 for line in ui.split('s_aCategories[] = {')[1].split('};')[0].strip().splitlines():
     primary,advanced = [[int(n) for n in re.findall('-?\\d+', part)] for part in re.findall(r'\{([-0-9, ]*)\}',line)]
     groups.append((line.split('"')[1],primary,advanced))
-assert len(groups)==8
+assert len(groups)==9
 aliases={35:32,41:93,42:93,73:101,83:81,84:81,102:101,**{i:111 for i in range(113,119)}}
 canonical=ui.split('auto Canonical')[1].split('};')[0]
 for cases,target in re.findall(r'((?:case \d+:\s*)+)return (\d+);',canonical):
@@ -51,8 +51,9 @@ markers=[
     ['SettingsColumns(Content, Incoming','SettingsColumns(MainView, Binding','ConfigureHud(&Edit, NextRow'],
     ['Pair(49, 49, Player','Pair(62, 62','Pair(134, 134','EroAudio::KeepPreview'],
     ['EroMigration::Draw','Pair(44, 44','const int Cols = Body.w >= 536','SettingsListRow(Ui(), &Buttons[i + 3]'],
-    ['Pair(118, 118','Pair(40, 40','EroUpdates::CanCheck','Search guides']]
-checked=[0]*8
+    ['Pair(118, 118','Pair(40, 40','EroUpdates::CanCheck','Search guides'],
+    ['Entity textures','m_EroEntityBlur','m_EroEntitySampling','Tile opacity','Tile patterns']]
+checked=[0]*len(groups)
 resolutions=[(800,600),(1024,768),(1280,720),(1280,1024),(1366,768),(1440,900),(1920,1080),(2560,1440),(3440,1440),(3840,2160)]
 cases=0
 for x,y in resolutions:

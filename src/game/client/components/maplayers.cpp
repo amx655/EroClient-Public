@@ -67,5 +67,15 @@ void CMapLayers::OnRender()
 		g_Config.m_EroWorldSat != 100 || g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 ||
 		g_Config.m_EroSampling || g_Config.m_EroSoftBg;
 	m_Params.m_pWorldLayers = AdjustMap && m_OnlineOnly && (m_Type == ERenderType::RENDERTYPE_BACKGROUND || m_Type == ERenderType::RENDERTYPE_FOREGROUND) ? m_pLayers : nullptr;
+	// Only the live foreground contains gameplay tiles. Keep previews and menu maps neutral.
+	m_Params.m_EntityClarity = {};
+	if(m_OnlineOnly && m_Type == ERenderType::RENDERTYPE_FOREGROUND && m_Params.m_EntityOverlayVal > 0)
+	{
+		m_Params.m_EntityClarity = vec4((g_Config.m_EroEntityLight - 100) * 0.01f,
+			(g_Config.m_EroEntityContrast - 100) * 0.01f, (g_Config.m_EroEntitySat - 100) * 0.01f,
+			float(g_Config.m_EroEntitySampling));
+	}
+	m_Params.m_EntityBackgroundBlur = m_OnlineOnly && m_Type == ERenderType::RENDERTYPE_BACKGROUND_FORCE &&
+		m_Params.m_EntityOverlayVal == 100 ? g_Config.m_EroEntityBlur : 0;
 	m_MapRenderer.Render(m_Params);
 }
