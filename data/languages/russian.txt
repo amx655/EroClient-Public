@@ -5892,8 +5892,6 @@ Backups
 Volume
 == Громкость
 
-Audio Studio
-== Аудиостудия
 
 Background music
 == Фоновая музыка
@@ -7055,3 +7053,21 @@ Save failed
 
 Missing resource
 == Ресурс не найден
+
+My sound
+== Мой звук
+
+Game volume
+== Громкость игры
+
+Interface volume
+== Громкость интерфейса
+
+Buttons and keys
+== Кнопки и клавиши
+
+Gameplay key sounds
+== Звуки клавиш в игре
+
+Off by default. Plays on key presses outside chat and menus.
+== По умолчанию выключено. Клавиши звучат в игре вне чата и меню.

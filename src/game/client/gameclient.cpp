@@ -785,6 +785,10 @@ void CGameClient::OnInput(const IInput::CEvent &Event)
 	}
 	if(Start)
 		Tester.m_DispatchNs = time_get_nanoseconds().count() - Start;
+	if(g_Config.m_EroKeySounds && (Event.m_Flags & IInput::FLAG_PRESS) && !(Event.m_Flags & IInput::FLAG_REPEAT) &&
+		Event.m_Key >= KEY_FIRST && Event.m_Key < KEY_MOUSE_1 && Client()->State() == IClient::STATE_ONLINE &&
+		WindowFocused() && !m_Menus.IsActive() && !m_Chat.IsActive() && !m_GameConsole.IsActive() && !m_Spectator.IsActive())
+		EroExperience::KeySound(this);
 }
 
 void CGameClient::OnDummySwap()

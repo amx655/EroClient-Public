@@ -44,6 +44,7 @@ MACRO_CONFIG_INT(EroReconnect, ero_reconnect, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_
 MACRO_CONFIG_INT(EroRetryDelay, ero_retry_delay, 5, 1, 60, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Seconds between retries")
 MACRO_CONFIG_INT(EroRetryLimit, ero_retry_limit, 3, 1, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Maximum reconnect attempts")
 MACRO_CONFIG_INT(EroConnectSounds, ero_connect_sounds, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Connect+ interface sounds")
+MACRO_CONFIG_INT(EroKeySounds, ero_key_sounds, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play soft gameplay key presses using the selected interface bank")
 MACRO_CONFIG_INT(EroUiVolume, ero_ui_volume, 30, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero interface volume")
 MACRO_CONFIG_INT(EroUiCategories, ero_ui_categories, 127, 0, 127, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ero UI sound category mask")
 MACRO_CONFIG_INT(EroUiClicks, ero_ui_clicks, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play button feedback")

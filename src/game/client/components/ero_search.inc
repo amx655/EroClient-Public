@@ -50,7 +50,7 @@
 {14, 72, -1, "Import settings", "Импорт настроек Profiles Профили"},
 {14, 73, -1, "Backups", "Резервные копии Profiles Профили"},
 {14, 81, -1, "Volume", "Громкость Audio "},
-{14, 82, -1, "Audio Studio", "Аудиостудия Audio "},
+{14, 82, -1, "My sound", "Мой звук звуки клавиш наборы Ceramic Magnetic Soft Body Soft Tap Audio "},
 {14, 83, -1, "Background music", "Фоновая музыка Audio "},
 {14, 84, -1, "Interface sounds", "Звуки интерфейса Audio "},
 {14, 91, -1, "HUD elements", "Элементы HUD HUD Studio "},

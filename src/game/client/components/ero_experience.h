@@ -13,6 +13,7 @@ namespace EroExperience
 	bool ValidVisuals(const CVisualValues &Visuals);
 	void ApplyVisuals(const CVisualValues &Visuals);
 	void Feedback(EFeedback Type);
+	void KeySound(CGameClient *G);
 	void AudioShutdown(CGameClient *G);
 	void Init(CGameClient *G);
 	void Update(CGameClient *G, bool Shutdown = false);

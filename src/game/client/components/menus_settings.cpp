@@ -103,7 +103,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Statistics", "Map history", "Run Review"},
 		{"Players", "Map", "Effects", "TAB"},
 		{"Profiles", "Import settings", "Backups"},
-		{"Volume", "Audio Studio", "Background music", "Interface sounds"},
+		{"Volume", "My sound", "Background music", "Interface sounds"},
 		{"HUD elements", "Configure HUD", "Ero Notifications"},
 		{"Recovery", "Error diagnostics"},
 		{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};

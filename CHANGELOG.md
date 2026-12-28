@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.33 — Soft Keys
+
+## Русский
+- В настройках звука появились четыре набора с мягкими нажатиями. A · Ceramic, B · Magnetic, C · Soft Body и D · Soft Tap. В каждом по четыре варианта для 37 игровых событий и нажатий клавиш.
+- «Слушать» на карточке воспроизводит зацеп крюка без смены набора. «Применить» меняет набор целиком. В разделе «Мой звук» можно смешивать события, выбирать звучание кнопок и сохранять до восьми миксов.
+- Звуки клавиш в игре выключены по умолчанию. Они используют громкость интерфейса и отключаются вместе с ним.
+- Классические звуки, Competitive и импортированные файлы сохранены. В существующих миксах Sakura заменена на Ceramic, Flow на Magnetic, Midnight на Soft Body, Crystal на Soft Tap.
+- Проверены декодирование Opus, совместимость формата миксов и расположение настроек. Задержка до физического аудиовыхода не измерялась.
+
+## English
+- Four sound packs are available in Sound settings. A · Ceramic, B · Magnetic, C · Soft Body and D · Soft Tap each offer four variations for 37 game events and key presses.
+- Listen on a card previews the hook attachment without changing the active bank. Apply selects the whole pack. My sound lets you combine events, choose button sounds and save up to eight mixes.
+- Gameplay key sounds are off by default and respect interface volume and mute.
+- Classic, Competitive and imported files are preserved. In existing mixes Ceramic replaces Sakura, Magnetic replaces Flow, Soft Body replaces Midnight and Soft Tap replaces Crystal.
+- Opus decoding, mix format compatibility and settings layout checked. Physical audio output latency has not been measured.
+
 # EroClient 11.6.0-alpha.32 — Ero Market Mix UX
 
 ## Русский

@@ -246,6 +246,17 @@ namespace EroExperience
 		if(Queued < 0 || Type != CLICK)
 			Queued = Type;
 	}
+	void KeySound(CGameClient *G)
+	{
+		if(!g_Config.m_SndEnable || !g_Config.m_SndVolume || !g_Config.m_EroUiVolume || g_Config.m_EroUiMute || Quiet)
+			return;
+		const int Sample = EroAudio::InterfaceSample(-1);
+		if(Sample >= 0)
+		{
+			G->Sound()->SetChannel(CSounds::CHN_ERO, g_Config.m_EroUiVolume * .01f, 0.f);
+			G->Sound()->Play(CSounds::CHN_ERO, Sample, 0, .34f);
+		}
+	}
 	static void FlushAudio(CGameClient *G)
 	{
 		const bool Test = Preview >= 0;
@@ -261,7 +272,7 @@ namespace EroExperience
 			return;
 		Last = Played[Id] = Now;
 		G->Sound()->SetChannel(CSounds::CHN_ERO, g_Config.m_EroUiVolume * .01f, 0.f);
-		G->Sound()->Play(CSounds::CHN_ERO, Samples[Id], 0, .45f);
+		G->Sound()->Play(CSounds::CHN_ERO, Id < NOTICE ? EroAudio::InterfaceSample(Samples[Id]) : Samples[Id], 0, .45f);
 	}
 	void AudioShutdown(CGameClient *G)
 	{
@@ -304,6 +315,8 @@ namespace EroExperience
 				str_format(File, sizeof(File), "audio/ero_ui_%d.opus", i);
 				Samples[i] = G->Sound()->LoadOpus(File);
 			}
+		if(g_Config.m_SndEnable)
+			EroAudio::InitCues(G);
 		auto S = G->Storage();
 		Recover(S, BackupPath, true);
 		Recover(S, VisualPath, true);
@@ -1091,18 +1104,30 @@ namespace EroExperience
 				for(int i = 1; i < EroAudio::Count; ++i)
 					if(EroAudio::Supported(i) && Mix.m_aSources[i].m_Pack != Uniform)
 						Uniform = -1;
-				const int Columns = Body.w < 440 ? 3 : 6;
+				if(Uniform >= 0 && Mix.m_Interface != (EroAudio::HasKeys(Uniform) ? Uniform : 0))
+					Uniform = -1;
+				const int Columns = Body.w < 505 ? 2 : 3;
+				const int aOrder[] = {0, EroAudio::Competitive, 1, 2, 4, 5};
 				CUIRect L;
-				for(int i = 0; i < 6; ++i)
+				for(int j = 0; j < EroAudio::Imported; ++j)
 				{
-					if(i % Columns == 0)
-						L = Line(Body, 23);
-					if(Button(64 + i, Cell(L, i % Columns, Columns), EroAudio::Packs[i], Uniform == i, -1))
+					const int i = aOrder[j];
+					if(j % Columns == 0)
+						L = Line(Body, 56, 4);
+					auto Tile = Card(Cell(L, j % Columns, Columns));
+					auto Title = Line(Tile, 15, 3);
+					Label(Title, i ? EroAudio::Packs[i] : Localize("Classic"), 12, Uniform == i ? Accent : Ink, TEXTALIGN_MC);
+					if(Button(90 + i, Cell(Tile, 0, 2), Localize("Listen"), false, -1))
+						EroAudio::Audition(G, i);
+					if(Button(64 + i, Cell(Tile, 1, 2), Localize("Apply"), Uniform == i, -1))
 					{
 						Mix.Select(i);
 						Changed();
 					}
 				}
+				CUIRect Volumes = Line(Body, 54);
+				Slider(96, Cell(Volumes, 0, 2), g_Config.m_SndGameVolume, 0, 100, Localize("Game volume"), nullptr);
+				Slider(97, Cell(Volumes, 1, 2), g_Config.m_EroUiVolume, 0, 100, Localize("Interface volume"), nullptr);
 				L = Line(Body, 23);
 				const bool Playing = EroAudio::PlayingSequence();
 				if(Button(70, L, Playing ? Localize("Stop") : Localize("Preview pack"), Playing, -1))
@@ -1115,6 +1140,7 @@ namespace EroExperience
 				if(ResetNow)
 				{
 					Mix.Select(0);
+					g_Config.m_EroKeySounds = 0;
 					Changed();
 				}
 				if(!EroAudio::Ready || !g_Config.m_SndVolume || !g_Config.m_SndGameVolume)
@@ -1127,6 +1153,20 @@ namespace EroExperience
 					str_format(aError, sizeof(aError), Localize("Classic fallback · %s"), Localize(s_apEvents[EroAudio::Failed]));
 					Label(Line(Body, 18), aError, 11, Accent);
 				}
+				Label(Line(Body, 20), Localize("My sound"), 14, Accent);
+				L = Line(Body, 23);
+				CUIRect Choose;
+				L.VSplitRight(std::min(140.f, L.w * .44f), &L, &Choose);
+				Label(L, Localize("Buttons and keys"), 11.5f, Ink);
+				if(Button(98, Choose, Mix.m_Interface ? EroAudio::Packs[Mix.m_Interface] : Localize("Classic"), false, -1))
+				{
+					Mix.m_Interface = (Mix.m_Interface + 1) % EroAudio::Imported;
+					if(Mix.m_Interface == EroAudio::Competitive)
+						++Mix.m_Interface;
+					Changed();
+				}
+				if(EroAudio::HasKeys(Mix.m_Interface))
+					Switch(99, Line(Body, 27), g_Config.m_EroKeySounds, Localize("Gameplay key sounds"), "Off by default. Plays on key presses outside chat and menus.");
 				const char *apGroups[] = {"Weapons", "Movement and player", "Hook", "Pickups and flags", "My sound packs"};
 				const int aStart[] = {0, 11, 20, 24, EroAudio::Count};
 				for(int Group = 0; Group < 5; ++Group)
@@ -1171,6 +1211,7 @@ namespace EroExperience
 						if(Exists && Button(82, Cell(L, 1, 3), Localize("Apply")))
 						{
 							Mix.m_aSources = SelectedMix.m_aSources;
+							Mix.m_Interface = SelectedMix.m_Interface;
 							Changed();
 						}
 						if(Exists && Button(83, Cell(L, 2, 3), s_Delete ? Localize("Confirm") : Localize("Delete"), s_Delete))
@@ -1200,7 +1241,7 @@ namespace EroExperience
 						if(Button(168 + i, Pack, Source.m_Pack == EroAudio::Imported ? Source.m_aFile : EroAudio::Packs[Source.m_Pack], false, -1))
 						{
 							s_Event = i;
-							Source = EroAudio::CSource{Source.m_Pack >= 5 ? 0 : Source.m_Pack + 1};
+							Source = EroAudio::CSource{Source.m_Pack >= EroAudio::Imported - 1 ? 0 : Source.m_Pack + 1};
 							Changed();
 						}
 						if(Button(208 + i, Play, Localize("Listen"), false, -1))
@@ -1496,7 +1537,7 @@ namespace EroExperience
 			Search.SetEmptyText(Localize("Search guides"));
 			U->DoClearableEditBox(&Search, &L, 12);
 			Q = str_utf8_skip_whitespaces(Search.GetString());
-			if(*Q && (str_utf8_find_nocase("Ero Audio Studio Opus", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q)))
+			if(*Q && (str_utf8_find_nocase("Ero Audio Opus Ceramic Magnetic Soft Body Soft Tap", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q)))
 			{
 				++Hits;
 				if(Button(111, Line(Body, 22), Localize("Sound packs")))

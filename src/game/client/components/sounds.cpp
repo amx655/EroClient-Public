@@ -31,7 +31,7 @@ namespace EroAudio
 {
 	void Register(IConsole *pConsole, IConfigManager *pManager)
 	{
-		pConsole->Register("ero_audio_mix_v1", "i[slot] s[sources] s[name]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		pConsole->Register("ero_audio_mix_v1", "i[slot] s[sources] s[name] ?i[interface]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 			const int Slot = p->GetInteger(0);
 			const char *pCodes = p->GetString(1);
 			const char *pName = p->GetString(2);
@@ -50,7 +50,9 @@ namespace EroAudio
 					return;
 				Mix.m_aSources[i].m_Pack = Pack;
 			}
-			Dirty |= Slot == 0 && Mixes[Slot].m_aSources != Mix.m_aSources;
+			const int Interface = p->NumArguments() > 3 ? p->GetInteger(3) : 0;
+			Mix.m_Interface = HasKeys(Interface) ? Interface : 0;
+			Dirty |= Slot == 0 && (Mixes[Slot].m_aSources != Mix.m_aSources || Mixes[Slot].m_Interface != Mix.m_Interface);
 			Mixes[Slot] = Mix;
 		}, nullptr, "Restore local sound choices");
 		pConsole->Register("ero_audio_file_v1", "i[slot] i[event] s[file]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
@@ -76,7 +78,7 @@ namespace EroAudio
 					const int Pack = Mix.m_aSources[i].m_Pack;
 					aCodes[i] = char('0' + (Pack == Imported ? 0 : Pack));
 				}
-				str_format(aLine, sizeof(aLine), "ero_audio_mix_v1 %d %s \"%s\"", Slot, aCodes, aName);
+				str_format(aLine, sizeof(aLine), "ero_audio_mix_v1 %d %s \"%s\" %d", Slot, aCodes, aName, Mix.m_Interface);
 				pConfig->WriteLine(aLine);
 				for(int i = 0; i < Count; ++i)
 				{
@@ -91,7 +93,7 @@ namespace EroAudio
 
 	struct CBank
 	{
-		CDataSound m_aSounds[3]{};
+		CDataSound m_aSounds[4]{};
 		int m_Num = 0;
 		void Release(ISound *pSound)
 		{
@@ -148,7 +150,6 @@ namespace EroAudio
 		}
 		int Load(const CSource &Source, int Id, int Variant, unsigned char *pBuffer)
 		{
-			static const char *const s_apDirs[] = {"", "sakura", "flow", "competitive", "midnight", "crystal"};
 			char aPath[128];
 			const bool Custom = Source.m_Pack == Imported;
 			if(Custom)
@@ -158,7 +159,7 @@ namespace EroAudio
 				str_format(aPath, sizeof(aPath), "ero-audio/%s", Source.m_aFile);
 			}
 			else
-				str_format(aPath, sizeof(aPath), "audio/studio/%s/%d_%d.opus", s_apDirs[Source.m_Pack], Id, Variant);
+				str_format(aPath, sizeof(aPath), "audio/studio/%s/%d_%d.opus", Dirs[Source.m_Pack], Id, Variant);
 			auto File = m_pStorage->OpenFile(aPath, IOFLAG_READ, Custom ? IStorage::TYPE_SAVE : IStorage::TYPE_ALL);
 			if(!File)
 				return -1;
@@ -180,7 +181,7 @@ namespace EroAudio
 				if(vBytes.empty())
 					vBytes.resize(65536);
 				auto &Bank = m_aNew[i];
-				for(int v = 0; v < (Source.m_Pack == Imported ? 1 : 3); ++v)
+				for(int v = 0; v < Variants(Source.m_Pack); ++v)
 				{
 					const int Id = Load(Source, i, v, vBytes.data());
 					if(Id < 0)
@@ -232,6 +233,48 @@ namespace EroAudio
 	static int s_Next = -1;
 	static int64_t s_Due = 0, s_Visible = 0;
 	static int s_aVariation[Count]{};
+
+	// The card preview is independent of the active game bank. Never decode on input.
+	static std::array<std::array<int, 5>, Imported> s_aCues;
+	static bool s_CuesReady = false;
+	void InitCues(CGameClient *pGame)
+	{
+		if(s_CuesReady || !pGame->Sound()->IsSoundEnabled())
+			return;
+		for(int Pack = 1; Pack < Imported; ++Pack)
+		{
+			for(int i = 0; i < 5; ++i)
+			{
+				auto &Sample = s_aCues[Pack][i];
+				Sample = -1;
+				if(i && !HasKeys(Pack))
+					continue;
+				char aPath[96];
+				str_format(aPath, sizeof(aPath), "audio/studio/%s/%d_%d.opus", Dirs[Pack], i ? Count : SOUND_HOOK_ATTACH_GROUND, i ? i - 1 : 0);
+				Sample = pGame->Sound()->LoadOpus(aPath);
+			}
+		}
+		s_CuesReady = true;
+	}
+	int InterfaceSample(int Fallback)
+	{
+		const int Pack = Mixes[0].m_Interface;
+		if(!s_CuesReady || !HasKeys(Pack))
+			return Fallback;
+		static unsigned Next = 0;
+		const int Sample = s_aCues[Pack][1 + Next++ % 4];
+		return Sample < 0 ? Fallback : Sample;
+	}
+	void Audition(CGameClient *pGame, int Pack)
+	{
+		StopPreview(pGame);
+		if(!Ready || !s_CuesReady || Pack < 0 || Pack >= Imported)
+			return;
+		const auto &Classic = g_pData->m_aSounds[SOUND_HOOK_ATTACH_GROUND];
+		const int Sample = Pack ? s_aCues[Pack][0] : (Classic.m_NumSounds ? Classic.m_aSounds[0].m_Id : -1);
+		if(Sample >= 0)
+			s_Voice = pGame->Sound()->Play(CSounds::CHN_GLOBAL, Sample, 0, .7f);
+	}
 
 	void KeepPreview() { s_Visible = time_get(); }
 	bool PlayingSequence() { return s_Next >= 0; }
@@ -321,6 +364,14 @@ namespace EroAudio
 	void Shutdown(CGameClient *pGame)
 	{
 		StopPreview(pGame);
+		if(s_CuesReady)
+		{
+			for(int Pack = 1; Pack < Imported; ++Pack)
+				for(int Sample : s_aCues[Pack])
+					if(Sample >= 0)
+						pGame->Sound()->UnloadSample(Sample);
+			s_CuesReady = false;
+		}
 		if(s_pPending && s_pPending->Done())
 			for(auto &Bank : s_pPending->m_aNew)
 				Bank.Release(pGame->Sound());
