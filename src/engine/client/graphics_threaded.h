@@ -192,6 +192,7 @@ public:
 	{
 		EBlendMode m_BlendMode;
 		EWrapMode m_WrapMode;
+		vec4 m_Clarity{0, 0, 0, 0};
 		int m_Texture;
 		SPoint m_ScreenTL;
 		SPoint m_ScreenBR;
@@ -913,6 +914,7 @@ public:
 	void BlendNormal() override;
 	void BlendAdditive() override;
 
+	void SetClarity(vec4 Controls) override { m_State.m_Clarity = Controls; }
 	void WrapNormal() override;
 	void WrapClamp() override;
 

@@ -296,7 +296,6 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 	m_Id = Id;
 	if(Reset)
 	{
-		m_Filtered = Position;
 		m_Base = Recenter ? vec2(0, 0) : Base;
 		m_Lead = vec2(0, 0);
 		m_Shown = m_Base;
@@ -308,9 +307,6 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 		m_Lead = vec2(0, 0);
 	if(!Lock)
 	{
-		// Only damp sub-tile jitter. Larger displacements follow the Tee immediately.
-		const float Jitter = Stability * .00038f * std::max(0.f, 1.f - distance(Position, m_Filtered) / 4.f);
-		m_Filtered += (Position - m_Filtered) * (Jitter > 0 ? 1.f - std::exp(-Dt / Jitter) : 1.f);
 		m_Return = std::min(1.f, m_Return + Dt * 6.f);
 		const float Delta = distance(Base, m_Base);
 		const float Tau = Stability * .0012f * std::max(0.f, 1.f - Delta / 36.f);
@@ -318,11 +314,10 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 		const vec2 Target = Velocity * (Lead / std::max(10.f, length(Velocity)));
 		if(!Frozen)
 			m_Lead += (Target - m_Lead) * (1.f - std::exp(-Dt / (.055f + Stability * .001f)));
-		m_Shown = (m_Base + m_Lead + (m_Filtered - Position)) * m_Return;
+		m_Shown = (m_Base + m_Lead) * m_Return;
 	}
 	else
 	{
-		m_Filtered = Position;
 		if(Frozen)
 			m_Shown = m_Base * m_Return;
 	}

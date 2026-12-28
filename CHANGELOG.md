@@ -1,3 +1,21 @@
+# EroClient 11.6.0-alpha.30 — Ero Clarity
+
+## Русский
+- В настройках EroClient появился раздел «Визуал» с поиском и сбросом отдельных групп. По умолчанию сохраняется привычное отображение.
+- Карта — яркость, контраст, насыщенность, прозрачность фоновых слоёв и фильтрация текстур. Мягкий фон работает с текстурами параллакса. Передний план остаётся непрозрачным там, где он закрывает объекты.
+- Entities — прозрачность по типам тайлов, узоры и масштабирование существующей обводки.
+- Игроки и эффекты — двухцветный контур своего Tee, разнесение ников, насыщенность Tee, оружия и частиц. В толпе можно уменьшать количество декоративных искр.
+- Стабилизатор камеры сглаживает смещение без повторной фильтрации позиции Tee.
+- Тестовая версия для Windows x64. Для эффектов шейдеров используйте OpenGL 3.3 или Vulkan. Сохраните копию конфигурации перед обновлением.
+
+## English
+- New World visuals category with searchable settings and per-group resets. All effects are optional and off by default.
+- Map brightness, contrast, saturation, background layer opacity and texture filtering. Soft background filters parallax textures only. Foreground occluders keep their original opacity.
+- Entities adds per-type tile opacity, block patterns and screen-scaled outlines.
+- Players and effects add a dual-tone local Tee outline, stacked nameplates, separate Tee, weapon and particle saturation and optional crowd-based sparkle reduction.
+- Camera stabilization now smooths the offset without filtering the Tee position again.
+- Windows x64 preview. Use OpenGL 3.3 or Vulkan for shader effects. Back up your configuration before updating.
+
 # EroClient 11.6.0-alpha.29 — Ero Camera
 
 ## Русский

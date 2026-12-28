@@ -11,6 +11,7 @@
 #include <engine/shared/config.h>
 #include <engine/storage.h>
 
+#include <game/layers.h>
 #include <game/localization.h>
 #include <game/mapitems.h>
 
@@ -561,10 +562,29 @@ ColorRGBA CRenderLayerTile::GetRenderColor(const CRenderLayerParams &Params) con
 	return Color;
 }
 
+// Adjust design passes only. Never fade foreground occluders or entity overlays.
+static void BeginWorldPass(IGraphics *pGraphics, const CRenderLayerParams &Params, int Group, float &Alpha)
+{
+	bool Blur = false;
+	if(Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND &&
+		(g_Config.m_EroBackdrop != 100 || g_Config.m_EroDesignAlpha != 100 || g_Config.m_EroSoftBg))
+	{
+		const auto *pGroup = Params.m_pWorldLayers->GetGroup(Group);
+		const bool Sky = pGroup && pGroup->m_ParallaxX < 100 && pGroup->m_ParallaxY < 100;
+		Alpha *= (Sky ? g_Config.m_EroBackdrop : g_Config.m_EroDesignAlpha) * 0.01f;
+		Blur = Sky && g_Config.m_EroSoftBg;
+	}
+	pGraphics->SetClarity(vec4((g_Config.m_EroWorldLight - 100) * 0.01f, (g_Config.m_EroWorldContrast - 100) * 0.01f,
+		(g_Config.m_EroWorldSat - 100) * 0.01f, Blur ? 4.f * g_Config.m_EroSoftBg : float(g_Config.m_EroSampling)));
+}
+
 void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 {
 	UseTexture(GetTexture());
 	ColorRGBA Color = GetRenderColor(Params);
+	const bool World = Params.m_pWorldLayers && !IsEntity();
+	if(World)
+		BeginWorldPass(Graphics(), Params, m_GroupId, Color.a);
 	if(Graphics()->IsTileBufferingEnabled() && Params.m_TileAndQuadBuffering)
 	{
 		RenderTileLayerWithTileBuffer(Color, Params);
@@ -573,6 +593,9 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 	{
 		RenderTileLayerNoTileBuffer(Color, Params);
 	}
+
+	if(World)
+		Graphics()->SetClarity({});
 
 	if(Params.m_DebugRenderTileClips && m_LayerClip.has_value())
 	{
@@ -1433,6 +1456,9 @@ void CRenderLayerQuads::Render(const CRenderLayerParams &Params)
 
 	bool Force = Params.m_RenderType == ERenderType::RENDERTYPE_BACKGROUND_FORCE || Params.m_RenderType == ERenderType::RENDERTYPE_FULL_DESIGN;
 	float Alpha = Force ? 1.f : (100 - Params.m_EntityOverlayVal) / 100.0f;
+	const bool World = Params.m_pWorldLayers;
+	if(World)
+		BeginWorldPass(Graphics(), Params, m_GroupId, Alpha);
 	if(!Graphics()->IsQuadBufferingEnabled() || !Params.m_TileAndQuadBuffering)
 	{
 		RenderMap()->ForceRenderQuads(m_pQuads, m_pLayerQuads->m_NumQuads, LAYERRENDERFLAG_TRANSPARENT, m_pEnvelopeManager->EnvelopeEval(), Alpha);
@@ -1441,6 +1467,9 @@ void CRenderLayerQuads::Render(const CRenderLayerParams &Params)
 	{
 		RenderQuadLayer(Alpha, Params);
 	}
+
+	if(World)
+		Graphics()->SetClarity({});
 
 	if(Params.m_DebugRenderQuadClips && m_LayerClip.has_value())
 	{

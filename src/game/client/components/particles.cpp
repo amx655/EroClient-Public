@@ -7,6 +7,7 @@
 #include <base/time.h>
 
 #include <engine/demo.h>
+#include <engine/shared/config.h>
 #include <engine/graphics.h>
 
 #include <generated/client_data.h>
@@ -49,6 +50,15 @@ void CParticles::Add(int Group, CParticle *pPart, float TimePassed)
 
 	if(m_FirstFree == -1)
 		return;
+
+	// Only sparkle trails and power-up shine. GROUP_EXTRA contains freeze flakes.
+	if(g_Config.m_EroCrowdDust && (Group == GROUP_TRAIL_EXTRA || (Group == GROUP_GENERAL && pPart->m_Spr == SPRITE_PART_SLICE)))
+	{
+		m_DecorationCredit += m_DecorationRate;
+		if(m_DecorationCredit < 1.f)
+			return;
+		m_DecorationCredit -= 1.f;
+	}
 
 	// remove from the free list
 	int Id = m_FirstFree;
@@ -143,6 +153,18 @@ void CParticles::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
+	if(g_Config.m_EroCrowdDust)
+	{
+		const auto Screen = Graphics()->GetScreen();
+		int Count = 0;
+		for(int i = 0; i < MAX_CLIENTS; ++i)
+			if(GameClient()->m_Snap.m_aCharacters[i].m_Active && Screen.Inside(GameClient()->m_aClients[i].m_RenderPos))
+				++Count;
+		const float Target = std::clamp(8.f / std::max(1, Count), 0.25f, 1.f);
+		m_DecorationRate += (Target - m_DecorationRate) * (1.f - std::exp(-4.f * Client()->RenderFrameTime()));
+	}
+	else
+		m_DecorationRate = 1.f;
 	set_new_tick();
 	const int64_t Now = time();
 	Update((float)((Now - m_LastRenderTime) / (double)time_freq()) * GameClient()->GetAnimationPlaybackSpeed());
@@ -192,6 +214,7 @@ void CParticles::RenderGroup(int Group)
 	if(m_aFirstPart[Group] == -1)
 		return;
 	const CScreenRect ScreenRect = Graphics()->GetScreen();
+	Graphics()->SetClarity(vec4(0, 0, (g_Config.m_EroDustSat - 100) * 0.01f, 0));
 	IGraphics::CTextureHandle *aParticles = GameClient()->m_ParticlesSkin.m_aSpriteParticles;
 	int FirstParticleOffset = SPRITE_PART_SLICE;
 	int ParticleQuadContainerIndex = m_ParticleQuadContainerIndex;
@@ -311,4 +334,5 @@ void CParticles::RenderGroup(int Group)
 		}
 		Graphics()->WrapNormal();
 	}
+	Graphics()->SetClarity({});
 }

@@ -810,6 +810,7 @@ void CPlayers::RenderPlayer(
 	// draw gun
 	if(Player.m_Weapon >= 0)
 	{
+		Graphics()->SetClarity(vec4(0, 0, (g_Config.m_EroWeaponSat - 100) * 0.01f, 0));
 		if(!(RenderInfo.m_TeeRenderFlags & TEE_NO_WEAPON))
 		{
 			Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
@@ -1037,6 +1038,7 @@ void CPlayers::RenderPlayer(
 		}
 	}
 
+	Graphics()->SetClarity({});
 	// render the "shadow" tee
 	if(!RenderGhost && (g_Config.m_ClUnpredictedShadow == 3 || (Local && g_Config.m_ClUnpredictedShadow == 1) || (!Local && g_Config.m_ClUnpredictedShadow == 2)))
 	{
@@ -1050,7 +1052,20 @@ void CPlayers::RenderPlayer(
 		RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, ShadowPosition, g_Config.m_ClUnpredictedShadowAlpha / 100.f, Local); // render ghost
 	}
 
+	if(g_Config.m_EroSelfBorder && Local && !RenderGhost && Alpha > 0 && Graphics()->IsQuadContainerBufferingEnabled())
+	{
+		// Dual contrast silhouette, no GPU readback or luminance flicker.
+		auto Border = RenderInfo;
+		for(int Ring : {2, 1})
+		{
+			Border.m_Size = RenderInfo.m_Size * (1.f + 0.085f * Ring);
+			Graphics()->SetClarity(vec4(0, 0, 0, -float(Ring)));
+			RenderTools()->RenderTee(&State, &Border, Player.m_Emote, Direction, Position, Alpha, Local);
+		}
+	}
+	Graphics()->SetClarity(vec4(0, 0, (g_Config.m_EroTeeSat - 100) * 0.01f, 0));
 	RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Position, Alpha, Local);
+	Graphics()->SetClarity({});
 
 	float TeeAnimScale, TeeBaseSize;
 	CRenderTools::GetRenderTeeAnimScaleAndBaseSize(&RenderInfo, TeeAnimScale, TeeBaseSize);

@@ -63,5 +63,6 @@ void CMapLayers::OnRender()
 	m_Params.m_DebugRenderClusterClips = g_Config.m_DbgRenderClusterClips;
 	m_Params.m_DebugRenderTileClips = g_Config.m_DbgRenderTileClips;
 
+	m_Params.m_pWorldLayers = m_OnlineOnly && (m_Type == ERenderType::RENDERTYPE_BACKGROUND || m_Type == ERenderType::RENDERTYPE_FOREGROUND) ? m_pLayers : nullptr;
 	m_MapRenderer.Render(m_Params);
 }

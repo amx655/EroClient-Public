@@ -96,6 +96,8 @@ private:
 
 	CParticle m_aParticles[MAX_PARTICLES];
 	int m_FirstFree;
+	float m_DecorationRate = 1.f;
+	float m_DecorationCredit = 0.f;
 	int m_aFirstPart[NUM_GROUPS];
 
 	float m_FrictionFraction = 0.0f;

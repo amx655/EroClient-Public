@@ -99,7 +99,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce", "Better Spectator", "Camera"},
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
-		{"Team panel", "Notifications"},
+		{"Team panel", "Notifications", "Map", "Entities", "Players", "Effects"},
 		{"Statistics", "Map history", "Run Review"},
 		{"Players", "Map", "Effects", "TAB"},
 		{"Profiles", "Import settings", "Backups"},
@@ -125,6 +125,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Sound", "\uF028", {81, 82}, {}},
 		{"Profiles", "\uF007", {71, 72, 51, 52, 53}, {}},
 		{"System", "\uF013", {101, 23, 111}, {}},
+		{"World visuals", "\uF06E", {43, 44, 45, 46}, {}},
 	};
 	// Retain saved page numbers and old search destinations without duplicate tabs.
 	auto Canonical = [](int Id) {
@@ -145,7 +146,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	};
 	auto CategoryOf = [&](int Id, bool *pAdvanced = nullptr) {
 		Id = Canonical(Id);
-		for(int i = 0; i < 8; ++i)
+		for(int i = 0; i < 9; ++i)
 			for(bool More : {false, true})
 			{
 				const int *p = More ? s_aCategories[i].m_aAdvanced : s_aCategories[i].m_aPrimary;
@@ -184,6 +185,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 35: return Localize("Sample age indicates when the last measurement arrived.");
 		case 41: return Localize("Use the HUD editor to move the team panel.");
 		case 42: return Localize("Choose when to show team alerts.");
+		case 43: return Localize("Map colors");
+		case 44: return Localize("Tile opacity");
+		case 45: return Localize("Player visibility");
+		case 46: return Localize("Particle density");
 		case 51: return Localize("Review activity from the current session.");
 		case 52: return Localize("Select a map to inspect previous sessions.");
 		case 53: return Localize("Review a run using available session data.");
@@ -290,10 +295,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 	static int s_First = 0;
 	static double s_HighlightUntil = 0;
 	static int s_HighlightFolder = -1;
-	static CButtonContainer s_aSections[8], s_aTabs[140], s_Advanced, s_Close;
+	static CButtonContainer s_aSections[9], s_aTabs[140], s_Advanced, s_Close;
 	int *s_aLast = &EroMemory::Values[EroMemory::LAST_ROUTE];
 	if(g_Config.m_UiSettingsPage == SETTINGS_ERO)
-		s_aLast[ActiveGroup] = RouteId;
+	{
+		if(ActiveGroup != 8)
+			s_aLast[ActiveGroup] = RouteId;
+	}
 	auto CloseSearch = [&]() {
 		s_Search = false;
 		s_Query.Set("");
@@ -414,8 +422,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		FitLabel(Brand, "EroClient", 15, TEXTALIGN_ML);
 		Side.HSplitBottom(24, &Side, &Version);
 		FitLabel(Version, CLIENT_RELEASE_VERSION, 10, TEXTALIGN_MC);
-		const float Pitch = std::min(36.f, Side.h / 8);
-		for(int i = 0; i < 8; ++i)
+		const float Pitch = std::min(36.f, Side.h / 9);
+		for(int i : {0, 1, 8, 2, 3, 4, 5, 6, 7})
 		{
 			Side.HSplitTop(Pitch, &Button, &Side);
 			Button.HMargin(2, &Button);
@@ -425,7 +433,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					int Target = Entry.m_aPrimary[0];
 					for(auto List : {Entry.m_aPrimary, Entry.m_aAdvanced})
 						for(; *List; ++List)
-							if(*List == s_aLast[i])
+							if(i != 8 && *List == s_aLast[i])
 								Target = *List;
 					Navigate(Target);
 				}
@@ -2404,6 +2412,157 @@ void CMenus::RenderSettings(CUIRect MainView)
 		if(ShowingLab || Folder == 17 || Folder == 16)
 		{
 			// Keep the shared restart warning below the page.
+		}
+		else if(ActiveGroup == 8)
+		{
+			auto VisualSwitch = [&](CUIRect &R, int Index, const char *pLabel, int &Value) {
+				static EroMotion::CTrack s_aTracks[4];
+				auto Row = Line(R);
+				auto *pTrack = &s_aTracks[Index];
+				if(Ui()->DoButtonLogic(pTrack, 0, &Row, BUTTONFLAG_LEFT))
+					Value ^= 1;
+				EroBrowserStyle::SettingsListRow(Ui(), pTrack, Row);
+				CUIRect Switch;
+				Row.VSplitRight(34, &Row, &Switch);
+				FitLabel(Row, pLabel, 11, TEXTALIGN_ML);
+				EroBrowserStyle::SettingsSwitch(Switch, pTrack->Update(EroMotion::Now(), float(Value), g_Config.m_EroTransitions ? 0.12f : 0.f));
+			};
+			static CScrollRegion s_aScroll[4];
+			auto &Scroll = s_aScroll[Folder - 43];
+			const auto Style = EroBrowserStyle::ScrollStyle();
+			Scroll.Begin(&MainView, &Style);
+			CUIRect Left, Right;
+			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
+			static int s_aReset[8];
+			constexpr float aHeights[] = {160, 216, 236, 160, 112, 124, 88, 88};
+			float Height = 0;
+			for(int Column = 0; Column < 2; ++Column)
+			{
+				const int Index = 2 * (Folder - 43) + Column;
+				CUIRect CardRect = Wide ? (Column ? Right : Left) : MainView;
+				if(!Wide)
+					CardRect.y += Height;
+				CardRect.h = aHeights[Index];
+				Height = std::max(Height, CardRect.y - MainView.y + CardRect.h + 6);
+				CUIRect Reset = CardRect;
+				Reset.Margin(6, &Reset);
+				Reset.h = 20;
+				switch(Index)
+				{
+				case 0:
+				{
+					auto R = Group(CardRect, Localize("Map colors"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroWorldLight = 100;
+						g_Config.m_EroWorldContrast = 100;
+						g_Config.m_EroWorldSat = 100;
+					}
+					Control(R, Localize("Brightness"), g_Config.m_EroWorldLight, 50, 150, "%");
+					Control(R, Localize("Contrast"), g_Config.m_EroWorldContrast, 50, 150, "%");
+					Control(R, Localize("Map saturation"), g_Config.m_EroWorldSat, 0, 200, "%");
+					break;
+				}
+				case 1:
+				{
+					auto R = Group(CardRect, Localize("Map layers"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroBackdrop = 100;
+						g_Config.m_EroDesignAlpha = 100;
+						g_Config.m_EroSoftBg = 0;
+						g_Config.m_EroSampling = 0;
+					}
+					Control(R, Localize("Decorative background"), g_Config.m_EroBackdrop, 0, 100, "%");
+					Control(R, Localize("Visual layers"), g_Config.m_EroDesignAlpha, 0, 100, "%");
+					Control(R, Localize("Soft background"), g_Config.m_EroSoftBg, 0, 4, "");
+					static CButtonContainer s_aChoices[3];
+					const char *apOptions[] = {Localize("Original"), Localize("Pixel"), Localize("Smooth")};
+					FitLabel(Line(R, 14), Localize("Texture sampling"), 11, TEXTALIGN_ML);
+					Choices(R, s_aChoices, apOptions, 3, g_Config.m_EroSampling, 3);
+					break;
+				}
+				case 2:
+				{
+					auto R = Group(CardRect, Localize("Tile opacity"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroIceAlpha = 100;
+						g_Config.m_EroHookAlpha = 100;
+						g_Config.m_EroNoHookAlpha = 100;
+						g_Config.m_EroTeleAlpha = 100;
+						g_Config.m_EroOtherAlpha = 100;
+					}
+					Control(R, Localize("Freeze"), g_Config.m_EroIceAlpha, 0, 100, "%");
+					Control(R, Localize("Hookable"), g_Config.m_EroHookAlpha, 0, 100, "%");
+					Control(R, Localize("Unhookable"), g_Config.m_EroNoHookAlpha, 0, 100, "%");
+					Control(R, Localize("Teleport"), g_Config.m_EroTeleAlpha, 0, 100, "%");
+					Control(R, Localize("Other tiles"), g_Config.m_EroOtherAlpha, 0, 100, "%");
+					break;
+				}
+				case 3:
+				{
+					auto R = Group(CardRect, Localize("Tile patterns"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroPattern = 0;
+						g_Config.m_EroScaleBorder = 0;
+					}
+					static CButtonContainer s_aChoices[4];
+					const char *apOptions[] = {Localize("Original"), Localize("Stripes"), Localize("Dots"), Localize("Solid fill")};
+					FitLabel(Line(R, 14), Localize("Block pattern"), 11, TEXTALIGN_ML);
+					Choices(R, s_aChoices, apOptions, 4, g_Config.m_EroPattern, 2);
+					VisualSwitch(R, 0, Localize("Adaptive outline"), g_Config.m_EroScaleBorder);
+					break;
+				}
+				case 4:
+				{
+					auto R = Group(CardRect, Localize("Player visibility"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroSelfBorder = 0;
+						g_Config.m_EroSmartNames = 0;
+					}
+					VisualSwitch(R, 1, Localize("Contrast outline"), g_Config.m_EroSelfBorder);
+					VisualSwitch(R, 2, Localize("Smart nameplates"), g_Config.m_EroSmartNames);
+					break;
+				}
+				case 5:
+				{
+					auto R = Group(CardRect, Localize("Color separation"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroTeeSat = 100;
+						g_Config.m_EroWeaponSat = 100;
+					}
+					Control(R, Localize("Tee saturation"), g_Config.m_EroTeeSat, 0, 200, "%");
+					Control(R, Localize("Weapon saturation"), g_Config.m_EroWeaponSat, 0, 200, "%");
+					break;
+				}
+				case 6:
+				{
+					auto R = Group(CardRect, Localize("Particles"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroDustSat = 100;
+					}
+					Control(R, Localize("Particle saturation"), g_Config.m_EroDustSat, 0, 200, "%");
+					break;
+				}
+				case 7:
+				{
+					auto R = Group(CardRect, Localize("Particle density"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroCrowdDust = 0;
+					}
+					VisualSwitch(R, 3, Localize("Reduce decoration in crowds"), g_Config.m_EroCrowdDust);
+					break;
+				}
+				}
+			}
+			Scroll.AddRect(CUIRect{MainView.x, MainView.y, MainView.w, Height});
+			Scroll.End();
 		}
 		else if(s_Section >= 6)
 		{

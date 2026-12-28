@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "mapimages.h"
+#include <base/time.h>
 
 #include <base/dbg.h>
 #include <base/log.h>
@@ -261,6 +262,20 @@ static bool IsValidTile(int LayerType, bool EntitiesAreMasked, EMapImageModType 
 
 IGraphics::CTextureHandle CMapImages::GetEntities(EMapImageEntityLayerType EntityLayerType)
 {
+	// Debounce atlas regeneration during slider drags. No new tiles or layers.
+	uint64_t Style = g_Config.m_EroPattern;
+	for(int Value : {g_Config.m_EroIceAlpha, g_Config.m_EroHookAlpha, g_Config.m_EroNoHookAlpha, g_Config.m_EroTeleAlpha, g_Config.m_EroOtherAlpha})
+		Style = Style * 101 + (100 - Value);
+	if(m_PendingStyle != Style)
+	{
+		m_PendingStyle = Style;
+		m_RebuildAfter = time_get() + time_freq() / 5;
+	}
+	if(m_AtlasStyle != Style && (time_get() >= m_RebuildAfter || std::none_of(std::begin(m_aEntitiesIsLoaded), std::end(m_aEntitiesIsLoaded), [](bool Loaded) { return Loaded; })))
+	{
+		ChangeEntitiesPath(g_Config.m_ClAssetsEntities);
+		m_AtlasStyle = Style;
+	}
 	const bool EntitiesAreMasked = !GameClient()->m_GameInfo.m_DontMaskEntities;
 	const EMapImageModType EntitiesModType = GetEntitiesModType(GameClient()->m_GameInfo);
 
@@ -325,6 +340,44 @@ IGraphics::CTextureHandle CMapImages::GetEntities(EMapImageEntityLayerType Entit
 						const size_t OffsetX = (size_t)(TileIndex % 16) * CopyWidth;
 						const size_t OffsetY = (size_t)(TileIndex / 16) * CopyHeight;
 						BuildImageInfo.CopyRectFrom(ImgInfo, OffsetX, OffsetY, CopyWidth, CopyHeight, OffsetX, OffsetY);
+						int Opacity = g_Config.m_EroOtherAlpha;
+						switch(i)
+						{
+						case TILE_SOLID: Opacity = g_Config.m_EroHookAlpha; break;
+						case TILE_NOHOOK: Opacity = g_Config.m_EroNoHookAlpha; break;
+						case TILE_FREEZE:
+						case TILE_DFREEZE:
+						case TILE_LFREEZE: Opacity = g_Config.m_EroIceAlpha; break;
+						case TILE_TELEIN:
+						case TILE_TELEOUT:
+						case TILE_TELEINEVIL:
+						case TILE_TELEINHOOK:
+						case TILE_TELEINWEAPON: Opacity = g_Config.m_EroTeleAlpha; break;
+						}
+						const int Pattern = (i == TILE_SOLID || i == TILE_NOHOOK || i == TILE_FREEZE) ? g_Config.m_EroPattern : 0;
+						if(!Pattern && Opacity == 100)
+							continue;
+						for(size_t y = 0; y < CopyHeight; ++y)
+							for(size_t x = 0; x < CopyWidth; ++x)
+							{
+								auto Pixel = ImgInfo.PixelColor(OffsetX + x, OffsetY + y);
+								Pixel.a *= Opacity * 0.01f;
+								if(Pattern && x > 1 && y > 1 && x + 2 < CopyWidth && y + 2 < CopyHeight)
+								{
+									const int U = int(x * 32 / CopyWidth), V = int(y * 32 / CopyHeight);
+									const int X = U % 8 - 4, Y = V % 8 - 4;
+									const bool Mark = Pattern == 1 ? ((U + (i == TILE_NOHOOK ? 32 - V : V)) % (i == TILE_FREEZE ? 4 : 8) < 2) :
+										Pattern == 2 ? X * X + Y * Y <= (i == TILE_SOLID ? 4 : i == TILE_NOHOOK ? 10 : 1) : true;
+									if(Mark)
+									{
+										const float Ink = i == TILE_NOHOOK ? 0.f : 1.f;
+										Pixel.r += (Ink - Pixel.r) * 0.35f;
+										Pixel.g += (Ink - Pixel.g) * 0.35f;
+										Pixel.b += (Ink - Pixel.b) * 0.35f;
+									}
+								}
+								BuildImageInfo.SetPixelColor(OffsetX + x, OffsetY + y, Pixel);
+							}
 					}
 				}
 
@@ -332,7 +385,7 @@ IGraphics::CTextureHandle CMapImages::GetEntities(EMapImageEntityLayerType Entit
 			}
 
 			// build tune map from the tune tile
-			if(Graphics()->HasTextureArraysSupport())
+			if(Graphics()->HasTextureArraysSupport() && !m_TuneColorsIsLoaded)
 			{
 				CImageInfo TuneMapInfo;
 				TuneMapInfo.m_Width = ImgInfo.m_Width;
@@ -412,6 +465,11 @@ void CMapImages::ChangeEntitiesPath(const char *pPath)
 		str_format(m_aEntitiesPath, sizeof(m_aEntitiesPath), "assets/entities/%s", pPath);
 	}
 
+	if(m_TuneColorsIsLoaded)
+	{
+		Graphics()->UnloadTexture(&m_TuneColorMapTexture);
+		m_TuneColorsIsLoaded = false;
+	}
 	for(int ModType = 0; ModType < MAP_IMAGE_MOD_TYPE_COUNT * 2; ++ModType)
 	{
 		if(m_aEntitiesIsLoaded[ModType])

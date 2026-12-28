@@ -6815,3 +6815,102 @@ Ingame cursor scale
 
 Cursor tint
 == Цвет курсора
+
+World visuals
+== Визуал
+
+Pixel
+== Пиксельная
+
+Original
+== Исходная
+
+Stripes
+== Полосы
+
+Dots
+== Точки
+
+Solid fill
+== Заливка
+
+Reset group
+== Сбросить группу
+
+Map colors
+== Цвета карты
+
+Contrast
+== Контраст
+
+Map saturation
+== Насыщенность карты
+
+Map layers
+== Слои карты
+
+Decorative background
+== Декоративный фон
+
+Visual layers
+== Визуальные слои
+
+Soft background
+== Размытие фона
+
+Texture sampling
+== Фильтрация текстур
+
+Tile opacity
+== Прозрачность тайлов
+
+Freeze
+== Заморозка
+
+Hookable
+== Зацепляемые
+
+Unhookable
+== Незацепляемые
+
+Teleport
+== Телепорт
+
+Other tiles
+== Остальные тайлы
+
+Tile patterns
+== Узоры тайлов
+
+Block pattern
+== Рисунок блоков
+
+Adaptive outline
+== Адаптивная обводка
+
+Player visibility
+== Видимость игроков
+
+Contrast outline
+== Контрастный контур
+
+Smart nameplates
+== Разводить ники
+
+Color separation
+== Насыщенность
+
+Tee saturation
+== Насыщенность Tee
+
+Weapon saturation
+== Насыщенность оружия
+
+Particle saturation
+== Насыщенность частиц
+
+Particle density
+== Плотность частиц
+
+Reduce decoration in crowds
+== Меньше частиц в толпе

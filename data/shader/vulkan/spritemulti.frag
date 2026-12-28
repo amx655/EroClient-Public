@@ -9,7 +9,9 @@ layout(push_constant) uniform SVertexColorBO {
 #else
 	layout(offset = 48) vec4 gVerticesColor;
 #endif
+	layout(offset = 80) vec4 gControls;
 } gColorBO;
+#define gClarity gColorBO.gControls
 
 layout (location = 0) noperspective in vec2 texCoord;
 layout (location = 1) noperspective in vec4 vertColor;
@@ -20,4 +22,10 @@ void main()
 {
 	vec4 tex = texture(gTextureSampler, texCoord);
 	FragClr = tex * vertColor * gColorBO.gVerticesColor;
+	if(any(notEqual(gClarity.xyz, vec3(0.0))))
+	{
+		float light = dot(FragClr.rgb, vec3(0.2126, 0.7152, 0.0722));
+		vec3 rgb = mix(vec3(light), FragClr.rgb, 1.0 + gClarity.z);
+		FragClr.rgb = clamp((rgb - 0.5) * (1.0 + gClarity.y) + 0.5 + gClarity.x, 0.0, 1.0);
+	}
 }

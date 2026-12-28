@@ -7,7 +7,9 @@ layout(binding = 0) uniform sampler2DArray gTextureSampler;
 
 layout(push_constant) uniform SVertexColorBO {
 	layout(offset = 64) uniform vec4 gVertColor;
+	layout(offset = 80) vec4 gControls;
 } gColorBO;
+#define gClarity gColorBO.gControls
 
 #ifdef TW_TILE_TEXTURED
 layout (location = 0) noperspective centroid in vec3 TexCoord;
@@ -25,4 +27,10 @@ void main()
 #else
 	FragClr = gColorBO.gVertColor;
 #endif
+	if(any(notEqual(gClarity.xyz, vec3(0.0))))
+	{
+		float light = dot(FragClr.rgb, vec3(0.2126, 0.7152, 0.0722));
+		vec3 rgb = mix(vec3(light), FragClr.rgb, 1.0 + gClarity.z);
+		FragClr.rgb = clamp((rgb - 0.5) * (1.0 + gClarity.y) + 0.5 + gClarity.x, 0.0, 1.0);
+	}
 }
