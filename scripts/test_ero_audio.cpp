@@ -5,6 +5,7 @@
 int main()
 {
 	using namespace EroAudio;
+	static_assert(Variants(Imported) == 1 && !HasKeys(Imported) && !HasKeys(0));
 	assert(ValidFile("clip_3-OK.opus"));
 	for(const char *p : {"", ".opus", "../a.opus", "Con.opus", "LPT9.opus", "nul.opus", "a\\b.opus", "x:y.opus", "x.opus.cfg", "12345678901234567890123456789012345.opus"})
 		assert(!ValidFile(p));
@@ -19,6 +20,8 @@ int main()
 	for(int p = 1; p <= 5; ++p)
 	{
 		Mixes[0].Select(p);
+		assert(Mixes[0].m_Interface == (p == Competitive ? 0 : p));
+		assert(Variants(p) == (p == Competitive ? 3 : 4));
 		Mixes[p] = Mixes[0];
 		Mixes[0].Select(0);
 		for(int i = 0; i < Count; ++i)

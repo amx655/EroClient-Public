@@ -145,6 +145,11 @@ protected:
 	int m_Popup;
 	bool m_ShowStart;
 	bool m_MenuActive;
+	bool m_CameraEditor = false;
+	double m_MenuOpened = 0;
+	double m_DialogOpened = 0;
+	int m_LastDialog = -1;
+	bool m_HomeVisible = false;
 
 	bool m_DummyNamePlatePreview = false;
 
@@ -228,6 +233,14 @@ protected:
 		FPopupButtonCallback m_pfnCallback;
 	} m_aPopupButtons[NUM_BUTTONS];
 
+	struct CDisplayTrial
+	{
+		int m_Width, m_Height, m_Refresh;
+		int64_t m_Deadline;
+	} m_DisplayTrial{};
+	void AcceptDisplay();
+	void RevertDisplay();
+	void ResumeHud();
 	void PopupMessage(const char *pTitle, const char *pMessage,
 		const char *pButtonLabel, int NextPopup = POPUP_NONE, FPopupButtonCallback pfnButtonCallback = &CMenus::DefaultButtonCallback);
 	void PopupConfirm(const char *pTitle, const char *pMessage,
@@ -544,6 +557,7 @@ protected:
 	};
 	static CUi::EPopupMenuFunctionResult PopupCountrySelection(void *pContext, CUIRect View, bool Active);
 	void RenderServerbrowserInfo(CUIRect View);
+	void ClearMapPreviews();
 	void RenderServerbrowserInfoScoreboard(CUIRect View, const CServerInfo *pSelectedServer);
 	void RenderServerbrowserFriends(CUIRect View);
 	void FriendlistOnUpdate();
@@ -723,6 +737,7 @@ public:
 		SETTINGS_CONFIGS, // TClient
 		SETTINGS_CREDITS,
 		SETTINGS_ERO,
+		SETTINGS_ERO_CREDITS,
 		SETTINGS_LENGTH,
 	};
 

@@ -6,7 +6,6 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
-	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -84,6 +83,9 @@ func (r release) candidate(current string) (asset, bool) {
 	return asset{}, false
 }
 func fetch(url string, limit int64, dst io.Writer) error {
+	return conditional(url, limit, dst, "", nil)
+}
+func conditional(url string, limit int64, dst io.Writer, tag string, headers *http.Header) error {
 	c := http.Client{Timeout: 3 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		h := req.URL.Hostname()
 		if len(via) > 4 || req.URL.Scheme != "https" || !(h == "github.com" || strings.HasSuffix(h, ".githubusercontent.com")) {
@@ -99,16 +101,38 @@ func fetch(url string, limit int64, dst io.Writer) error {
 		return err
 	}
 	req.Header.Set("User-Agent", "EroClient-Seamless")
+	if tag != "" {
+		req.Header.Set("If-None-Match", tag)
+	} else if headers != nil {
+		// Only unconditional manifests, never immutable ZIP or signature downloads.
+		req.Header.Set("Cache-Control", "no-cache, no-store, max-age=0")
+		req.Header.Set("Pragma", "no-cache")
+	}
 	res, err := c.Do(req)
 	if err != nil {
-		return err
+		if errors.Is(err, invalid) {
+			return invalid
+		}
+		return network
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 || res.ContentLength > limit {
+	if headers != nil {
+		*headers = res.Header
+		if res.StatusCode == 304 && tag != "" {
+			return unchangedPage
+		}
+	}
+	if err := statusError(res, time.Now()); err != nil {
+		return err
+	}
+	if res.ContentLength > limit {
 		return invalid
 	}
 	n, err := io.Copy(dst, io.LimitReader(res.Body, limit+1))
-	if err != nil || n > limit {
+	if err != nil {
+		return network
+	}
+	if n > limit {
 		return invalid
 	}
 	return nil
@@ -117,11 +141,20 @@ func fetch(url string, limit int64, dst io.Writer) error {
 var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func confirmed(current string, releases []release, get func(string, int64, io.Writer) error) (release, asset, error) {
+	reason := currentVersion
 	var best release
 	var zip asset
 	for _, r := range releases {
 		a, ok := r.candidate(current)
-		if !ok || !digestPattern.MatchString(a.Digest) {
+		if !ok {
+			if !r.Draft && newer(r.Tag, current) {
+				reason = malformed
+			}
+			continue
+		}
+		reason = signature
+		if !digestPattern.MatchString(a.Digest) {
+			reason = malformed
 			continue
 		}
 		for _, sig := range r.Assets {
@@ -135,21 +168,17 @@ func confirmed(current string, releases []release, get func(string, int64, io.Wr
 	if best.Tag != "" {
 		var sig strings.Builder
 		url := "https://github.com/" + repo + "/releases/download/" + best.Tag + "/" + zip.Name + ".sig"
-		if get(url, 1024, &sig) == nil && verify(pin(), best, zip, strings.TrimPrefix(zip.Digest, "sha256:"), []byte(sig.String())) == nil {
+		if err := get(url, 1024, &sig); err != nil {
+			return release{}, asset{}, err
+		}
+		if verify(pin(), best, zip, strings.TrimPrefix(zip.Digest, "sha256:"), []byte(sig.String())) == nil {
 			return best, zip, nil
 		}
+		return release{}, asset{}, signature
 	}
-	return release{}, asset{}, invalid
+	return release{}, asset{}, reason
 }
 
-func latest(current string) (release, asset, error) {
-	var list []release
-	var b strings.Builder
-	if fetch("https://api.github.com/repos/"+repo+"/releases?per_page=30", 1<<20, &b) != nil || json.Unmarshal([]byte(b.String()), &list) != nil {
-		return release{}, asset{}, invalid
-	}
-	return confirmed(current, list, fetch)
-}
 func pin() *rsa.PublicKey {
 	block, _ := pem.Decode([]byte(publicKey))
 	if block == nil {
@@ -199,12 +228,15 @@ func download(r release, a asset, stage string) error {
 	defer f.Close()
 	h := sha256.New()
 	p := progress{size: a.Size}
-	if err = fetch(url, a.Size, io.MultiWriter(f, h, &p)); err != nil || p.n != a.Size {
+	if err = fetch(url, a.Size, io.MultiWriter(f, h, &p)); err != nil {
+		return err
+	}
+	if p.n != a.Size || a.Digest != fmt.Sprintf("sha256:%x", h.Sum(nil)) {
 		return invalid
 	}
 	fmt.Println("VERIFY")
 	if err = verify(key, r, a, fmt.Sprintf("%x", h.Sum(nil)), []byte(sig.String())); err != nil {
-		return err
+		return signature
 	}
 	z, err := zip.NewReader(f, a.Size)
 	if err != nil {

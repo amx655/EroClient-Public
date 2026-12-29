@@ -1,3 +1,6 @@
+#include "ero_widgets.h"
+#include "ero_backgrounds.h"
+#include "ero_friends.h"
 #include "nameplates.h"
 
 #include <base/str.h>
@@ -336,6 +339,21 @@ public:
 		CNamePlatePartText(This)
 	{
 		m_Color = ColorRGBA(1.0f, 0.0f, 0.0f);
+	}
+};
+
+class CPresenceMark : public CNamePlatePart
+{
+public:
+	CPresenceMark(CGameClient &This) : CNamePlatePart(This) {}
+	void Update(CGameClient &This, const CNamePlateData &Data) override
+	{
+		m_Visible = Data.m_InGame && Data.m_ShowName && g_Config.m_EroPresenceNames && EroPresence::Mark(Data.m_ClientId);
+		m_Size = vec2(Data.m_FontSize, Data.m_FontSize) * .8f;
+	}
+	void Render(CGameClient &This, vec2 Pos) const override
+	{
+		EroBg::DrawLogo(This.Graphics(), Pos.x, Pos.y - m_Size.y * .5f, m_Size.x);
 	}
 };
 
@@ -727,6 +745,8 @@ private:
 		AddPart<CNamePlatePartIgnoreMark>(This); // TClient
 		AddPart<CNamePlatePartFriendMark>(This);
 		AddPart<CNamePlatePartClientId>(This, false);
+		if constexpr(EroPresence::Available)
+			AddPart<CPresenceMark>(This);
 		AddPart<CNamePlatePartName>(This);
 		AddPart<CNamePlatePartNewLine>(This);
 
@@ -838,6 +858,13 @@ public:
 class CNamePlates::CNamePlatesData
 {
 public:
+	struct CPlacement
+	{
+		vec2 m_Pos, m_Size;
+	};
+	CPlacement m_aPlaced[MAX_CLIENTS];
+	int m_Count = 0;
+	float m_aLift[MAX_CLIENTS]{};
 	CNamePlate m_aNamePlates[MAX_CLIENTS];
 };
 
@@ -987,6 +1014,31 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 	// Check if the nameplate is actually on screen
 	CNamePlate &NamePlate = m_pData->m_aNamePlates[pPlayerInfo->m_ClientId];
 	NamePlate.Update(*GameClient(), Data);
+	if(g_Config.m_EroSmartNames && Alpha == 1.f && Data.m_ShowName && Data.m_Color.a > 0.f && Graphics()->GetScreen().Inside(Position))
+	{
+		// Stable client order, at most three rows above the usual anchor.
+		const vec2 Size = NamePlate.Size();
+		float Target = 0;
+		for(int Row = 0; Row < 3; ++Row)
+		{
+			float Next = Target;
+			for(int i = 0; i < m_pData->m_Count; ++i)
+			{
+				const auto &Other = m_pData->m_aPlaced[i];
+				const float Bottom = Position.y - Target;
+				if(std::abs(Position.x - Other.m_Pos.x) < (Size.x + Other.m_Size.x) * 0.5f + 2 &&
+					Bottom > Other.m_Pos.y - Other.m_Size.y - 2 && Bottom - Size.y < Other.m_Pos.y + 2)
+					Next = std::max(Next, Position.y - Other.m_Pos.y + Other.m_Size.y + 2);
+			}
+			if(Next == Target || Next > 96.f)
+				break;
+			Target = Next;
+		}
+		auto &Lift = m_pData->m_aLift[pPlayerInfo->m_ClientId];
+		Lift += (Target - Lift) * (1.f - std::exp(-18.f * Client()->RenderFrameTime()));
+		m_pData->m_aPlaced[m_pData->m_Count++] = {Position - vec2(0, Target), Size};
+		Position.y -= Lift;
+	}
 	NamePlate.Render(*GameClient(), Position - vec2(0.0f, (float)g_Config.m_ClNamePlatesOffset));
 }
 
@@ -1082,9 +1134,28 @@ void CNamePlates::ResetNamePlates()
 
 void CNamePlates::OnRender()
 {
+	m_pData->m_Count = 0;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
+	if(g_Config.m_EroMentionMark && GameClient()->m_Snap.m_pLocalCharacter && Client()->State() == IClient::STATE_ONLINE)
+	{
+		const float Age = float(EroMotion::Now() - EroWidgets::Mention);
+		const float Fade = EroThemes::NoticeOpacity(Age, g_Config.m_EroMentionSeconds);
+		if(Fade > 0)
+		{
+			const auto Old = TextRender()->GetTextColor();
+			const vec2 P = GameClient()->m_LocalCharacterPos;
+			const auto Outline = TextRender()->GetTextOutlineColor();
+			const float Size = g_Config.m_EroMentionSize * (1.f + (g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash ? .065f * std::sin(Age * 7.f) : 0.f));
+			const auto Color = EroWidgets::Tint(g_Config.m_EroMentionColor, ColorRGBA(1, .05f, .05f));
+			TextRender()->TextOutlineColor(EroThemes::Readable(ColorRGBA(0, 0, 0), Color).WithAlpha(Fade));
+			TextRender()->TextColor(Color.WithAlpha(Fade));
+			TextRender()->Text(P.x - TextRender()->TextWidth(Size, "!") / 2, P.y - 70 - Size, Size, "!");
+			TextRender()->TextOutlineColor(Outline);
+			TextRender()->TextColor(Old);
+		}
+	}
 	int ShowDirection = g_Config.m_ClShowDirection;
 #if defined(CONF_VIDEORECORDER)
 	if(IVideo::Current())

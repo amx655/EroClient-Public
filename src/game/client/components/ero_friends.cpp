@@ -1,3 +1,9 @@
+#include "ero_widgets.h"
+#include "ero_backgrounds.h"
+#include <base/hash.h>
+#include <base/secure.h>
+#include <engine/http.h>
+#include <sstream>
 #include "ero_friends.h"
 #include "ero_player_search.h"
 
@@ -49,7 +55,15 @@ namespace EroFriends
 		std::shared_ptr<EroStorage::CWrite> Writer;
 		bool Dirty = false, Rebuild = true, Invalid = false;
 		double NextSave = 0, NoticeTime = -10, LastAlert = -10, LastPanel = -10;
-		char Message[160]{};
+		struct CNotice
+		{
+			char m_aText[512]{};
+			ENotice m_Type = INFO_NOTICE;
+			double m_Start = -10, m_End = -10;
+			int m_Count = 1;
+			EroMotion::CTrack m_Shift;
+		};
+		CNotice Notices[3];
 		double Now() { return time_get() / (double)time_freq(); }
 		void Changed()
 		{
@@ -64,7 +78,8 @@ namespace EroFriends
 				return;
 			if(Alert)
 				LastAlert = Now();
-			str_format(Message, sizeof(Message), "%s%s%s", Text, *User ? "  ·  " : "", User);
+			if(!Notify(Text, Alert ? INFO_NOTICE : SUCCESS_NOTICE, User))
+				return;
 			NoticeTime = Now();
 			if(A.Options[1] && !A.Options[5])
 				EroExperience::Cue(G, Sound, Alert);
@@ -101,7 +116,7 @@ namespace EroFriends
 					Dirty = true;
 					NextSave = Now() + 45;
 					if(!Shutdown)
-						Notice(G, Localize("Cannot save Ero Friends"));
+						Notify(Localize("Cannot save Ero Friends"), ERROR_NOTICE);
 				}
 				Writer.reset();
 			}
@@ -356,6 +371,7 @@ namespace EroFriends
 	}
 	void Update(CGameClient *G, bool Shutdown)
 	{
+		EroPresence::Update(G, Shutdown);
 		static double Next = 0, Scan = 0;
 		static int Ignore = -1;
 		if(!Shutdown && Now() >= Next)
@@ -468,6 +484,7 @@ namespace EroFriends
 			CGameClient *G;
 			Key K;
 			bool Recent;
+			int PlayerId;
 			double Start;
 			Motion Buttons[6];
 		} Menu;
@@ -482,6 +499,31 @@ namespace EroFriends
 			R.Margin(4, &R);
 			Label(G, Line(R, 16), N, 12, ColorRGBA(1, 1, 1, 1));
 			auto B = [&](int i, const char *S) { return Button(G, C.Buttons[i], Line(R, 21), S); };
+			if(C.PlayerId >= 0)
+			{
+				auto &Player = G->m_aClients[C.PlayerId];
+				if(!Player.m_Active || C.PlayerId == G->m_Snap.m_LocalClientId || str_comp(Player.m_aName, N) || str_comp(Player.m_aClan, L))
+					return CUi::POPUP_CLOSE_CURRENT;
+				const bool Locked = g_Config.m_ClShowChatFriends && !Known;
+				if(B(0, Localize("Reply to player")))
+				{
+					G->m_Menus.SetActive(false);
+					G->m_Chat.ReplyTo(N);
+				}
+				else if(B(1, Known ? Localize("Remove friend") : Localize("Add friend")))
+					Toggle(G, N, L);
+				else if(B(2, Locked ? Localize("Friends only") : Player.m_ChatIgnore ? Localize("Unmute player") :
+												       Localize("Mute player")))
+				{
+					if(!Locked)
+						Player.m_ChatIgnore ^= 1;
+				}
+				else if(B(3, Localize("Copy nickname")))
+					G->Input()->SetClipboardText(N);
+				else
+					return CUi::POPUP_KEEP_OPEN;
+				return CUi::POPUP_CLOSE_CURRENT;
+			}
 			if(B(0, Known ? Localize("Remove friend") : Localize("Add friend")))
 				Toggle(G, N, L);
 			else if(B(1, Localize("Copy name")))
@@ -508,14 +550,15 @@ namespace EroFriends
 			return CUi::POPUP_CLOSE_CURRENT;
 		}
 	}
-	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent)
+	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent, int PlayerId)
 	{
 		Menu.G = G;
 		Menu.K = {Name, Clan};
 		Menu.Start = Now();
 		Menu.Recent = Recent;
+		Menu.PlayerId = PlayerId;
 		auto U = G->Ui();
-		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true)) + int(Recent)), &Menu, Actions);
+		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, PlayerId >= 0 ? 139 : 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true)) + int(Recent)), &Menu, Actions);
 	}
 	void Extra(CGameClient *G, CUIRect R, const char *Name, const char *Clan)
 	{
@@ -528,22 +571,81 @@ namespace EroFriends
 		if(G->Friends()->IsFriend(Name, Clan, true) && Button(G, B[2], Cell(R, 2, 3), FontIcon::STAR, Favorites.count(Saved(G, {Name, Clan})), Localize("Favorites"), true))
 			Star(G, {Name, Clan});
 	}
+	bool Notify(const char *pText, ENotice Type, const char *pDetail)
+	{
+		const double Time = Now();
+		CNotice Next;
+		str_format(Next.m_aText, sizeof(Next.m_aText), "%s%s%s", pText, *pDetail ? "  ·  " : "", pDetail);
+		for(auto &N : Notices)
+		{
+			if(Time < N.m_End && N.m_Type == Type && !str_comp(N.m_aText, Next.m_aText))
+			{
+				N.m_Count = std::min(N.m_Count + 1, 99);
+				N.m_End = std::max(N.m_End, std::min(N.m_Start + 6, Time + 2.4));
+				return false;
+			}
+		}
+		if(Time - Notices[0].m_Start < .35 && Type <= Notices[0].m_Type)
+			return false;
+		Next.m_Type = Type;
+		Next.m_Start = Time;
+		Next.m_End = Time + (Type >= WARNING_NOTICE ? 5 : 2.8);
+		Notices[2] = Notices[1];
+		Notices[1] = Notices[0];
+		Notices[0] = Next;
+		return true;
+	}
+
 	void Toast(CGameClient *G)
 	{
-		if(Now() - NoticeTime > 2.4 || !Message[0])
+		const double Time = Now();
+		if((Time >= Notices[0].m_End && Time >= Notices[1].m_End && Time >= Notices[2].m_End) ||
+			!G->WindowFocused() || EroWidgets::Editing || G->m_Spectator.IsActive() || G->Ui()->IsPopupOpen() ||
+			!G->m_Menus.CanDisplayWarning() || G->m_Scoreboard.IsActive() || G->m_Chat.IsActive())
 			return;
 		auto U = G->Ui();
 		auto Screen = G->Graphics()->GetScreen();
 		U->MapScreen();
-		auto R = *U->Screen();
-		R.x += R.w * .5f - 135;
-		R.y += 37;
-		R.w = 270;
-		R.h = 24;
+		const auto Area = *U->Screen();
 		auto T = EroBrowserStyle::Palette();
-		R.Draw(T.m_Panel.WithAlpha(.97f), IGraphics::CORNER_ALL, 4);
-		CUIRect{R.x, R.y + 5, 2, R.h - 10}.Draw(T.m_Accent, IGraphics::CORNER_ALL, 1);
-		Label(G, R, Message, 12, EroThemes::Readable(T.m_Text, T.m_Panel), TEXTALIGN_MC);
+		const bool Still = g_Config.m_EroQuiet || g_Config.m_EroReduceFlash || !g_Config.m_EroTransitions;
+		const bool Playing = G->Client()->State() == IClient::STATE_ONLINE && !G->m_Menus.IsActive();
+		const char *apIcons[] = {FontIcon::INFO, "\uF00C", FontIcon::TRIANGLE_EXCLAMATION, FontIcon::XMARK};
+		const ColorRGBA Colors[] = {T.m_Accent, ColorRGBA(0x76d6b3u), ColorRGBA(0xffb668u), ColorRGBA(0xff8299u)};
+		float Offset = 0;
+		for(auto &N : Notices)
+		{
+			if(Time >= N.m_End)
+				continue;
+			const float Alpha = Still ? 1.f : std::min(EroMotion::Enter(Time - N.m_Start, .16f), EroMotion::Enter(N.m_End - Time, .22f));
+			const float Shift = N.m_Shift.Update(Time, Offset, Still ? 0.f : EroMotion::Duration(.17f));
+			const float Width = std::min(Area.w * .46f, 366.f);
+			const float Font = 11.f;
+			int Lines = 1;
+			G->TextRender()->TextWidth(Font, N.m_aText, -1, Width - 58, 0, {.m_pLineCount = &Lines});
+			CUIRect R{Area.x + Area.w - Width - 12 + 9 * (1 - Alpha), Area.y + (Playing ? 86.f : 39.f) + Shift, Width, 28.f + 13.f * (std::clamp(Lines, 1, 3) - 1)};
+			R.Draw(T.m_Panel.WithAlpha(.97f * Alpha), IGraphics::CORNER_ALL, 9);
+			CUIRect Icon, Count;
+			R.VSplitLeft(29, &Icon, &R);
+			R.VSplitRight(29, &R, &Count);
+			const auto Ink = EroThemes::Readable(T.m_Text, T.m_Panel).WithAlpha(Alpha);
+			G->TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+			Label(G, Icon, apIcons[N.m_Type], 13, EroThemes::Readable(Colors[N.m_Type], T.m_Panel).WithAlpha(Alpha), TEXTALIGN_MC);
+			G->TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			auto Old = G->TextRender()->GetTextColor();
+			G->TextRender()->TextColor(Ink);
+			U->DoLabel(&R, N.m_aText, Font, TEXTALIGN_ML, {.m_MaxWidth = R.w, .m_EllipsisAtEnd = Lines > 3, .m_EnableWidthCheck = false});
+			G->TextRender()->TextColor(Old);
+			if(N.m_Count > 1)
+			{
+				char aCount[16];
+				str_format(aCount, sizeof(aCount), "×%d", N.m_Count);
+				Label(G, Count, aCount, 10, Ink, TEXTALIGN_MC);
+			}
+			Offset += R.h + 5;
+			if(Playing || g_Config.m_EroQuiet)
+				break;
+		}
 		G->Graphics()->MapScreen(Screen);
 	}
 	namespace
@@ -910,6 +1012,28 @@ namespace EroFriends
 			auto S = X.S;
 			str_format(Title, sizeof(Title), "%s  %s", N, S ? S->Clan.c_str() : C);
 			auto Top = Line(Info, 15);
+			if(EroPresence::Available && S && EroPresence::Global() >= 0 && G->Client()->State() == IClient::STATE_ONLINE && S->Address == G->Client()->ServerInfo().m_aAddress)
+			{
+				int Found = -1;
+				for(int i = 0; i < MAX_CLIENTS; ++i)
+				{
+					const auto &Player = G->m_aClients[i];
+					if(Player.m_Active && !str_comp(Player.m_aName, N) && S->Clan == Player.m_aClan)
+					{
+						if(Found != -1)
+						{
+							Found = -1;
+							break;
+						}
+						Found = i;
+					}
+				}
+				if(EroPresence::Mark(Found))
+				{
+					EroBg::DrawLogo(G->Graphics(), Top.x + 6, Top.y, 12);
+					Top.VSplitLeft(15, nullptr, &Top);
+				}
+			}
 			if(S)
 			{
 				if(S->Ping >= 0 && S->Ping < 999)
@@ -948,5 +1072,136 @@ namespace EroFriends
 			Label(G, Info, Sub, 10.5f, EroThemes::Blend(Ink, Base, .20f));
 		}
 		Scroll.End();
+	}
+}
+
+namespace EroPresence
+{
+	static std::shared_ptr<IHttpRequest> s_Request;
+	static int s_Global = -1, s_Count = -1;
+	static std::string s_Query, s_Pending, s_Cached, s_Room, s_Session;
+	static int64_t s_Next, s_Until, s_Refresh;
+	static bool s_aMarks[MAX_CLIENTS]{};
+	static std::string s_aProof[MAX_CLIENTS];
+
+	static std::string Digest(const std::string &Value)
+	{
+		char aHex[SHA256_MAXSTRSIZE];
+		sha256_str(sha256(Value.data(), Value.size()), aHex, sizeof(aHex));
+		return aHex;
+	}
+
+	static std::string Proof(CGameClient *G, int Id)
+	{
+		const auto &P = G->m_aClients[Id];
+		return Digest(s_Room + ":" + std::to_string(Id) + ":" + P.m_aName + '\0' + P.m_aClan);
+	}
+
+	int Global()
+	{
+		return Available && g_Config.m_EroPresence && time_get() < s_Until ? s_Global : -1;
+	}
+
+	int Room(const char *pAddress)
+	{
+		if(!Available || !g_Config.m_EroPresence || !pAddress[0])
+			return -1;
+		s_Query = pAddress;
+		return Global() >= 0 && s_Cached == s_Query ? s_Count : -1;
+	}
+
+	bool Mark(int Id)
+	{
+		return Available && Id >= 0 && Id < MAX_CLIENTS && s_aMarks[Id] && Global() >= 0;
+	}
+
+	static void Receive()
+	{
+		s_Until = 0;
+		if(s_Request->State() != EHttpState::DONE || s_Request->StatusCode() != 200)
+			return;
+		unsigned char *pData = nullptr;
+		size_t Size = 0;
+		s_Request->Result(&pData, &Size);
+		if(!pData || !Size)
+			return;
+		std::istringstream In(std::string(reinterpret_cast<char *>(pData), Size));
+		int Total, Count, Rows;
+		if(!(In >> Total >> Count >> Rows) || Total < 1 || Total > 10000 || Count < 0 || Count > Total || Rows < 0 || Rows > MAX_CLIENTS || Rows > Total)
+			return;
+		for(auto &Key : s_aProof)
+			Key.clear();
+		for(int i = 0; i < Rows; ++i)
+		{
+			int Id;
+			std::string Key;
+			if(!(In >> Id >> Key) || Id < 0 || Id >= MAX_CLIENTS || Key.size() != 64 || !s_aProof[Id].empty())
+				return;
+			s_aProof[Id] = Key;
+		}
+		std::string Extra;
+		if(In >> Extra)
+			return;
+		s_Global = Total;
+		s_Count = Count;
+		s_Cached = s_Pending;
+		s_Until = time_get() + time_freq() * 35;
+		s_Refresh = 0;
+	}
+
+	void Update(CGameClient *G, bool Shutdown)
+	{
+		if(!Available)
+			return;
+		if(Shutdown || !g_Config.m_EroPresence)
+		{
+			if(s_Request)
+				s_Request->Abort();
+			s_Request.reset();
+			s_Session.clear();
+			s_Until = 0;
+			return;
+		}
+		const auto Now = time_get();
+		const int Local = G->Client()->State() == IClient::STATE_ONLINE ? G->m_Snap.m_LocalClientId : -1;
+		const char *pAddress = Local >= 0 ? G->Client()->ServerInfo().m_aAddress : "";
+		static std::string Address;
+		if(Address != pAddress)
+		{
+			Address = pAddress;
+			s_Room = Address.empty() ? "" : Digest(Address);
+			s_Until = 0;
+			if(s_Request)
+				s_Request->Abort();
+			s_Request.reset();
+		}
+		if(s_Request && s_Request->Done())
+		{
+			Receive();
+			s_Request.reset();
+		}
+		if(s_Until > Now && s_Refresh <= Now)
+		{
+			s_Refresh = Now + time_freq() / 2;
+			for(int i = 0; i < MAX_CLIENTS; ++i)
+				s_aMarks[i] = !s_aProof[i].empty() && G->m_aClients[i].m_Active && s_aProof[i] == Proof(G, i);
+		}
+		if(s_Request || Now < s_Next)
+			return;
+		s_Next = Now + 20 * time_freq();
+		if(s_Session.empty())
+		{
+			char aBytes[32];
+			secure_random_fill(aBytes, sizeof(aBytes));
+			s_Session = Digest(std::string(aBytes, sizeof(aBytes)));
+		}
+		s_Pending = s_Query.empty() ? Address : s_Query;
+		char aBody[512];
+		str_format(aBody, sizeof(aBody), "{\"session\":\"%s\",\"room\":\"%s\",\"slot\":%d,\"proof\":\"%s\",\"query\":\"%s\"}",
+			s_Session.c_str(), s_Room.c_str(), s_Room.empty() ? -1 : Local, s_Room.empty() ? "" : Proof(G, Local).c_str(), s_Pending.empty() ? "" : Digest(s_Pending).c_str());
+		s_Request = HttpPostJson(Endpoint, aBody);
+		s_Request->Timeout({3000, 6500, 0, 0});
+		s_Request->MaxResponseSize(8192);
+		G->Http()->Run(s_Request);
 	}
 }

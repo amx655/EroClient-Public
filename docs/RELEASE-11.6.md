@@ -1,14 +1,17 @@
-# EroClient 11.6.0-alpha.1 · Windows x64
+## 🇷🇺 Наблюдение, упоминания и HUD
 
+- **Spectator+** открывается при входе в наблюдение. Нажмите колесо, чтобы открыть или закрыть список. Выбирайте игрока стрелками и Enter, мышью или по точному нику. До четырёх недавно просмотренных игроков показываются первыми. Полоска отмечает текущую камеру.
+- **Mention+** в HUD → Уведомления Ero. На выбор доступны отключение, знак над Tee, компактное уведомление с именем и оба способа. По умолчанию включён знак. Интервал между визуальными уведомлениями — три секунды.
+- **HUD Studio**. Фиксируйте положение отдельных элементов. Направляющие подсказывают, когда элемент приближается к краю или центру. Сохраните изменения или отмените их клавишей Esc.
+- **Настройки**. Рядом с поиском находятся фильтры избранных и изменённых быстрых настроек. Откройте «Закрепить настройки», нажмите звезду у нужной строки. Значок сброса возвращает значение по умолчанию после подтверждения.
 
-## English
+Тестовая версия для Windows x64. Сохраните копию настроек перед обновлением.
 
-This preview brings the Ero Flow menu and scoreboard, Performance+ event history, session and run review, interactive chat, Audio Studio and local menu music into one Windows build. Extract the complete archive into a fresh directory after checking [the signature and hash](../SECURITY.md). Keep a copy of your old settings and installation. Start EroClient.exe.
+## 🇬🇧 Spectator, mentions and HUD
 
-OpenGL and Vulkan are included. Native Windows driver coverage, live KoG behavior, long sessions and signed update recovery remain unverified. The Steam integration is omitted. Translation requires consent and a compatible service. Alpha, beta and final updates require a valid owner signature. No official KoG endorsement.
+- **Spectator+** opens when you start spectating. Middle-click to toggle it. Use arrows and Enter, click a player or type an exact nickname. Up to four recently watched players appear first. A stripe marks the current target.
+- **Mention+** under HUD → Ero Notifications offers off, mark only, a compact sender notice or both. Mark only is the default. Visual alerts have a three-second cooldown.
+- **HUD Studio**. Lock individual positions. Guides appear near the edges and center. Save or cancel with Esc.
+- **Settings**. Filter favorite and changed quick settings next to search. Open Manage pins to star a row. The reset icon restores its default after confirmation.
 
-## Русский
-
-В тестовую версию вошли меню и TAB в стиле Ero Flow, история событий Performance+, разбор попыток, интерактивный чат, Audio Studio и локальная музыка. Сделайте резервную копию настроек и сохраните прежнюю установку. После [проверки подписи и хеша](../SECURITY.md) распакуйте весь ZIP в новую папку и запустите EroClient.exe.
-
-Включены OpenGL и Vulkan. Проверки драйверов Windows, игры на KoG, длительных сессий и отката подписанного обновления ещё не завершены. Интеграция со Steam исключена. Переводу нужны согласие и совместимый сервис. Обновления alpha, beta и финальных версий требуют подписи владельца. Официального одобрения KoG нет.
+Windows x64 test build. Back up your settings before updating.

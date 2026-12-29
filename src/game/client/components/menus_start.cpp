@@ -6,8 +6,12 @@
 #include "ero_backgrounds.h"
 #include "ero_sakura.h"
 #include "ero_themes.h"
+#include "ero_browser_style.h"
 
 #include <base/time.h>
+#include <future>
+#include <ctime>
+#include <base/log.h>
 
 #include <engine/client/updater.h>
 #include <engine/font_icons.h>
@@ -45,17 +49,58 @@ void EroBg::DrawLogo(IGraphics *pGraphics, float CenterX, float Y, float Size)
 #if defined(CONF_FAMILY_WINDOWS)
 namespace EroUpdates
 {
-	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED };
+	enum EState { HIDDEN, LOCKED, OFFER, FETCHING, VERIFYING, READY, FAILED, CHECKING, RETRYING, CURRENT_VERSION, MISSING_HELPER, BAD_SIGNATURE, NO_NETWORK, RATE_LIMIT, BAD_METADATA, ACCESS_DENIED, START_FAILED, DOWNLOAD_FAILED };
 	static EState s_State;
 	static char s_aVersion[32];
 	static int s_Percent;
-	void Launch();
+	void Launch(bool Manual);
 	void Poll();
+	static long long s_Reset;
+	static unsigned s_Length;
+	static std::future<EState> s_Start;
+
+	bool CanCheck()
+	{
+		return !s_Start.valid() && s_State != CHECKING && s_State != RETRYING && s_State != FETCHING &&
+			s_State != VERIFYING && s_State != READY && (s_State != RATE_LIMIT || std::time(nullptr) >= s_Reset);
+	}
+
+	const char *Status()
+	{
+		switch(s_State)
+		{
+		case CHECKING: return Localize("Checking for updates…");
+		case RETRYING: return Localize("Network error. Retrying…");
+		case CURRENT_VERSION: return Localize("No updates available");
+		case MISSING_HELPER: return Localize("EroUpdater.exe missing");
+		case START_FAILED: return Localize("Cannot start updater");
+		case NO_NETWORK: return Localize("Update network error");
+		case ACCESS_DENIED: return Localize("GitHub access denied");
+		case BAD_SIGNATURE: return Localize("Update signature invalid or missing");
+		case DOWNLOAD_FAILED: return Localize("Update download failed");
+		case BAD_METADATA: return Localize("Invalid release data");
+		case RATE_LIMIT:
+		{
+			static char aWait[128];
+			const auto Seconds = s_Reset - std::time(nullptr);
+			if(Seconds <= 0)
+				return Localize("Ready to check again");
+			str_format(aWait, sizeof(aWait), Localize("Update check · retry in %lld s"), Seconds);
+			return aWait;
+		}
+		case OFFER: return Localize("Update available in main menu");
+		case LOCKED: return Localize("Signing key required");
+		case FETCHING: return Localize("Downloading update");
+		case VERIFYING: return Localize("Verifying update");
+		case READY: return Localize("Restarting client");
+		default: return Localize("Update failed");
+		}
+	}
 	bool Send(char Code);
 }
 #endif
 
-void CMenusStart::RenderStartMenu(CUIRect MainView)
+void CMenusStart::RenderStartMenu(CUIRect MainView, double Age)
 {
 	GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_START);
 
@@ -83,40 +128,89 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	auto Row = [&](float Y, float Width, float Height) {
 		return CUIRect{X - Width / 2, Screen.y + Y * S, Width, Height * S};
 	};
+	if(m_Cached != g_Config.m_EroHomeButtons)
+	{
+		m_Cached = g_Config.m_EroHomeButtons;
+		m_Saved = EroHome::Parse(m_Cached.c_str());
+	}
+	auto Tool = [&](int I) {
+		return CUIRect{Screen.x + Screen.w - (48 + 38 * I) * S, Screen.y + 10 * S, 34 * S, 36 * S};
+	};
+	auto Links = Row(532, 252 * S, 28);
+	Links.w = 76 * S;
+	auto News = Links, Website = Links;
+	News.x += 88 * S;
+	Website.x += 176 * S;
+	const std::array<CUIRect, 11> Defaults = {Tool(2), Row(359, W * .83f, 46), Tool(1), Tool(0), Row(249, W * .83f, 46), Row(304, W * .83f, 46), Links, News, Website, Row(564, std::min(410 * S, Screen.w - 16 * S), 30), Row(423, W, 79)};
+	auto Boxes = Defaults;
+	CUIRect ToolsBox{m_Right ? Screen.x + Screen.w - 172 : Screen.x + 8, Screen.y + 54, 164, 162};
+	const auto Mouse = Ui()->MousePos();
+	if(m_Editing && m_Drag >= 0)
+	{
+		if(!Ui()->MouseButton(0))
+			m_Drag = -1;
+		else
+		{
+			auto &Draft = m_Draft[m_Drag];
+			const auto B = EroHome::Place(Defaults[m_Drag], Screen, Draft);
+			Draft.m_X = EroHome::Position(Mouse.x - m_Grab.x - Screen.x - 4, Screen.w - B.w - 8, m_Snap);
+			Draft.m_Y = EroHome::Position(Mouse.y - m_Grab.y - Screen.y - 4, Screen.h - B.h - 8, m_Snap);
+		}
+	}
+	const auto &Layout = m_Editing ? m_Draft : m_Saved;
+	for(int i = 0; i < 11; i++)
+		Boxes[i] = EroHome::Place(Defaults[i], Screen, Layout[i]);
+	const bool Valid = EroHome::Clear(Boxes);
+	if(!Valid && !m_Editing)
+		Boxes = Defaults;
 	int NewPage = -1;
 	static CButtonContainer s_Buttons[10];
 	auto Action = [&](int Id, CUIRect R, const char *pLabel, const char *pIcon = nullptr) {
+		if(Id != 9)
+			R = Boxes[Id];
+		const float Unit = S * ((Valid || m_Editing) ? Layout[Id].m_Scale * .01f : 1.f);
+		const float Phase = EroMotion::Enter(Age, .22f, Id == 4 ? 1 : Id == 5 ? 2 :
+								      Id == 9         ? 3 :
+											0);
+		const float Opacity = .55f + .45f * Phase;
+		R.y += (1 - Phase) * 5 * Unit;
 		const CUIRect Hit = R;
 		const bool Hover = Ui()->MouseHovered(&R);
 		const bool Main = Id == 1 || Id == 4 || Id == 5 || Id == 9;
-		const auto Fill = EroThemes::Blend((Id == 4 || Id == 9) ? Theme.m_Accent : Tile, Theme.m_Text, Hover ? .15f : 0.f);
-		if(Main || Hover)
-			R.Draw(Fill, IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * S));
-		TextRender()->TextColor(Main || Hover ? EroThemes::Readable(Theme.m_Text, Fill) : Id == 7 && g_Config.m_UiUnreadNews ? Theme.m_Accent : Ink);
+		const float Light = EroBrowserStyle::Feedback(Ui(), &s_Buttons[Id], R);
+		const auto Fill = EroThemes::Blend((Id == 4 || Id == 9) ? Theme.m_Accent : Tile, Theme.m_Text, Light * .24f);
+		if(Main || Light > 0)
+			R.Draw(Fill.WithAlpha(Opacity * (Main ? Fill.a : std::min(1.f, Light * 2))), IGraphics::CORNER_ALL, std::min(R.h * .22f, g_Config.m_EroPanelRadius * .8f * Unit));
+		const auto Foreground = Main || Hover ? EroThemes::Readable(Theme.m_Text, Fill) : Id == 7 && g_Config.m_UiUnreadNews ? Theme.m_Accent : Ink;
+		TextRender()->TextColor(Foreground.WithAlpha(Foreground.a * Opacity));
 		if(pIcon)
 		{
 			CUIRect Glyph = R;
 			if(Main)
 			{
-				const float LabelWidth = std::min(R.w - 40 * S, TextRender()->TextWidth(20 * S, pLabel));
-				R.VMargin((R.w - LabelWidth - 36 * S) / 2, &R);
-				R.VSplitLeft(26 * S, &Glyph, &R);
-				R.VSplitLeft(10 * S, nullptr, &R);
+				const float LabelWidth = std::min(R.w - 40 * Unit, TextRender()->TextWidth(20 * Unit, pLabel));
+				R.VMargin((R.w - LabelWidth - 36 * Unit) / 2, &R);
+				R.VSplitLeft(26 * Unit, &Glyph, &R);
+				R.VSplitLeft(10 * Unit, nullptr, &R);
 			}
 			else if(Hover)
 				GameClient()->m_Tooltips.DoToolTip(&s_Buttons[Id], &R, pLabel);
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-			Ui()->DoLabel(&Glyph, pIcon, (Main ? 20 : 16) * S, TEXTALIGN_MC);
+			if(Main)
+				Ui()->DoLabel(&Glyph, pIcon, 20 * Unit, TEXTALIGN_MC);
+			else
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Glyph, pIcon, EroThemes::Blend(ColorRGBA(1, 1, 1), Theme.m_Accent, Light).WithAlpha(Opacity));
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
 		if(Main || !pIcon)
-			Ui()->DoLabel(&R, pLabel, (Main ? 20 : 14) * S, TEXTALIGN_MC);
+			Ui()->DoLabel(&R, pLabel, (Main ? 20 : 14) * Unit, TEXTALIGN_MC);
 		TextRender()->TextColor(Ink);
-		return Ui()->DoButtonLogic(&s_Buttons[Id], 0, &Hit, BUTTONFLAG_LEFT);
+		return !m_Editing && Ui()->DoButtonLogic(&s_Buttons[Id], 0, &Hit, BUTTONFLAG_LEFT);
 	};
 
 	TextRender()->TextColor(Ink);
-	EroBg::DrawLogo(Graphics(), Screen.x + 44 * S, Screen.y + 9 * S, 38 * S);
+	if(g_Config.m_EroMenuLogo)
+		EroBg::DrawLogo(Graphics(), Screen.x + 44 * S, Screen.y + 9 * S, 38 * S);
 	CUIRect Brand{Screen.x + 77 * S, Screen.y + 10 * S, 90 * S, 36 * S};
 	Ui()->DoLabel(&Brand, "EroClient", 18 * S, TEXTALIGN_ML);
 	Brand.x += 98 * S;
@@ -126,26 +220,27 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	{
 		using namespace EroUpdates;
 		Poll();
-		if(s_State != HIDDEN)
+		if(!m_Editing && (s_State == OFFER || s_State == FETCHING || s_State == VERIFYING || s_State == READY))
 		{
-			CUIRect Panel = Row(564, std::min(410 * S, Screen.w - 16 * S), 30);
+			CUIRect Panel = Boxes[9];
 			Panel.Draw(Tile, IGraphics::CORNER_ALL, 4 * S);
 			Panel.VMargin(6 * S, &Panel);
 			CUIRect Right;
 			Panel.VSplitRight(170 * S, &Panel, &Right);
 			char aLabel[128];
 			str_format(aLabel, sizeof(aLabel), "%s  %s", Localize("Update available"), s_aVersion);
-			if(s_State == FAILED)
-				str_copy(aLabel, Localize("Update failed"));
+			const bool StatusOnly = s_State >= FAILED;
+			if(StatusOnly)
+				str_copy(aLabel, Status());
 			else if(s_State == FETCHING)
 				str_format(aLabel, sizeof(aLabel), "%s   %d%%", s_aVersion, s_Percent);
 			Ui()->DoLabel(&Panel, aLabel, 12 * S, TEXTALIGN_MC);
-			if(s_State == OFFER || s_State == FAILED)
+			if(s_State == OFFER || StatusOnly)
 			{
-				if(Action(9, Right, s_State == OFFER ? Localize("Update client") : Localize("Retry")))
+				if(CanCheck() && Action(9, Right, s_State == OFFER ? Localize("Update client") : Localize("Retry")))
 				{
-					if(s_State == FAILED)
-						Launch();
+					if(StatusOnly)
+						Launch(true);
 					else if(Send('D'))
 					{
 						s_Percent = 0;
@@ -173,41 +268,117 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 		}
 	}
 #endif
-	auto Tool = [&](int I) {
-		return CUIRect{Screen.x + Screen.w - (48 + 38 * I) * S, Brand.y, 34 * S, Brand.h};
-	};
 	if(Action(0, Tool(2), Localize("Console"), FontIcon::TERMINAL))
 		GameClient()->m_GameConsole.Toggle(CGameConsole::CONSOLETYPE_LOCAL);
 	if(Action(2, Tool(1), Localize("Minimize"), FontIcon::MINUS))
 		Console()->ExecuteLine("minimize", IConsole::CLIENT_ID_UNSPECIFIED);
 	const bool Close = Action(3, Tool(0), Localize("Quit"), FontIcon::XMARK);
 
-	EroBg::DrawLogo(Graphics(), X, Screen.y + 60 * S, 132 * S);
+	if(g_Config.m_EroMenuLogo)
+		EroBg::DrawLogo(Graphics(), X, Screen.y + 60 * S, 132 * S);
 	CUIRect Title = Row(188, W, 46);
 	Ui()->DoLabel(&Title, "EroClient", 40 * S, TEXTALIGN_MC);
-	if(Action(4, Row(249, W * .83f, 46), Localize("Play", "Start menu"), FontIcon::PLAY) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || CheckHotKey(KEY_P))
+	if(Action(4, Row(249, W * .83f, 46), Localize("Play", "Start menu"), FontIcon::PLAY) || (!m_Editing && Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER)) || CheckHotKey(KEY_P))
 		NewPage = g_Config.m_UiPage >= CMenus::PAGE_INTERNET && g_Config.m_UiPage <= CMenus::PAGE_FAVORITE_COMMUNITY_5 ? g_Config.m_UiPage : CMenus::PAGE_INTERNET;
 	if(Action(5, Row(304, W * .83f, 46), Localize("Demos"), FontIcon::FILM) || CheckHotKey(KEY_D))
 		NewPage = CMenus::PAGE_DEMOS;
 	if(Action(1, Row(359, W * .83f, 46), Localize("Settings"), FontIcon::GEAR) || CheckHotKey(KEY_S))
 		NewPage = CMenus::PAGE_SETTINGS;
-	EroRecentServer(GameClient(), Row(423, W, 79));
+	if(!m_Editing)
+		EroRecentServer(GameClient(), Boxes[10]);
 
 	CUIRect Link = Row(532, 252 * S, 28);
 	Link.w = 76 * S;
 	if(Action(6, Link, Localize("Discord")))
 		Client()->ViewLink(Localize("https://ddnet.org/discord"));
-	for(int I : {0, 1})
-	{
-		CUIRect Separator{Link.x + (76 + 88 * I) * S, Link.y, 12 * S, Link.h};
-		Ui()->DoLabel(&Separator, "/", 13 * S, TEXTALIGN_MC);
-	}
+	if(!m_Editing && !*g_Config.m_EroHomeButtons)
+		for(int I : {0, 1})
+		{
+			CUIRect Separator{Link.x + (76 + 88 * I) * S, Link.y, 12 * S, Link.h};
+			Ui()->DoLabel(&Separator, "/", 13 * S, TEXTALIGN_MC);
+		}
 	Link.x += 88 * S;
 	if(Action(7, Link, Localize("News")) || CheckHotKey(KEY_N))
 		NewPage = CMenus::PAGE_NEWS;
 	Link.x += 88 * S;
 	if(Action(8, Link, Localize("Website")))
 		Client()->ViewLink("https://ddnet.org/");
+	if(m_Editing)
+	{
+		TextRender()->TextColor(OldColor);
+		TextRender()->TextOutlineColor(Outline);
+		const char *Names[] = {"Console", "Settings", "Minimize", "Quit", "Play", "Demos", "Discord", "News", "Website", "Update client", "Recent server"};
+		if(m_Drag >= 0 && m_Snap)
+		{
+			for(float T : {0.f, .5f, 1.f})
+			{
+				CUIRect{Screen.x + 4 + (Screen.w - 8) * T, Screen.y, 1, Screen.h}.Draw(Theme.m_Accent.WithAlpha(.5f), 0, 0);
+				CUIRect{Screen.x, Screen.y + 4 + (Screen.h - 8) * T, Screen.w, 1}.Draw(Theme.m_Accent.WithAlpha(.5f), 0, 0);
+			}
+		}
+		for(int i = 0; i < 11; i++)
+		{
+			auto B = Boxes[i];
+			if(i == 9 || i == 10)
+			{
+				B.Draw(Tile, IGraphics::CORNER_ALL, 5);
+				Ui()->DoLabel(&B, Localize(Names[i]), 14, TEXTALIGN_MC);
+			}
+			if(!ToolsBox.Inside(Mouse) && B.Inside(Mouse) && Ui()->MouseButtonClicked(0))
+			{
+				m_Drag = m_Selected = i;
+				m_Grab = Mouse - vec2(B.x, B.y);
+			}
+			B.DrawOutline(i == m_Selected ? Theme.m_Accent : Theme.m_Text.WithAlpha(.25f));
+		}
+		ToolsBox.Draw(Theme.m_Panel.WithAlpha(.99f), IGraphics::CORNER_ALL, 7);
+		ToolsBox.Margin(7, &ToolsBox);
+		auto Line = [&](float Height = 21.f) {CUIRect R;ToolsBox.HSplitTop(Height,&R,&ToolsBox);ToolsBox.HSplitTop(3,nullptr,&ToolsBox);return R; };
+		static CButtonContainer s_Controls[8];
+		auto Button = [&](int Id, CUIRect R, const char *Label) { return GameClient()->m_Menus.DoButton_Menu(&s_Controls[Id], Label, 0, &R, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4, 0, Tile); };
+		CUIRect Left, Right, Center = Line();
+		Center.VSplitLeft(22, &Left, &Center);
+		Center.VSplitRight(22, &Center, &Right);
+		if(Button(0, Left, "<"))
+			m_Selected = (m_Selected + 10) % 11;
+		if(Button(1, Right, ">"))
+			m_Selected = (m_Selected + 1) % 11;
+		Ui()->DoLabel(&Center, Localize(Names[m_Selected]), 11, TEXTALIGN_MC);
+		auto &Size = m_Draft[m_Selected].m_Scale;
+		char aScale[64];
+		str_format(aScale, sizeof(aScale), "%s   %d%%", Localize("Scale"), Size);
+		auto Label = Line(15);
+		Ui()->DoLabel(&Label, aScale, 11, TEXTALIGN_MC);
+		auto Rail = Line(15);
+		Size = 75 + round_to_int(Ui()->DoScrollbarH(&s_Controls[2], &Rail, (Size - 75) / 65.f) * 65);
+		Line().VSplitRight(32, &Left, &Right);
+		if(Button(3, Left, Localize(m_Snap ? "Snap enabled" : "Snap disabled")))
+			m_Snap = !m_Snap;
+		if(Button(4, Right, "↔"))
+			m_Right = !m_Right;
+		if(Button(5, Line(), Localize("Reset layout")))
+			m_Draft = {};
+		Line().VSplitMid(&Left, &Right, 3);
+		const bool Save = Button(6, Left, Localize("Save")) && Valid;
+		const bool Cancel = Button(7, Right, Localize("Cancel")) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE);
+		if(!Valid)
+		{
+			auto Hint = Line(13);
+			Ui()->DoLabel(&Hint, Localize("Buttons overlap"), 10, TEXTALIGN_MC);
+		}
+		if(Save || Cancel)
+		{
+			if(Save && !Cancel)
+				str_copy(g_Config.m_EroHomeButtons, EroHome::Serialize(m_Draft).c_str());
+			m_Editing = false;
+			m_Drag = -1;
+			GameClient()->m_Menus.SetShowStart(false);
+			GameClient()->m_Menus.SetMenuPage(CMenus::PAGE_SETTINGS);
+		}
+		TextRender()->TextColor(OldColor);
+		TextRender()->TextOutlineColor(Outline);
+		return;
+	}
 	TextRender()->TextColor(OldColor);
 	TextRender()->TextOutlineColor(Outline);
 	bool UsedEscape = false;
@@ -313,7 +484,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 
 bool CMenusStart::CheckHotKey(int Key) const
 {
-	return !Input()->ShiftIsPressed() && !Input()->ModifierIsPressed() && !Input()->AltIsPressed() && // no modifier
+	return !m_Editing && !Input()->ShiftIsPressed() && !Input()->ModifierIsPressed() && !Input()->AltIsPressed() && // no modifier
 	       Input()->KeyPress(Key) &&
 	       !GameClient()->m_GameConsole.IsActive();
 }
@@ -331,7 +502,7 @@ namespace EroBg
 		float m_Ratio = 1;
 	};
 	static Photo s_Images[4];
-	static IGraphics::CTextureHandle s_Atlas, s_Background;
+	static IGraphics::CTextureHandle s_Atlas, s_Views, s_Background;
 	static bool s_Present[4];
 	static int s_Loaded = -1;
 	static constexpr const char *s_Files[] = {"ero_bg_flow.png", "ero_bg_sakura.png", "ero_bg_moon.png", "ero_bg_bloom.png"};
@@ -344,12 +515,15 @@ namespace EroBg
 	const char *Name(int Id)
 	{
 		const char *Labels[] = {"Ero Flow", "Sakura Night", "Moon Valley", "Midnight Bloom", Localize("Solid color"), "Ero Market"};
+		static constexpr const char *s_ViewsNames[] = {"Sakura Dawn", "Moon Garden", "Crimson Eclipse", "Aurora Veil", "Silent Ocean", "Lotus Dream", "Frost Valley", "Obsidian Flow"};
+		if(Landscape(Id))
+			return s_ViewsNames[Id - 7];
 		const char *Photos[] = {"PNG 01", "PNG 02", "PNG 03", "PNG 04"};
 		return PhotoSlot(Id) ? Photos[Id - 15] : Labels[Id >= 0 && Id <= 5 ? Id : 0];
 	}
 	bool Available(int Id)
 	{
-		return PhotoSlot(Id) ? s_Present[Id - 15] : (Id >= 0 && Id <= 4) || (Id == 5 && EroMarketHasBackdrop());
+		return PhotoSlot(Id) ? s_Present[Id - 15] : BuiltIn(Id) || Id == 4 || (Id == 5 && EroMarketHasBackdrop());
 	}
 	void Save()
 	{
@@ -517,6 +691,8 @@ namespace EroBg
 			G->Graphics()->UnloadTexture(&s_Flow);
 		if(s_Atlas.IsValid() && !s_Atlas.IsNullTexture())
 			G->Graphics()->UnloadTexture(&s_Atlas);
+		if(s_Views.IsValid() && !s_Views.IsNullTexture())
+			G->Graphics()->UnloadTexture(&s_Views);
 		for(auto &P : s_Images)
 			if(P.m_Tex.IsValid())
 				G->Graphics()->UnloadTexture(&P.m_Tex);
@@ -536,15 +712,19 @@ namespace EroBg
 		Data(Id - 15)[0] = 0;
 		Select(0);
 	}
-	static void Weather(IGraphics *G, CUIRect R, float T, bool Preview)
+	static void Weather(IGraphics *G, CUIRect R, float T)
 	{
 		int Mode = g_Config.m_EroBgEffect;
-		if(!Mode || !g_Config.m_EroHomeEffects)
-			return;
+		// The petal layer follows the season. Explicit rain, stars etc. keep their own mode.
+		const int Theme = g_Config.m_TcMenuTheme;
+		const bool Seasonal = Mode == 1 && Theme >= 23 && Theme <= 25;
+		if(Seasonal)
+			Mode = Theme == 23 ? 4 : Theme == 24 ? 6 : 2;
 		G->TextureClear();
 		G->QuadsBegin();
 		constexpr unsigned Colors[] = {0, 0xffbbdc, 0xf5faff, 0xaccaff, 0xffe681, 0xf7ebff, 0xff993a};
-		int Count = (Preview ? 19 : 68) * g_Config.m_EroHomeEffects / 100;
+		const auto Tint = Seasonal ? EroThemes::Current().m_Accent : ColorRGBA(Colors[Mode]);
+		const int Count = (68 * g_Config.m_EroHomeEffects + 99) / 100;
 		for(int I = 0; I < Count; I++)
 		{
 			float Depth = .42f + .22f * (I % 3) + .13f * fmodf(.721f * I, 1.f), P = I * 5.26f + T * (.33f + Depth * .68f);
@@ -561,9 +741,21 @@ namespace EroBg
 			}
 			X = R.x + X * R.w;
 			Y = R.y + Y * R.h;
-			float S = Depth * (Preview ? 2.3f : 5.f);
-			float Alpha = g_Config.m_EroBgAlpha * .01f * Depth * ((Mode == 4 || Mode == 5) ? .6f + .4f * sinf(P) : 1);
-			G->SetColor(ColorRGBA(Colors[Mode]).WithAlpha(Alpha));
+			float S = Depth * 5.f;
+			if(Seasonal && Theme == 24)
+				X += R.w * .026f * sinf(2 * P);
+			float Alpha = g_Config.m_EroBgAlpha * .01f * Depth * (!g_Config.m_EroReduceFlash && (Mode == 4 || Mode == 5) ? .6f + .4f * sinf(P) : 1);
+			G->SetColor(Tint.WithAlpha(Alpha));
+			if(Seasonal && Theme != 24)
+			{
+				// Silver snow crystals or gently rising mint seeds.
+				if(Theme == 23)
+					Y -= S * sinf(2 * P);
+				const float H = S * (Theme == 25 ? .65f : .32f);
+				IGraphics::CFreeformItem Spark(X - H, Y, X, Y - S, X, Y + S, X + H, Y);
+				G->QuadsDrawFreeform(&Spark, 1);
+				continue;
+			}
 			if(Mode == 1 || Mode == 6)
 			{
 				vec2 C(X, Y), U = vec2(cosf(P), sinf(P)) * S, V = vec2(-U.y, U.x) * (.46f + .2f * sinf(P * .7f));
@@ -597,7 +789,7 @@ namespace EroBg
 			{
 				IGraphics::CQuadItem Dot(X, Y, S * .68f, S * .68f);
 				G->QuadsDrawTL(&Dot, 1);
-				if(Mode == 4)
+				if(Mode == 4 && !Seasonal)
 				{
 					G->SetColor(1, .85f, .42f, Alpha * .19f);
 					IGraphics::CQuadItem Halo(X - S, Y - S, 2.7f * S, 2.7f * S);
@@ -613,14 +805,16 @@ namespace EroBg
 		G->Ui()->ClipEnable(&R);
 		static float Time = 0;
 		static double Previous = 0;
-		bool Animate = !Thumb && !Preview && g_Config.m_EroBgEffect && g_Config.m_EroTransitions && G->Client()->State() == IClient::STATE_OFFLINE;
+		// Weather has its own speed and visibility controls, independent of UI transitions.
+		const bool Animate = !Thumb && !Preview && G->Client()->State() == IClient::STATE_OFFLINE &&
+			!g_Config.m_EroQuiet && g_Config.m_EroBgEffect && g_Config.m_EroHomeEffects && g_Config.m_EroBgAlpha;
 		if(Animate)
 		{
 			double Now = double(time_get()) / time_freq();
 			Time += float(std::min(.06, Now - Previous)) * g_Config.m_EroBgSpeed * .01f;
 			Previous = Now;
 		}
-		float T = Animate ? Time : 0;
+
 		if(!Available(Id))
 			Id = 0;
 		if(!Thumb && s_Loaded != Id)
@@ -629,23 +823,32 @@ namespace EroBg
 			s_Loaded = Id;
 			if(Id < 4)
 				s_Background = Gr->LoadTexture(s_Files[Id], IStorage::TYPE_ALL);
+			else if(Landscape(Id))
+			{
+				char aFile[32];
+				str_format(aFile, sizeof(aFile), "ero_view%d.png", Id - 7);
+				s_Background = Gr->LoadTexture(aFile, IStorage::TYPE_ALL);
+			}
 			else if(PhotoSlot(Id) && !s_Images[Id - 15].m_Tex.IsValid())
 				Import(G, Id - 15, nullptr);
 		}
 		R.Draw(EroThemes::Current().m_Back, 0, 0);
-		if(Id < 4 && R.h > 0 && R.w > 0)
+		if(BuiltIn(Id) && R.h > 0 && R.w > 0)
 		{
-			if(Thumb && !s_Atlas.IsValid())
-				s_Atlas = Gr->LoadTexture("ero_scenes.png", IStorage::TYPE_ALL);
-			const auto Texture = Thumb ? s_Atlas : s_Background;
+			const bool NewView = Landscape(Id);
+			auto &Atlas = NewView ? s_Views : s_Atlas;
+			if(Thumb && !Atlas.IsValid())
+				Atlas = Gr->LoadTexture(NewView ? "ero_views.png" : "ero_scenes.png", IStorage::TYPE_ALL);
+			const auto Texture = Thumb ? Atlas : s_Background;
 			if(Texture.IsValid() && !Texture.IsNullTexture())
 			{
-				const float Scale = R.w / R.h / (1672.f / 941.f);
-				const float U = Thumb ? .25f + .5f * (Id % 2) : .5f;
-				const float V = Thumb ? .25f + .5f * (Id / 2) : .5f;
-				const float Radius = Thumb ? .246f : .5f;
-				const float W = Radius * std::min(1.f, Scale);
-				const float H = Radius * std::min(1.f, 1 / Scale);
+				const float Scale = R.w / R.h / (NewView ? 16.f / 9.f : 1672.f / 941.f);
+				const int Columns = NewView ? 4 : 2;
+				const int Index = NewView ? Id - 7 : Id;
+				const float U = Thumb ? (Index % Columns + .5f) / Columns : .5f;
+				const float V = Thumb ? .25f + .5f * (Index / Columns) : .5f;
+				const float W = (Thumb ? .492f / Columns : .5f) * std::min(1.f, Scale);
+				const float H = (Thumb ? .246f : .5f) * std::min(1.f, 1 / Scale);
 				Gr->TextureSet(Texture);
 				Gr->QuadsBegin();
 				Gr->QuadsSetSubset(U - W, V - H, U + W, V + H);
@@ -685,8 +888,8 @@ namespace EroBg
 			if(!Thumb)
 				R.Draw(ColorRGBA(0, 0, 0, g_Config.m_EroBgShade * .01f), 0, 0);
 		}
-		if(Animate && !Preview && Id != 4)
-			Weather(Gr, R, T, Preview);
+		if(Animate)
+			Weather(Gr, R, Time);
 		G->Ui()->ClipDisable();
 	}
 }
@@ -708,25 +911,49 @@ namespace EroUpdates
 		s_Read = s_Write = nullptr;
 	}
 
-	void Launch()
+	// If the helper cannot start, it cannot write its own diagnostics.
+	static void LogLaunchFailure(DWORD Error)
 	{
-		Close();
-		s_State = HIDDEN;
+		log_error("ero-updater", "Cannot start EroUpdater.exe (Windows error %lu)", Error);
+		wchar_t aLog[4096];
+		const DWORD Length = GetEnvironmentVariableW(L"LOCALAPPDATA", aLog, std::size(aLog));
+		if(!Length || Length > std::size(aLog) - 32)
+			return;
+		wcscat(aLog, L"\\EroClient");
+		CreateDirectoryW(aLog, nullptr);
+		wcscat(aLog, L"\\updater.log");
+		HANDLE File = CreateFileW(aLog, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if(File == INVALID_HANDLE_VALUE)
+			return;
+		LARGE_INTEGER Size;
+		if(GetFileSizeEx(File, &Size) && Size.QuadPart < 65536)
+		{
+			char aLine[96];
+			str_format(aLine, sizeof(aLine), "%lld START_FAILED win32=%lu\n", (long long)time_timestamp(), Error);
+			DWORD Written;
+			WriteFile(File, aLine, str_length(aLine), &Written, nullptr);
+		}
+		CloseHandle(File);
+	}
+
+	static EState StartHelper(bool Manual)
+	{
 		wchar_t aPath[4096];
 		const DWORD Length = GetModuleFileNameW(nullptr, aPath, std::size(aPath));
 		if(!Length || Length >= std::size(aPath))
-			return;
+			return START_FAILED;
 		auto *pSlash = wcsrchr(aPath, L'\\');
 		if(!pSlash || pSlash - aPath + 18 >= (int)std::size(aPath))
-			return;
+			return START_FAILED;
 		wcscpy(pSlash + 1, L"EroUpdater.exe");
 		wchar_t aArgs[256];
-		swprintf(aArgs, std::size(aArgs), L"EroUpdater.exe %lu %hs", GetCurrentProcessId(), CLIENT_RELEASE_VERSION);
+		swprintf(aArgs, std::size(aArgs), L"EroUpdater.exe %lu %hs%ls", GetCurrentProcessId(), CLIENT_RELEASE_VERSION, Manual ? L" manual" : L"");
 
 		// Limit inheritance to two anonymous pipe ends. No command interpreter.
 		SECURITY_ATTRIBUTES Security{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
 		HANDLE aChild[2]{};
 		bool Started = false;
+		DWORD Error = 0;
 		if(CreatePipe(&aChild[0], &s_Write, &Security, 0) &&
 			CreatePipe(&s_Read, &aChild[1], &Security, 0) &&
 			SetHandleInformation(s_Read, HANDLE_FLAG_INHERIT, 0) &&
@@ -751,6 +978,8 @@ namespace EroUpdates
 					CloseHandle(Process.hProcess);
 					Started = true;
 				}
+				if(!Started)
+					Error = GetLastError();
 				DeleteProcThreadAttributeList(Startup.lpAttributeList);
 			}
 			if(Startup.lpAttributeList)
@@ -759,8 +988,28 @@ namespace EroUpdates
 		for(auto Handle : aChild)
 			if(Handle)
 				CloseHandle(Handle);
-		if(!Started)
-			Close();
+		if(Started)
+			return CHECKING;
+		Close();
+		LogLaunchFailure(Error);
+		return Error == ERROR_FILE_NOT_FOUND || Error == ERROR_PATH_NOT_FOUND ? MISSING_HELPER : START_FAILED;
+	}
+
+	void Launch(bool Manual)
+	{
+		if(!CanCheck())
+			return;
+		Close();
+		s_Length = 0;
+		s_State = CHECKING;
+		try
+		{
+			s_Start = std::async(std::launch::async, StartHelper, Manual);
+		}
+		catch(const std::system_error &)
+		{
+			s_State = START_FAILED;
+		}
 	}
 
 	bool Send(char Code)
@@ -775,12 +1024,19 @@ namespace EroUpdates
 
 	void Poll()
 	{
+		// The worker owns both pipe handles until get() synchronizes with it.
+		if(s_Start.valid())
+		{
+			if(s_Start.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+				return;
+			s_State = s_Start.get();
+		}
 		if(!s_Read)
 			return;
 		DWORD Available;
 		if(!PeekNamedPipe(s_Read, nullptr, 0, nullptr, &Available, nullptr))
 		{
-			if(s_State != LOCKED && s_State != HIDDEN)
+			if(s_State == CHECKING || s_State == RETRYING || s_State == OFFER || s_State == FETCHING || s_State == VERIFYING || s_State == READY)
 				s_State = FAILED;
 			Close();
 			return;
@@ -792,7 +1048,6 @@ namespace EroUpdates
 		if(!ReadFile(s_Read, aData, std::min<DWORD>(Available, sizeof(aData)), &Read, nullptr))
 			return;
 		static char s_aLine[80];
-		static unsigned s_Length;
 		for(DWORD i = 0; i < Read; ++i)
 		{
 			if(aData[i] != '\n')
@@ -807,6 +1062,25 @@ namespace EroUpdates
 			{
 				s_State = s_aLine[0] == 'L' ? LOCKED : OFFER;
 				str_copy(s_aVersion, s_aLine + (s_State == LOCKED ? 5 : 6));
+			}
+			else if(!str_comp(s_aLine, "CURRENT"))
+				s_State = CURRENT_VERSION;
+			else if(!str_comp(s_aLine, "RETRY"))
+				s_State = RETRYING;
+			else if(!str_comp(s_aLine, "DOWNLOAD"))
+				s_State = DOWNLOAD_FAILED;
+			else if(!str_comp(s_aLine, "NETWORK"))
+				s_State = NO_NETWORK;
+			else if(!str_comp(s_aLine, "SIGNATURE"))
+				s_State = BAD_SIGNATURE;
+			else if(!str_comp(s_aLine, "METADATA"))
+				s_State = BAD_METADATA;
+			else if(!str_comp(s_aLine, "DENIED"))
+				s_State = ACCESS_DENIED;
+			else if(str_startswith(s_aLine, "LIMIT "))
+			{
+				s_Reset = std::strtoll(s_aLine + 6, nullptr, 10);
+				s_State = RATE_LIMIT;
 			}
 			else if(!str_comp(s_aLine, "ERROR"))
 				s_State = FAILED;

@@ -561,7 +561,7 @@ void CMenusSettingsControls::RenderSettingsBinds(EBindOptionGroup Group, CUIRect
 
 float CMenusSettingsControls::MeasureSettingsMouseHeight() const
 {
-	return 2.0f * BUTTON_HEIGHT + BUTTON_SPACING;
+	return 5.0f * BUTTON_HEIGHT + 4 * BUTTON_SPACING;
 }
 
 void CMenusSettingsControls::RenderSettingsMouse(CUIRect View)
@@ -576,6 +576,14 @@ void CMenusSettingsControls::RenderSettingsMouse(CUIRect View)
 	View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
 	Ui()->DoScrollbarOption(&g_Config.m_UiMousesens, &g_Config.m_UiMousesens, &Button, Localize("UI mouse sens."), 1, 500,
 		&CUi::ms_LogarithmicScrollbarScale, CUi::SCROLLBAR_OPTION_NOCLAMPVALUE | CUi::SCROLLBAR_OPTION_DELAYUPDATE);
+	auto Sensitivity = [&](int &Value, const char *pName) {
+		View.HSplitTop(BUTTON_SPACING, nullptr, &View);
+		View.HSplitTop(BUTTON_HEIGHT, &Button, &View);
+		Ui()->DoScrollbarOption(&Value, &Value, &Button, pName, 0, 500, &CUi::ms_LogarithmicScrollbarScale);
+	};
+	Sensitivity(g_Config.m_EroTeeSens, Localize("Tee (0 = inherit)"));
+	Sensitivity(g_Config.m_EroDummySens, Localize("Dummy (0 = inherit)"));
+	Sensitivity(g_Config.m_EroSpectatorSens, Localize("Spectator (0 = inherit)"));
 }
 
 float CMenusSettingsControls::MeasureSettingsJoystickHeight() const
@@ -780,6 +788,7 @@ void CMenus::ResetSettingsControls()
 	GameClient()->m_Binds.SetDefaults();
 
 	g_Config.m_InpMousesens = 200;
+	g_Config.m_EroTeeSens = g_Config.m_EroDummySens = g_Config.m_EroSpectatorSens = 0;
 	g_Config.m_UiMousesens = 200;
 
 	g_Config.m_InpControllerEnable = 0;

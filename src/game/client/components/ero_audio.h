@@ -14,7 +14,13 @@ namespace EroAudio
 {
 	constexpr int Count = SOUND_MENU;
 	constexpr int Imported = 6;
-	constexpr const char *Packs[] = {"Classic", "Sakura", "Flow", "Competitive", "Midnight", "Crystal"};
+	// Keep the historical numeric slots for Classic, Competitive and local imports.
+	constexpr int Competitive = 3;
+	constexpr const char *Packs[] = {"Classic", "A · Ceramic", "B · Magnetic", "Competitive", "C · Soft Body", "D · Soft Tap"};
+	constexpr const char *Dirs[] = {"", "ceramic", "magnetic", "competitive", "softbody", "softtap"};
+	constexpr bool HasKeys(int Pack) { return Pack > 0 && Pack < Imported && Pack != Competitive; }
+	constexpr int Variants(int Pack) { return Pack == Imported ? 1 : Pack == Competitive ? 3 : 4; }
+	static_assert(std::size(Packs) == Imported && std::size(Dirs) == Imported);
 	inline bool Supported(int Id)
 	{
 		return Id >= 0 && Id < Count && (Id < SOUND_CHAT_SERVER || Id > SOUND_CHAT_HIGHLIGHT);
@@ -29,9 +35,11 @@ namespace EroAudio
 	struct CMix
 	{
 		char m_aName[48]{};
+		int m_Interface = 0;
 		std::array<CSource, Count> m_aSources{};
 		void Select(int Pack)
 		{
+			m_Interface = HasKeys(Pack) ? Pack : 0;
 			for(int i = 0; i < Count; ++i)
 				if(Supported(i))
 					m_aSources[i] = CSource{Pack};
@@ -66,6 +74,9 @@ namespace EroAudio
 	bool PlayingSequence();
 	void StopPreview(CGameClient *pGame);
 	void KeepPreview();
+	void InitCues(CGameClient *pGame);
+	int InterfaceSample(int Fallback);
+	void Audition(CGameClient *pGame, int Pack);
 	void OpenFolder(CGameClient *pGame);
 }
 #endif

@@ -1,4 +1,5 @@
 #include "components/ero_experience.h"
+#include "components/ero_widgets.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "ui.h"
@@ -813,6 +814,13 @@ vec2 CUi::CalcAlignedCursorPos(const CUIRect *pRect, vec2 TextSize, int Align, c
 
 CLabelResult CUi::DoLabel(const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps) const
 {
+	if(EroWidgets::Highlight[0])
+	{
+		if(EroMotion::Now() >= EroWidgets::HighlightUntil)
+			EroWidgets::Highlight[0] = 0;
+		else if(pText && !str_comp(pText, EroWidgets::Highlight))
+			pRect->Draw(EroThemes::Current().m_Accent.WithAlpha(.28f), IGraphics::CORNER_ALL, 3);
+	}
 	const int Flags = GetFlagsForLabelProperties(LabelProps, nullptr);
 	const SCursorAndBoundingBox TextBounds = CalcFontSizeCursorHeightAndBoundingBox(TextRender(), pText, Flags, Size, pRect->w, LabelProps);
 	const vec2 CursorPos = CalcAlignedCursorPos(pRect, TextBounds.m_TextSize, Align, TextBounds.m_LineCount == 1 ? &TextBounds.m_BiggestCharacterHeight : nullptr);

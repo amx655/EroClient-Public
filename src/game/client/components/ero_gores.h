@@ -41,7 +41,52 @@ namespace EroGores
 		int m_SelectTick = -1;
 		std::chrono::nanoseconds m_Deadline{};
 
+		int m_Taps = 0;
+		std::chrono::nanoseconds m_LastTap{};
+		bool m_ManualGun = false;
+
 	public:
+		void SelectWeapon()
+		{
+			Cancel();
+			m_Taps = 0;
+			m_ManualGun = false;
+		}
+		// True consumes the press. False leaves it to the normal +fire press/release path.
+		bool HandlePress(std::chrono::nanoseconds Now, int Mode, int Weapon, int &Wanted)
+		{
+			if(Mode == 0)
+			{
+				m_ManualGun = false;
+				m_Taps = 0;
+			}
+			if(m_ManualGun)
+				return Weapon != 2;
+			if(Mode > 0)
+			{
+				if(m_Taps == 0 || Now < m_LastTap || Now - m_LastTap > std::chrono::milliseconds(280))
+				{
+					m_Taps = 1;
+				}
+				else
+				{
+					++m_Taps;
+					if(m_Taps >= Mode + 1)
+					{
+						Cancel();
+						m_Taps = 0;
+						m_ManualGun = true;
+						m_Deadline = Now + std::chrono::milliseconds(750);
+						Wanted = 2;
+					}
+					m_LastTap = Now;
+					return true;
+				}
+				m_LastTap = Now;
+			}
+			Press(Now, Wanted);
+			return true;
+		}
 		void Cancel() { m_Phase = IDLE; }
 		bool Pending() const { return m_Phase == SELECT || m_Phase == STRIKE || m_Phase == RELATIVE_STRIKE; }
 
@@ -59,6 +104,14 @@ namespace EroGores
 		// issue a second fire edge if a shot is denied or an ack is lost.
 		void Update(std::chrono::nanoseconds Now, int Weapon, int AttackTick, int &Wanted, int &Fire, int Mask, int Tick = -1, bool PredictedHammer = false, int *pPrevWeapon = nullptr)
 		{
+			if(m_ManualGun)
+			{
+				if(Weapon == 2)
+					m_Deadline = Now + std::chrono::milliseconds(750);
+				else if(Now >= m_Deadline)
+					SelectWeapon();
+				return;
+			}
 			if(Fire & 1)
 			{
 				Cancel();

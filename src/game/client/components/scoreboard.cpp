@@ -1,3 +1,4 @@
+#include "ero_backgrounds.h"
 #include <game/client/components/ero_friends.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -162,7 +163,7 @@ void CScoreboard::OnRelease()
 
 bool CScoreboard::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
-	if(!IsActive() || !m_MouseUnlocked)
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || !IsActive() || !m_MouseUnlocked)
 		return false;
 
 	Ui()->ConvertMouseMove(&x, &y, CursorType);
@@ -173,6 +174,8 @@ bool CScoreboard::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CScoreboard::OnInput(const IInput::CEvent &Event)
 {
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive())
+		return false;
 	if(m_MouseUnlocked && Event.m_Key == KEY_ESCAPE && (Event.m_Flags & IInput::FLAG_PRESS))
 	{
 		LockMouse();
@@ -867,6 +870,11 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 					Player.m_MuteMark.Render(TextRender(), vec2(NameTextOffset, TextY), NameColor);
 					NameTextOffset += Player.m_MuteMark.Width();
 				}
+				if(EroPresence::Available && EroPresence::Mark(pInfo->m_ClientId))
+				{
+					EroBg::DrawLogo(Graphics(), NameTextOffset + FontSize / 2, TextY, FontSize);
+					NameTextOffset += FontSize + 2;
+				}
 				Player.m_Name.Update(TextRender(), aBuf, FontSize, std::max(NameLength - (NameTextOffset - NameOffset), 0.0f), TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END);
 				Player.m_Name.Render(TextRender(), vec2(NameTextOffset, TextY), NameColor);
 
@@ -973,6 +981,12 @@ void CScoreboard::RenderRecordingNotification(float x)
 
 void CScoreboard::OnRender()
 {
+	if(!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive())
+	{
+		if(m_MouseUnlocked)
+			LockMouse();
+		return;
+	}
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 

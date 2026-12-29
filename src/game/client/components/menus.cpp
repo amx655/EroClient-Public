@@ -1,3 +1,8 @@
+#include "ero_friends.h"
+#include "ero_performance.h"
+#include "ero_team.h"
+#include "ero_widgets.h"
+#include "ero_hud_draft.h"
 #include "ero_session.h"
 #include "ero_lab.h"
 #include "ero_experience.h"
@@ -139,8 +144,9 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 
 	if(Checked)
 		Color = ColorRGBA(0.6f, 0.6f, 0.6f, 0.5f);
-	else // TClient, why was this not here? ig they never use "checked" anywhere important
-		Color.a *= Ui()->ButtonColorMul(pButtonContainer);
+	const float Light = EroBrowserStyle::Feedback(Ui(), pButtonContainer, *pRect);
+	if(Light > 0)
+		Color = EroThemes::Blend(Color, EroThemes::Current().m_Accent, .23f * Light);
 
 	pRect->Draw(Color, Corners, Rounding);
 
@@ -171,75 +177,16 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 	return Ui()->DoButtonLogic(pButtonContainer, Checked, pRect, Flags);
 }
 
-int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon)
+int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, int Corners, SUIAnimator * /*pAnimator*/, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon)
 {
-	const bool MouseInside = Ui()->HotItem() == pButtonContainer;
-	CUIRect Rect = *pRect;
-
-	if(pAnimator != nullptr)
-	{
-		auto Time = time_get_nanoseconds();
-
-		pAnimator->m_Active = Checked || MouseInside;
-		const auto Elapsed = Time - pAnimator->m_Time;
-		if(!g_Config.m_EroTransitions || Elapsed > 100ms)
-			pAnimator->m_Value = pAnimator->m_Active ? 1.f : 0.f;
-		else
-		{
-			const float Step = std::chrono::duration<float>(Elapsed).count() / EroExperience::MotionSeconds(g_Config.m_EroTransitions, .1f);
-			pAnimator->m_Value = std::clamp(pAnimator->m_Value + (pAnimator->m_Active ? Step : -Step), 0.f, 1.f);
-		}
-
-		Rect.w += pAnimator->m_Value * pAnimator->m_WOffset;
-		Rect.h += pAnimator->m_Value * pAnimator->m_HOffset;
-		Rect.x += pAnimator->m_Value * pAnimator->m_XOffset;
-		Rect.y += pAnimator->m_Value * pAnimator->m_YOffset;
-
-		pAnimator->m_Time = Time;
-	}
-
-	if(Checked)
-	{
-		ColorRGBA ColorMenuTab = ms_ColorTabbarActive;
-		if(pActiveColor)
-			ColorMenuTab = *pActiveColor;
-
-		Rect.Draw(ColorMenuTab, Corners, EdgeRounding);
-	}
-	else
-	{
-		if(MouseInside)
-		{
-			ColorRGBA HoverColorMenuTab = ms_ColorTabbarHover;
-			if(pHoverColor)
-				HoverColorMenuTab = *pHoverColor;
-
-			Rect.Draw(HoverColorMenuTab, Corners, EdgeRounding);
-		}
-		else
-		{
-			ColorRGBA ColorMenuTab = ms_ColorTabbarInactive;
-			if(pDefaultColor)
-				ColorMenuTab = *pDefaultColor;
-
-			Rect.Draw(ColorMenuTab, Corners, EdgeRounding);
-		}
-	}
-
-	if(pAnimator != nullptr)
-	{
-		if(pAnimator->m_RepositionLabel)
-		{
-			Rect.x += Rect.w - pRect->w + Rect.x - pRect->x;
-			Rect.y += Rect.h - pRect->h + Rect.y - pRect->y;
-		}
-
-		if(!pAnimator->m_ScaleLabel)
-		{
-			Rect.w = pRect->w;
-			Rect.h = pRect->h;
-		}
-	}
+	const CUIRect Rect = *pRect;
+	const float Light = EroBrowserStyle::Feedback(Ui(), pButtonContainer, Rect);
+	const ColorRGBA Base = pDefaultColor ? *pDefaultColor : ms_ColorTabbarInactive;
+	const ColorRGBA Hover = pHoverColor ? *pHoverColor : ms_ColorTabbarHover;
+	const ColorRGBA Selected = pActiveColor ? *pActiveColor : ms_ColorTabbarActive;
+	const float Selection = EroBrowserStyle::Motion(pButtonContainer, Checked ? 1.f : 0.f, true, .16f);
+	const auto Fill = EroThemes::Blend(EroThemes::Blend(Base, Hover, std::min(1.f, Light * 2)), Selected, Selection);
+	Rect.Draw(EroThemes::Blend(Fill, EroThemes::Current().m_Accent, .17f * Light), Corners, EdgeRounding);
 
 	if(pCommunityIcon)
 	{
@@ -448,109 +395,81 @@ int CMenus::DoButton_CheckBox_Number(const void *pId, const char *pText, int Che
 	return DoButton_CheckBox_Common(pId, pText, aBuf, pRect, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT);
 }
 
-// Outline variants for the solid menu glyphs, on a common 24-unit grid.
-static void DrawNavigationIcon(IGraphics *pGraphics, const CUIRect &R, const char *pIcon, ColorRGBA Color)
+// Font Awesome 6 Free Solid, Fonticons, Inc. (SIL OFL 1.1, see license.txt).
+namespace EroBrowserStyle
 {
-	const float Scale = std::min(R.w, R.h) / 32.f;
-	const vec2 Origin(R.x + R.w * .5f - 12 * Scale, R.y + R.h * .5f - 13 * Scale);
-	IGraphics::CFreeformItem aStrokes[96];
-	int Count = 0;
-	auto Line = [&](vec2 A, vec2 B) {
-		const vec2 Along = normalize(B - A) * (.68f * Scale);
-		const vec2 Across(-Along.y, Along.x);
-		A = Origin + A * Scale - Along * .55f;
-		B = Origin + B * Scale + Along * .55f;
-		aStrokes[Count++] = {A - Across, B - Across, A + Across, B + Across};
-	};
-	auto Path = [&](std::initializer_list<vec2> Points) {
-		for(auto p = Points.begin() + 1; p != Points.end(); ++p)
-			Line(*(p - 1), *p);
-	};
-	auto Rect = [&](float X, float Y, float W, float H) {
-		Path({{X, Y}, {X+W, Y}, {X+W, Y+H}, {X, Y+H}, {X, Y}});
-	};
-	auto Ring = [&](float Radius, float Width, int Gap = 0) {
-		static const auto s_Directions = [] {
-			std::array<vec2, 33> Result;
-			for(int i = 0; i <= 32; ++i)
-				Result[i] = direction((i - 8) * (pi / 16.f));
-			return Result;
-		}();
-		auto Point = [&](int i) {
-			return vec2(12 + Width * s_Directions[i].x, 12 + Radius * s_Directions[i].y);
-		};
-		for(int i = Gap; i < 32 - Gap; ++i)
-			Line(Point(i), Point(i + 1));
-	};
+	static constexpr char Game[] = "\uF11B", Players[] = "\uF0C0", Info[] = "\uF05A", Ghost[] = "\uF6E2", Vote[] = "\uF772";
+}
+void EroBrowserStyle::DrawNavigationIcon(CUi *pUi, ITextRender *pText, const CUIRect &R, const char *pIcon, ColorRGBA Color)
+{
+	const auto Ink = pText->GetTextColor();
+	const auto Outline = pText->GetTextOutlineColor();
+	const auto Flags = pText->GetRenderFlags();
+	pText->SetRenderFlags(0);
+	pText->SetFontPreset(EFontPreset::ICON_FONT);
+	pText->TextColor(Color);
+	pText->TextOutlineColor(0, 0, 0, 0);
+	pUi->DoLabel(&R, pIcon, std::min(16.f, std::min(R.w, R.h) * .66f), TEXTALIGN_MC);
+	pText->TextOutlineColor(Outline);
+	pText->TextColor(Ink);
+	pText->SetFontPreset(EFontPreset::DEFAULT_FONT);
+	pText->SetRenderFlags(Flags);
+}
 
-	if(pIcon == FontIcon::NEWSPAPER)
+static void RenderPetalTrail(IGraphics *pGraphics, vec2 Pos, bool Offline)
+{
+	struct CPetal
 	{
-		Rect(3, 4, 20, 16);
-		Rect(6, 7, 6, 5);
-		Path({{3, 6}, {1, 6}, {1, 19}, {3, 19}});
-		for(int Y : {7, 10, 13, 16})
-			Line(vec2(Y == 16 ? 6 : 15, Y), vec2(20, Y));
+		vec2 m_Pos;
+		double m_Start = -1;
+	};
+	static CPetal s_aPetals[12];
+	static int s_Next = 0;
+	static double s_Last = -1;
+	static vec2 s_Pos;
+	if(!Offline || g_Config.m_EroQuiet || g_Config.m_EroReduceFlash || !g_Config.m_EroBgAlpha || !g_Config.m_EroTransitions || !g_Config.m_EroHomeDetail || !g_Config.m_EroHomeEffects || !g_Config.m_EroBgEffect)
+	{
+		s_Last = -1;
+		return;
 	}
-	else if(pIcon == FontIcon::HOUSE)
-		Path({{1, 11}, {12, 2}, {23, 11}, {20, 11}, {20, 22}, {14, 22}, {14, 15}, {10, 15}, {10, 22}, {4, 22}, {4, 11}, {1, 11}});
-	else if(pIcon == FontIcon::EARTH_AMERICAS)
+	const double Now = double(time_get()) / time_freq();
+	if(s_Last < 0)
 	{
-		Ring(10, 10);
-		Ring(10, 4.5f);
-		for(int Y : {7, 12, 17})
-			Line(vec2(3, Y), vec2(21, Y));
+		for(auto &Petal : s_aPetals)
+			Petal.m_Start = -1;
+		s_Last = Now;
+		s_Pos = Pos;
 	}
-	else if(pIcon == FontIcon::NETWORK_WIRED)
+	if(Now - s_Last >= .06 / g_Config.m_EroHomeDetail && distance(s_Pos, Pos) > 7)
 	{
-		Rect(9, 2, 6, 6);
-		Path({{2, 16}, {2, 12}, {22, 12}, {22, 16}});
-		Line({12, 8}, {12, 16});
-		for(int X : {2, 12, 22})
-			Rect(X - 2.5f, 16, 5, 5);
+		s_aPetals[s_Next] = {Pos, Now};
+		s_Next = (s_Next + 1) % 12;
+		s_Pos = Pos;
+		s_Last = Now;
 	}
-	else if(pIcon == FontIcon::STAR)
-		Path({{12, 2}, {15, 9}, {23, 10}, {17, 15}, {19, 22}, {12, 18}, {5, 22}, {7, 15}, {1, 10}, {9, 9}, {12, 2}});
-	else if(pIcon == FontIcon::CLAPPERBOARD)
+	bool Drawing = false;
+	for(const auto &Petal : s_aPetals)
 	{
-		Rect(2, 10, 20, 11);
-		Path({{2, 10}, {1, 6}, {21, 1}, {22, 5}, {2, 10}});
-		for(int i = 0; i < 3; ++i)
-			Line(vec2(5+6*i, 5-1.5f*i), vec2(8+6*i, 8-1.5f*i));
-	}
-	else if(pIcon == FontIcon::PEN_TO_SQUARE)
-	{
-		Path({{14, 3}, {3, 3}, {3, 21}, {21, 21}, {21, 11}});
-		Path({{9, 15}, {10, 11}, {19, 2}, {22, 5}, {13, 14}, {9, 15}});
-		Line({17, 4}, {20, 7});
-	}
-	else if(pIcon == FontIcon::GEAR)
-	{
-		Ring(4, 4);
-		vec2 A(10, 1), B(14, 1), C(15, 4), D(18, 5), E(21, 4), F(22, 7), G(20, 9);
-		for(int i = 0; i < 4; ++i)
+		const float T = float((Now - Petal.m_Start) / .36);
+		if(T >= 1)
+			continue;
+		if(!Drawing)
 		{
-			auto Rotate = [](vec2 V) { return vec2(24 - V.y, V.x); };
-			Path({A, B, C, D, E, F, G, Rotate(A)});
-			for(vec2 *p : {&A, &B, &C, &D, &E, &F, &G})
-				*p = Rotate(*p);
+			pGraphics->TextureClear();
+			pGraphics->QuadsBegin();
+			Drawing = true;
 		}
+		const float Angle = float(fmod(Petal.m_Start * 17, 6.28)) + 2 * T;
+		const vec2 C = Petal.m_Pos + vec2(6 * sinf(Angle), 12) * T;
+		const vec2 U = vec2(cosf(Angle), sinf(Angle)) * (3.5f - T);
+		const vec2 V = vec2(-U.y, U.x) * .54f;
+		IGraphics::CFreeformItem Lobes[] = {{C - U, C - V, C + U * .55f, C + U - V * .6f},
+			{C - U, C + V, C + U * .55f, C + U + V * .6f}};
+		pGraphics->SetColor(1.f, .68f, .81f, (1 - T) * .00007f * g_Config.m_EroHomeEffects * g_Config.m_EroBgAlpha);
+		pGraphics->QuadsDrawFreeform(Lobes, 2);
 	}
-	else if(pIcon == FontIcon::LAYER_GROUP)
-	{
-		Path({{1, 7}, {12, 2}, {23, 7}, {12, 12}, {1, 7}});
-		for(int Y : {12, 17})
-			Path({{1, float(Y)}, {12, float(Y+5)}, {23, float(Y)}});
-	}
-	else if(pIcon == FontIcon::POWER_OFF)
-	{
-		Ring(10, 10, 3);
-		Line({12, 1}, {12, 12});
-	}
-	pGraphics->TextureClear();
-	pGraphics->QuadsBegin();
-	pGraphics->SetColor(Color);
-	pGraphics->QuadsDrawFreeform(aStrokes, Count);
-	pGraphics->QuadsEnd();
+	if(Drawing)
+		pGraphics->QuadsEnd();
 }
 
 void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
@@ -574,7 +493,9 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 
 	const bool Browser = ClientState == IClient::STATE_OFFLINE && ActivePage >= PAGE_INTERNET && ActivePage <= PAGE_FAVORITE_COMMUNITY_5;
 	const auto Palette = EroBrowserStyle::Palette();
-	if(Browser || ActivePage == PAGE_NETWORK)
+	if(ClientState != IClient::STATE_OFFLINE)
+		Box.Draw(Palette.m_Back.WithAlpha(.84f * EroMotion::Enter(EroMotion::Now() - m_MenuOpened, .14f)), IGraphics::CORNER_ALL, 4);
+	else if(Browser)
 		Box.Draw(Palette.m_Back, IGraphics::CORNER_T, 5);
 
 	// First render buttons aligned from right side so remaining
@@ -584,10 +505,11 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 
 	const float Slot = std::min(36.f, (Box.w - 8.f) / (Browser ? 16.f : 14.f));
 	auto IconTab = [&](CButtonContainer *pId, const char *pIcon, bool Active, bool Alert = false) {
-		const bool Hover = Ui()->MouseHovered(&Button);
-		DrawNavigationIcon(Graphics(), Button, pIcon, Alert ? Palette.m_Accent : Palette.m_Text.WithAlpha(Active || Hover ? 1.f : .84f));
-		if(Active)
-			CUIRect{Button.x + Slot * .15f, Button.y + Button.h - 1.5f, Slot * .7f, 1.5f}.Draw(Palette.m_Accent, 0, 0);
+		const float Light = EroBrowserStyle::Feedback(Ui(), pId, Button);
+		const float Selection = EroBrowserStyle::Motion(pId, Active ? 1.f : 0.f, true, .16f);
+		EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Alert ? Palette.m_Accent : EroThemes::Blend(ColorRGBA(1, 1, 1), Palette.m_Accent, std::max(Light, Selection)));
+		if(Selection > 0)
+			CUIRect{Button.x + Slot * (.5f - .35f * Selection), Button.y + Button.h - 1.5f, Slot * .7f * Selection, 1.5f}.Draw(Palette.m_Accent.WithAlpha(Selection), 0, 0);
 		const int Result = Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT);
 		if(Result)
 			EroExperience::Feedback(EroExperience::TAB);
@@ -598,12 +520,13 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	{
 		static CButtonContainer s_Back, s_Tools;
 		Box.VSplitRight(Slot, &Box, &Button);
-		if(EroBrowserStyle::Tab(Ui(), &s_Back, FontIcon::CHEVRON_LEFT, false, &Button, Palette, 14))
+		if(IconTab(&s_Back, FontIcon::CHEVRON_LEFT, false))
 			m_ShowStart = true;
 		GameClient()->m_Tooltips.DoToolTip(&s_Back, &Button, Localize("Main menu"));
 		Box.VSplitRight(Slot, &Box, &Button);
-		if(EroBrowserStyle::Tab(Ui(), &s_Tools, FontIcon::ELLIPSIS, MoreTools, &Button, Palette, 14))
+		if(IconTab(&s_Tools, FontIcon::ELLIPSIS, MoreTools))
 			MoreTools = !MoreTools;
+		GameClient()->m_Tooltips.DoToolTip(&s_Tools, &Button, Localize("More"));
 	}
 	if(!Browser || MoreTools)
 	{
@@ -781,40 +704,60 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 
-		const float NavScale = std::min(1.f, (Box.w - 5) / 590.f);
+		const float NavScale = std::min(1.f, (Box.w - Slot - 5) / 590.f);
+		auto OnlineTab = [&](CButtonContainer *pId, const char *pIcon, const char *pLabel, int Page) {
+			const bool Active = ActivePage == Page;
+			if(Button.w < 80 || TextRender()->TextWidth(12, pLabel) > Button.w - 27)
+			{
+				GameClient()->m_Tooltips.DoToolTip(pId, &Button, pLabel);
+				EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Button, pIcon, Active ? Palette.m_Accent : ColorRGBA(1, 1, 1));
+				if(Active)
+					CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
+				return Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT) != 0;
+			}
+			CUIRect Icon, Label;
+			Button.VSplitLeft(24, &Icon, &Label);
+			EroBrowserStyle::DrawNavigationIcon(Ui(), TextRender(), Icon, pIcon, Active ? Palette.m_Accent : ColorRGBA(1, 1, 1));
+			Ui()->DoLabel(&Label, pLabel, 12, TEXTALIGN_MC);
+			if(Active)
+				CUIRect{Button.x + 4, Button.y + Button.h - 2, Button.w - 8, 2}.Draw(Palette.m_Accent, 0, 0);
+			if(const float Light = EroBrowserStyle::Feedback(Ui(), pId, Button); Light > 0)
+				Button.Draw(Palette.m_Accent.WithAlpha(Light * .16f), IGraphics::CORNER_ALL, 4);
+			return Ui()->DoButtonLogic(pId, Active, &Button, BUTTONFLAG_LEFT) != 0;
+		};
 		// online menus
 		Box.VSplitLeft(90.0f * NavScale, &Button, &Box);
 		static CButtonContainer s_GameButton;
-		if(EroBrowserStyle::Tab(Ui(), &s_GameButton, Localize("Game"), ActivePage == PAGE_GAME, &Button, Palette, std::max(9.f, 13 * NavScale)))
+		if(OnlineTab(&s_GameButton, EroBrowserStyle::Game, Localize("Game"), PAGE_GAME))
 			NewPage = PAGE_GAME;
 
 		Box.VSplitLeft(90.0f * NavScale, &Button, &Box);
 		static CButtonContainer s_PlayersButton;
-		if(EroBrowserStyle::Tab(Ui(), &s_PlayersButton, Localize("Players"), ActivePage == PAGE_PLAYERS, &Button, Palette, std::max(9.f, 13 * NavScale)))
+		if(OnlineTab(&s_PlayersButton, EroBrowserStyle::Players, Localize("Players"), PAGE_PLAYERS))
 			NewPage = PAGE_PLAYERS;
 
 		Box.VSplitLeft(130.0f * NavScale, &Button, &Box);
 		static CButtonContainer s_ServerInfoButton;
-		if(EroBrowserStyle::Tab(Ui(), &s_ServerInfoButton, Localize("Server info"), ActivePage == PAGE_SERVER_INFO, &Button, Palette, std::max(9.f, 13 * NavScale)))
+		if(OnlineTab(&s_ServerInfoButton, EroBrowserStyle::Info, Localize("Server info"), PAGE_SERVER_INFO))
 			NewPage = PAGE_SERVER_INFO;
 
 		Box.VSplitLeft(90.0f * NavScale, &Button, &Box);
 		static CButtonContainer s_NetworkButton;
-		if(EroBrowserStyle::Tab(Ui(), &s_NetworkButton, Localize("Browser"), ActivePage == PAGE_NETWORK, &Button, Palette, std::max(9.f, 13 * NavScale)))
+		if(OnlineTab(&s_NetworkButton, FontIcon::EARTH_AMERICAS, Localize("Browser"), PAGE_NETWORK))
 			NewPage = PAGE_NETWORK;
 
 		if(GameClient()->m_GameInfo.m_Race)
 		{
 			Box.VSplitLeft(90.0f * NavScale, &Button, &Box);
 			static CButtonContainer s_GhostButton;
-			if(EroBrowserStyle::Tab(Ui(), &s_GhostButton, Localize("Ghost"), ActivePage == PAGE_GHOST, &Button, Palette, std::max(9.f, 13 * NavScale)))
+			if(OnlineTab(&s_GhostButton, EroBrowserStyle::Ghost, Localize("Ghost"), PAGE_GHOST))
 				NewPage = PAGE_GHOST;
 		}
 
 		Box.VSplitLeft(100.0f * NavScale, &Button, &Box);
 		Box.VSplitLeft(4.0f, nullptr, &Box);
 		static CButtonContainer s_CallVoteButton;
-		if(EroBrowserStyle::Tab(Ui(), &s_CallVoteButton, Localize("Call vote"), ActivePage == PAGE_CALLVOTE, &Button, Palette, std::max(9.f, 13 * NavScale)))
+		if(OnlineTab(&s_CallVoteButton, EroBrowserStyle::Vote, Localize("Call vote"), PAGE_CALLVOTE))
 		{
 			NewPage = PAGE_CALLVOTE;
 			m_ControlPageOpening = true;
@@ -852,7 +795,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 
 static int FlowButton(CMenus *pMenus, CButtonContainer *pId, const char *pText, const CUIRect *pRect, bool Primary = false)
 {
-	const auto Fill = Primary ? EroBrowserStyle::Palette().m_Accent.WithAlpha(.55f) : ColorRGBA(1, 1, 1, .13f);
+	const auto Fill = Primary ? EroBrowserStyle::Palette().m_Accent.WithAlpha(.62f) : EroThemes::Secondary().WithAlpha(.96f);
 	return pMenus->DoButton_Menu(pId, pText, 0, pRect, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4, .18f, Fill);
 }
 
@@ -871,13 +814,21 @@ static CUIRect FlowPanel(CUIRect Screen, float Width, float Height)
 	return Screen;
 }
 
-static CUIRect FlowConnectionBox(CUIRect Screen)
+static CUIRect FlowConnectionBox(CUIRect Screen, IGraphics *pGraphics, double Age)
 {
 	const auto Theme = EroBrowserStyle::Palette();
-	CUIRect Box = FlowPanel(Screen, 460, 240);
-	Box.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 7);
-	Box.Margin(18, &Box);
-	CUIRect{Box.x + Box.w / 2 - 22, Box.y + 30, 44, 2}.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1);
+	const float Reveal = EroMotion::Enter(Age, .18f);
+	CUIRect Box = FlowPanel(Screen, 432, 238);
+	Box.Draw(Theme.m_Back.WithAlpha(.91f + .07f * Reveal), IGraphics::CORNER_ALL, 10);
+	Box.DrawOutline(Theme.m_Accent.WithAlpha(.32f));
+	EroBg::DrawLogo(pGraphics, Box.x + Box.w * .5f, Box.y - 34, 27);
+	Box.Margin(16, &Box);
+	CUIRect Rail{Box.x, Box.y + 31, Box.w, 2};
+	Rail.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 1);
+	const float Phase = g_Config.m_EroTransitions ? .5f + .5f * std::sin(float(Age) * 3.f) : .5f;
+	Rail.x += (Rail.w - 54) * Phase;
+	Rail.w = 54;
+	Rail.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1);
 	return Box;
 }
 
@@ -910,7 +861,10 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	const float W = std::min(376.f, Screen.w - 36);
 	const float X = Screen.x + (Screen.w - W) / 2;
 	const float Y = Screen.y + Screen.h / 2;
-	EroBg::DrawLogo(Graphics(), X + 66, Y - 87, 88);
+	static const auto Start = Now;
+	const float ProgressLogo = g_Config.m_EroTransitions ? std::clamp(std::chrono::duration<float>(Now - Start).count() / .24f, 0.f, 1.f) : 1.f;
+	const float Size = 88 - 12 * (1 - ProgressLogo) * (1 - ProgressLogo);
+	EroBg::DrawLogo(Graphics(), X + 66, Y - 43 - Size / 2, Size);
 	CUIRect Name{X + 128, Y - 80, W - 128, 55};
 	Ui()->DoLabel(&Name, "EroClient", 47, TEXTALIGN_ML);
 	SLabelProperties Props;
@@ -991,13 +945,13 @@ void CMenus::OnInterfacesInit(CGameClient *pClient)
 }
 
 #if defined(CONF_FAMILY_WINDOWS)
-namespace EroUpdates { void Launch(); }
+namespace EroUpdates { void Launch(bool Manual); }
 #endif
 
 void CMenus::OnInit()
 {
 #if defined(CONF_FAMILY_WINDOWS)
-	EroUpdates::Launch();
+	EroUpdates::Launch(false);
 #endif
 	EroBg::Init(GameClient());
 	if(g_Config.m_ClShowWelcome)
@@ -1104,6 +1058,15 @@ void CMenus::UpdateMusicState()
 
 void CMenus::PopupMessage(const char *pTitle, const char *pMessage, const char *pButtonLabel, int NextPopup, FPopupButtonCallback pfnButtonCallback)
 {
+	if(m_Popup == POPUP_NONE && NextPopup == POPUP_NONE && pfnButtonCallback == &CMenus::DefaultButtonCallback &&
+		!str_comp(pButtonLabel, Localize("Ok")) && str_length(pMessage) < 100 && !str_find(pMessage, "\n") &&
+		(!str_comp(pTitle, Localize("Error")) || !str_comp(pTitle, Localize("Info")) || !str_comp(pTitle, Localize("Success"))))
+	{
+		if(EroFriends::Notify(pMessage, !str_comp(pTitle, Localize("Error")) ? EroFriends::ERROR_NOTICE :
+			!str_comp(pTitle, Localize("Success")) ? EroFriends::SUCCESS_NOTICE : EroFriends::INFO_NOTICE))
+			EroExperience::Feedback(EroExperience::NOTICE);
+		return;
+	}
 	EroExperience::Feedback(EroExperience::NOTICE);
 	// reset active item
 	Ui()->SetActiveItem(nullptr);
@@ -1136,11 +1099,17 @@ void CMenus::PopupConfirm(const char *pTitle, const char *pMessage, const char *
 
 void CMenus::PopupWarning(const char *pTopic, const char *pBody, const char *pButton, std::chrono::nanoseconds Duration)
 {
-	EroExperience::Feedback(EroExperience::WARNING);
 	// no multiline support for console
 	std::string BodyStr = pBody;
 	std::replace(BodyStr.begin(), BodyStr.end(), '\n', ' ');
 	log_warn("client", "%s: %s", pTopic, BodyStr.c_str());
+	if(Duration > 0s && m_Popup == POPUP_NONE && BodyStr.size() + str_length(pTopic) < 110)
+	{
+		if(EroFriends::Notify(pTopic, EroFriends::WARNING_NOTICE, BodyStr.c_str()))
+			EroExperience::Feedback(EroExperience::WARNING);
+		return;
+	}
+	EroExperience::Feedback(EroExperience::WARNING);
 
 	Ui()->SetActiveItem(nullptr);
 
@@ -1283,7 +1252,7 @@ void CMenus::Render()
 			EroBg::Tick(GameClient());
 		const bool Launcher = ClientState == IClient::STATE_OFFLINE && (m_ShowStart || EroBg::Fullscreen) && m_Popup == POPUP_NONE;
 		if(!Launcher)
-			Ui()->Screen()->Draw(EroBrowserStyle::Background, 0, 0);
+			Ui()->Screen()->Draw(EroThemes::Current().m_Back, 0, 0);
 		else if(g_Config.m_EroHomeScene == 6 && !GameClient()->m_MenuBackground.Render())
 			RenderBackground();
 		ms_ColorTabbarInactive = ms_ColorTabbarInactiveOutgame;
@@ -1295,6 +1264,16 @@ void CMenus::Render()
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK || m_Popup != POPUP_NONE)
 	{
 		Screen.Margin(10.0f, &Screen);
+	}
+
+	const bool Home = ClientState == IClient::STATE_OFFLINE && m_ShowStart && !EroBg::Fullscreen && m_Popup == POPUP_NONE;
+	if(Home && !m_HomeVisible)
+		m_MenuOpened = EroMotion::Now();
+	m_HomeVisible = Home;
+	if(m_LastDialog != int(m_Popup))
+	{
+		m_LastDialog = int(m_Popup);
+		m_DialogOpened = EroMotion::Now();
 	}
 
 	if(EroBg::Fullscreen)
@@ -1328,7 +1307,7 @@ void CMenus::Render()
 		}
 		else if(m_ShowStart)
 		{
-			m_MenusStart.RenderStartMenu(Screen);
+			m_MenusStart.RenderStartMenu(Screen, EroMotion::Now() - m_MenuOpened);
 		}
 		else
 		{
@@ -1412,6 +1391,8 @@ void CMenus::Render()
 				dbg_assert_failed("Invalid m_GamePage: %d", m_GamePage);
 			}
 
+			static EroBrowserStyle::CPageFade s_GameFade;
+			s_GameFade.Draw(MainView, unsigned(m_GamePage) + 1, .16f);
 			RenderMenubar(TabBar, ClientState);
 		}
 		break;
@@ -1444,6 +1425,21 @@ void CMenus::Render()
 }
 
 static void ConnectFeedback(CGameClient *G, int Sound);
+namespace EroWait
+{
+	// No automatic retry until documented approval for the target server.
+	constexpr bool Approved = false;
+	static char s_aAddress[256];
+	static int64_t s_Next;
+	static bool s_Retrying;
+	static bool Full(IClient *pClient)
+	{
+		const char *pReason = pClient->ErrorString();
+		return Approved && pReason && (!str_comp_nocase(pReason, "Server is full") || !str_comp_nocase(pReason, "Server is full.")) &&
+			pClient->ConnectAddressString()[0] && str_length(pClient->ConnectAddressString()) < (int)sizeof(s_aAddress) && pClient->ReconnectTime() <= 0;
+	}
+}
+
 void CMenus::RenderPopupFullscreen(CUIRect Screen)
 {
 	static bool s_MigrationDone = false;
@@ -1459,7 +1455,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	bool TopAlign = false;
 
 	const auto Theme = EroBrowserStyle::Palette();
-	const ColorRGBA BgColor = Theme.m_Panel.WithAlpha(.985f);
+	const ColorRGBA BgColor = EroThemes::Current().m_Panel.WithAlpha(.96f);
 	if(m_Popup == POPUP_MESSAGE || m_Popup == POPUP_CONFIRM)
 	{
 		pTitle = m_aPopupTitle;
@@ -1471,7 +1467,14 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		pTitle = Localize("Disconnected");
 		pExtraText = Client()->ErrorString();
 		pButtonText = Localize("Ok");
-		if(Client()->ReconnectTime() > 0)
+		if(EroWait::s_Next && EroWait::Full(Client()) && !str_comp(EroWait::s_aAddress, Client()->ConnectAddressString()))
+		{
+			const auto Left = EroWait::s_Next - time_get();
+			str_format(aBuf, sizeof(aBuf), Localize("Server full · retry in %d s"), int(std::max<int64_t>(0, Left + time_freq() - 1) / time_freq()));
+			pExtraText = aBuf;
+			pButtonText = Localize("Cancel");
+		}
+		else if(Client()->ReconnectTime() > 0)
 		{
 			int64_t Left = std::max<int64_t>(0, Client()->ReconnectTime() - time_get());
 			char aRetry[128];
@@ -1556,18 +1559,29 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	}
 
 	CUIRect Box, Part;
-	const bool Compact = m_Popup == POPUP_MESSAGE || m_Popup == POPUP_CONFIRM || m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;
+	const bool Compact = m_Popup == POPUP_QUIT || m_Popup == POPUP_RESTART || m_Popup == POPUP_MESSAGE || m_Popup == POPUP_CONFIRM || m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;
 	Box = Screen;
 	if(Compact)
 		Box = FlowPanel(Screen, 510, str_length(pExtraText) > 280 ? 440 : 260);
 	else if(m_Popup != POPUP_FIRST_LAUNCH)
 		Box = FlowPanel(Screen, std::clamp(Screen.w - 300, 480.f, 800.f), Screen.h - 300);
 
-	Box.Draw(BgColor, IGraphics::CORNER_ALL, 7);
+	// Scale only the dialog surface. Child controls retain their layout and focus.
+	const float Phase = EroMotion::Enter(EroMotion::Now() - m_DialogOpened, .20f, 0, true);
+	CUIRect Surface = Box;
+	if(m_Popup != POPUP_FIRST_LAUNCH)
+		Box.Margin((Compact ? 3.f : 2.f) * (1 - Phase), &Surface);
+	Surface.Draw(BgColor.WithAlpha(BgColor.a * (.65f + .35f * std::min(1.f, Phase))), IGraphics::CORNER_ALL, 6);
 	if(Compact)
 	{
 		const bool Alert = m_Popup == POPUP_WARNING || m_Popup == POPUP_DISCONNECTED;
-		CUIRect{Box.x + 18, Box.y + 20, 3, 24}.Draw(Alert ? ColorRGBA(0xffb668u) : Theme.m_Accent, IGraphics::CORNER_ALL, 1);
+		CUIRect Icon{Box.x + 6, Box.y + 20, 22, 24};
+		const auto Old = TextRender()->GetTextColor();
+		TextRender()->TextColor(Alert ? ColorRGBA(0xffb668u) : Theme.m_Accent);
+		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+		Ui()->DoLabel(&Icon, Alert ? FontIcon::TRIANGLE_EXCLAMATION : FontIcon::INFO, 13, TEXTALIGN_MC);
+		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		TextRender()->TextColor(Old);
 	}
 
 	// Title
@@ -1633,7 +1647,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			}
 
 			static CButtonContainer s_ButtonConfirm;
-			if(FlowButton(this, &s_ButtonConfirm, m_aPopupButtons[BUTTON_CONFIRM].m_aLabel, &ConfirmButton, true) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
+			if(m_Popup == POPUP_CONFIRM && (FlowButton(this, &s_ButtonConfirm, m_aPopupButtons[BUTTON_CONFIRM].m_aLabel, &ConfirmButton, true) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER)))
 			{
 				m_Popup = m_aPopupButtons[BUTTON_CONFIRM].m_NextPopup;
 				(this->*m_aPopupButtons[BUTTON_CONFIRM].m_pfnCallback)();
@@ -2304,7 +2318,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			m_Popup = POPUP_NONE;
 
 		static CButtonContainer s_ButtonYes;
-		if(DoButton_Menu(&s_ButtonYes, Localize("Yes"), m_SkinNameInput.IsEmpty() ? 1 : 0, &Yes) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
+		if(FlowButton(this, &s_ButtonYes, Localize("Yes"), &Yes, !m_SkinNameInput.IsEmpty()) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
 		{
 			if(!str_valid_filename(m_SkinNameInput.GetString()))
 			{
@@ -2360,7 +2374,21 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 				return;
 			}
 		}
-		if(m_Popup == POPUP_DISCONNECTED && EroSession::Offer && Client()->ReconnectTime() <= 0)
+		if(m_Popup == POPUP_DISCONNECTED && EroWait::Full(Client()))
+		{
+			if(!EroWait::s_Next)
+			{
+				static CButtonContainer s_Wait;
+				CUIRect Wait;
+				Part.VSplitMid(&Wait, &Part, 6);
+				if(FlowButton(this, &s_Wait, Localize("Wait for a slot"), &Wait, true))
+				{
+					str_copy(EroWait::s_aAddress, Client()->ConnectAddressString());
+					EroWait::s_Next = time_get() + 10 * time_freq();
+				}
+			}
+		}
+		else if(m_Popup == POPUP_DISCONNECTED && EroSession::Offer && Client()->ReconnectTime() <= 0)
 		{
 			CUIRect Return;
 			Part.VSplitLeft(Part.w * .68f, &Return, &Part);
@@ -2381,6 +2409,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		static CButtonContainer s_Button;
 		if(FlowButton(this, &s_Button, pButtonText, &Part) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
 		{
+			EroWait::s_Next = 0;
 			if(m_Popup == POPUP_DISCONNECTED && Client()->ReconnectTime() > 0)
 			{
 				Client()->SetReconnectTime(0);
@@ -2398,7 +2427,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 void CMenus::RenderPopupConnecting(CUIRect Screen)
 {
 	const float FontSize = 15.f;
-	CUIRect Box = FlowConnectionBox(Screen), Label;
+	CUIRect Box = FlowConnectionBox(Screen, Graphics(), double(time_get() - Client()->StateStartTime()) / time_freq()), Label;
 	Box.HSplitTop(24.0f, &Label, &Box);
 	char Status[128];
 	str_format(Status, sizeof(Status), Localize("Retry %d/%d"), EroConnect::Attempts, g_Config.m_EroRetryLimit);
@@ -2539,7 +2568,7 @@ void CMenus::RenderPopupLoading(CUIRect Screen)
 		aLabel2[0] = '\0';
 	}
 
-	CUIRect Box = FlowConnectionBox(Screen), Label;
+	CUIRect Box = FlowConnectionBox(Screen, Graphics(), double(time_get() - Client()->StateStartTime()) / time_freq()), Label;
 	const auto &Info = Client()->ServerInfo();
 	SLabelProperties Props;
 	Props.m_MaxWidth = Box.w;
@@ -2600,8 +2629,15 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	if(!Active)
+		m_CameraEditor = false;
+	if(!Active && EroWidgets::Editing)
+		EroWidgets::Suspend();
 	if(Active != m_MenuActive)
 	{
+		m_MenuOpened = EroMotion::Now();
+		m_LastDialog = -1;
+		m_HomeVisible = false;
 		EroExperience::Feedback(Active ? EroExperience::TAB : EroExperience::BACK);
 		Ui()->SetHotItem(nullptr);
 		Ui()->SetActiveItem(nullptr);
@@ -2632,8 +2668,32 @@ void CMenus::SetActive(bool Active)
 	}
 }
 
+void CMenus::AcceptDisplay()
+{
+	m_DisplayTrial = {};
+}
+
+void CMenus::RevertDisplay()
+{
+	if(!m_DisplayTrial.m_Deadline)
+		return;
+	g_Config.m_GfxScreenWidth = m_DisplayTrial.m_Width;
+	g_Config.m_GfxScreenHeight = m_DisplayTrial.m_Height;
+	g_Config.m_GfxScreenRefreshRate = m_DisplayTrial.m_Refresh;
+	m_DisplayTrial = {};
+	Graphics()->ResizeToScreen();
+}
+
+void CMenus::ResumeHud()
+{
+	if(Client()->State() == IClient::STATE_ONLINE)
+		EroWidgets::RestoreDraft();
+}
+
 void CMenus::OnShutdown()
 {
+	RevertDisplay();
+	ClearMapPreviews();
 	EroMarketShutdown(GameClient());
 	EroBg::Shutdown(GameClient());
 	m_CommunityIcons.Shutdown();
@@ -2652,6 +2712,8 @@ bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CMenus::OnInput(const IInput::CEvent &Event)
 {
+	if(Event.m_Key == KEY_ESCAPE && (Event.m_Flags & IInput::FLAG_REPEAT))
+		return true;
 	// Escape key is always handled to activate/deactivate menu
 	if((Event.m_Flags & IInput::FLAG_PRESS && Event.m_Key == KEY_ESCAPE) || IsActive())
 	{
@@ -2670,6 +2732,27 @@ void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	if(NewState != IClient::STATE_ONLINE)
+		m_CameraEditor = false;
+	if(NewState != IClient::STATE_ONLINE && EroWidgets::Editing)
+		EroWidgets::Suspend();
+	if(NewState == IClient::STATE_OFFLINE)
+	{
+		EroWidgets::Mention = -10;
+		EroWidgets::Sender[0] = 0;
+		if(EroConnect::TimeoutNotice && OldState == IClient::STATE_ONLINE && g_Config.m_EroTimeoutAlert)
+			Client()->Notify("EroClient", Localize("Connection timed out"));
+		EroConnect::TimeoutNotice = false;
+	}
+	if(EroWait::Approved && EroWait::s_Next)
+	{
+		const bool Same = !str_comp(EroWait::s_aAddress, Client()->ConnectAddressString());
+		if(NewState == IClient::STATE_OFFLINE && Same && OldState == IClient::STATE_CONNECTING && EroWait::Full(Client()))
+			EroWait::s_Next = time_get() + 10 * time_freq();
+		else if(NewState != IClient::STATE_CONNECTING || !Same || !EroWait::s_Retrying)
+			EroWait::s_Next = 0;
+		EroWait::s_Retrying = false;
+	}
 	EroBg::Fullscreen = false;
 	if(NewState == IClient::STATE_CONNECTING)
 		ConnectFeedback(GameClient(), SOUND_CHAT_CLIENT);
@@ -2725,8 +2808,411 @@ void CMenus::OnWindowResize()
 	TextRender()->DeleteTextContainer(m_MotdTextContainerIndex);
 }
 
+// The menu retains its input context, but the game remains the background.
+static void DrawChatSample(CGameClient *pGame, CUIRect Box, const EroWidgets::CLayout &D)
+{
+	using namespace EroWidgets;
+	const auto &P = EroChat::Preview;
+	const auto Theme = EroThemes::Current();
+	auto *pText = pGame->TextRender();
+	const auto Old = pText->GetTextColor();
+	const auto Outline = pText->GetTextOutlineColor();
+	const auto Fill = Tint(D.Color, Theme.m_Panel);
+	const float Font = D.Scale;
+	const float Height = Font * 1.2f;
+	const float FieldH = 3 * Font + 8;
+	float Y = Box.y + Box.h - FieldH - 2;
+	pGame->Ui()->ClipEnable(&Box);
+	CUIRect Field{Box.x, Y, Box.w, FieldH};
+	Field.Draw(Fill.WithAlpha(P.m_Input * .01f), IGraphics::CORNER_ALL, std::min(float(P.m_Radius), FieldH / 2));
+	pText->TextColor(Theme.m_Text);
+	pText->Text(Field.x + 8, Y + 4, Font * 4 / 3, Localize("All: Ready?"));
+	Y -= 2;
+	const char *apNames[] = {"Iris: ", "kuseqw: ", "ASPO: "};
+	const char *apLines[] = {Localize("Let's go!"), Localize("Iris, nice save!"), Localize("Ready?")};
+	const float Age = std::fmod(EroMotion::Now(), P.m_Hold + P.m_Fade * .1f + .25f);
+	for(int i = 0; i < P.m_Limit && Y > Box.y; ++i)
+	{
+		Y -= Height;
+		const float Fade = i == 2 ? EroChat::Fade(Age, P.m_Hold, P.m_Fade) : 1.f;
+		const float Alpha = D.Opacity * .01f * Fade;
+		if(D.Style)
+			CUIRect{Box.x + 8, Y, Box.w - 16, Height}.Draw(Fill.WithAlpha(P.m_Panel * .01f * Fade), IGraphics::CORNER_ALL, D.Style == 1 ? std::min(Height / 2, float(P.m_Radius)) : 0.f);
+		float X = Box.x + 12;
+		auto Print = [&](const char *pLine, ColorRGBA Color) {
+			auto Edge = Tint(P.m_Stroke, Outline).WithMultipliedAlpha(P.m_Outline ? Alpha : 0.f);
+			pText->TextOutlineColor(Edge);
+			pText->TextColor(Edge);
+			EroChat::Stroke(P.m_Outline, 1.f, [&](float Dx, float Dy) { pText->Text(X + Dx, Y + Dy, Font, pLine); });
+			pText->TextColor(Color.WithAlpha(Alpha));
+			pText->Text(X, Y, Font, pLine);
+			X += pText->TextWidth(Font, pLine);
+		};
+		Print(apNames[i % 3], Tint(P.m_Nick, ColorRGBA(.83f, .83f, .83f, 1)));
+		const bool Mention = i % 3 == 1;
+		Print(apLines[i % 3], Tint(Mention ? P.m_Mention : P.m_Body, color_cast<ColorRGBA>(ColorHSLA(Mention ? g_Config.m_ClMessageHighlightColor : g_Config.m_ClMessageColor))));
+		Y -= P.m_Gap;
+	}
+	pText->TextColor(Old);
+	pText->TextOutlineColor(Outline);
+	pGame->Ui()->ClipDisable();
+}
+
+static void RenderHudEditor(CGameClient *pGame)
+{
+	using namespace EroWidgets;
+	auto *pUi = pGame->Ui();
+	pUi->MapScreen();
+	const CUIRect Screen = *pUi->Screen();
+	const auto Theme = EroThemes::Current();
+	const auto Accent = Theme.m_Accent;
+	const auto Old = pGame->TextRender()->GetTextColor();
+	static CButtonContainer s_aButtons[56];
+	static int s_Edges = 0;
+	static CUIRect s_Start;
+	auto &P = EroChat::Preview;
+	static vec2 s_Grab;
+	static bool s_Right = false;
+	CUIRect Panel{s_Right ? Screen.w - 306 : 14.f, (Screen.h - 414) / 2, 292, 414};
+	if(Selected == 13)
+	{
+		Panel.h = EroChat::Advanced ? 560 : 304;
+		Panel.y = (Screen.h - Panel.h) / 2;
+	}
+	CUIRect Work;
+	Screen.Margin(Screen.h / 100, &Work);
+	CUIRect aBox[Count]{};
+	if(!pUi->MouseButton(0))
+		Drag = -1;
+
+	// The same renderers supply the bounds for hit testing and drag offsets.
+	for(int i = 0; i < Count; ++i)
+	{
+		const auto &D = Draft[i];
+		if(!D.Enabled && i != Selected)
+			continue;
+		const int Layout[] = {D.X, D.Y, D.Scale, D.Opacity};
+		if(i == 6)
+			EroPerf::Draw(pGame, Work, true, 1, Layout, &aBox[i]);
+		else if(i == 7)
+			EroTeam::Draw(pGame, Work, true, Layout, &aBox[i]);
+		else if(i == 13)
+		{
+			aBox[i] = EroChat::Place(EroChat::SafeArea(Screen), D.X, D.Y, P.m_Width, P.m_Height, P.m_Anchor);
+			DrawChatSample(pGame, aBox[i], D);
+		}
+		else
+			aBox[i] = Draw(pGame->TextRender(), Screen, i, Values[i][0] ? Values[i] : Items[i].Example, true);
+	}
+	const bool HasData = PanelWidget(Selected) || Selected == 13 || Values[Selected][0];
+	for(auto &aValue : Values)
+		aValue[0] = 0;
+
+	if(!pUi->MouseHovered(&Panel) && pUi->MouseButtonClicked(0))
+	{
+		for(int i = Count - 1; i >= 0; --i)
+		{
+			const int Index = (Selected + i + 1) % Count;
+			const auto &Box = aBox[Index];
+			if(Box.w > 0 && pUi->MouseHovered(&Box))
+			{
+				const bool Resize = Index == 13 && Selected == 13;
+				Selected = Index;
+				s_Start = Box;
+				s_Edges = 0;
+				if(Resize)
+				{
+					const auto M = pUi->MousePos();
+					s_Edges = (M.x < Box.x + 9 ? 1 : M.x > Box.x + Box.w - 9 ? 2 : 0) |
+						(M.y < Box.y + 9 ? 4 : M.y > Box.y + Box.h - 9 ? 8 : 0);
+				}
+				Drag = Locked(Index) ? -1 : Index;
+				s_Grab = pUi->MousePos() - vec2(Box.x, Box.y);
+				break;
+			}
+		}
+	}
+	const auto &Box = aBox[Selected];
+	auto &D = Draft[Selected];
+	if(Drag == 13 && s_Edges)
+	{
+		const auto Safe = EroChat::SafeArea(Screen);
+		const vec2 Delta = pUi->MousePos() - s_Grab - vec2(s_Start.x, s_Start.y);
+		auto Resize = [&](float Start, float Size, float Origin, float Span, float Diff, int Edge, int Min, int Max, int &Length, int &Offset) {
+			const bool Near = s_Edges & Edge;
+			const bool Far = s_Edges & (2 * Edge);
+			if(!Near && !Far)
+				return;
+			const float Limit = Near ? Start + Size - Origin : Origin + Span - Start;
+			const int Upper = std::max(Min, std::min(Max, int(Limit + .01f)));
+			Length = std::clamp(round_to_int(Size + (Near ? -Diff : Diff)), Min, Upper);
+			float Position = Start - Origin + (Near ? Size - Length : 0);
+			if(P.m_Anchor & (Edge == 1 ? 1 : 2))
+				Position = Span - Length - Position;
+			Offset = std::clamp(round_to_int(Position), 0, Edge == 1 ? 4096 : 600);
+		};
+		Resize(s_Start.x, s_Start.w, Safe.x, Safe.w, Delta.x, 1, 120, 1200, P.m_Width, D.X);
+		Resize(s_Start.y, s_Start.h, Safe.y, Safe.h, Delta.y, 4, 90, 570, P.m_Height, D.Y);
+	}
+	else if(Drag >= 0)
+	{
+		const auto &Area = !PanelWidget(Selected) ? Screen : Work;
+		D.X = Position(pUi->MouseX() - s_Grab.x - Area.x, Area.w - Box.w);
+		D.Y = Position(pUi->MouseY() - s_Grab.y - Area.y, Area.h - Box.h);
+		if(Selected == 13)
+		{
+			auto Offset = [&](float Mouse, float Span, int Bit, int Max) {
+				float V = Mouse - 8;
+				if(Snap)
+					for(float Anchor : {0.f, Span / 2, Span})
+						if(std::abs(V - Anchor) <= 7)
+							V = Anchor;
+				return std::clamp(round_to_int((P.m_Anchor & Bit) ? Span - V : V), 0, Max);
+			};
+			D.X = Offset(pUi->MouseX() - s_Grab.x, Screen.w - 16 - Box.w, 1, 4096);
+			D.Y = Offset(pUi->MouseY() - s_Grab.y, Screen.h - 16 - Box.h, 2, 600);
+		}
+		if(Snap)
+		{
+			CUIRect Bounds = Area;
+			if(Selected == 13)
+				Screen.Margin(8, &Bounds);
+			const float X = pUi->MouseX() - s_Grab.x - Bounds.x;
+			const float Y = pUi->MouseY() - s_Grab.y - Bounds.y;
+			for(float K : {0.f, .5f, 1.f})
+			{
+				const float Dx = X - (Bounds.w - Box.w) * K;
+				const float Dy = Y - (Bounds.h - Box.h) * K;
+				if(std::abs(Dx) < 22 || (K == 0 && Dx < 0) || (K == 1 && Dx > 0))
+					CUIRect{Bounds.x + (Bounds.w - 1) * K, Bounds.y, 1, Bounds.h}.Draw(Accent.WithAlpha(std::abs(Dx) <= 7 ? .95f : .4f), 0, 0);
+				if(std::abs(Dy) < 22 || (K == 0 && Dy < 0) || (K == 1 && Dy > 0))
+					CUIRect{Bounds.x, Bounds.y + (Bounds.h - 1) * K, Bounds.w, 1}.Draw(Accent.WithAlpha(std::abs(Dy) <= 7 ? .95f : .4f), 0, 0);
+			}
+		}
+	}
+	if(Box.w > 0)
+		Box.DrawOutline(Accent);
+	if(Selected == 13 && !Locked(13))
+		for(float K : {0.f, .5f, 1.f})
+			for(float Side : {0.f, 1.f})
+			{
+				CUIRect{Box.x + K * (Box.w - 7), Box.y + Side * (Box.h - 7), 7, 7}.Draw(Accent, IGraphics::CORNER_ALL, 2);
+				CUIRect{Box.x + Side * (Box.w - 7), Box.y + K * (Box.h - 7), 7, 7}.Draw(Accent, IGraphics::CORNER_ALL, 2);
+			}
+	if(Drag < 0)
+	{
+		Panel.Draw(Theme.m_Back.WithAlpha(.97f), IGraphics::CORNER_ALL, 9);
+		CUIRect Body;
+		Panel.Margin(12, &Body);
+		auto Line = [&](float Height) {
+			CUIRect Row;
+			Body.HSplitTop(Height, &Row, &Body);
+			Body.HSplitTop(5, nullptr, &Body);
+			return Row;
+		};
+		auto Label = [&](CUIRect R, const char *pName) {
+			pGame->TextRender()->TextColor(Theme.m_Text);
+			pUi->DoLabel(&R, pName, 11, TEXTALIGN_MC);
+		};
+		auto Button = [&](int Id, CUIRect R, const char *pName, bool Active = false) {
+			const bool Hover = pUi->MouseHovered(&R);
+			const float Mix = EroBrowserStyle::Motion(&s_aButtons[Id], Hover || Active ? 1.f : 0.f, true, .12f);
+			R.Draw(EroThemes::Blend(Theme.m_Panel, Accent, .28f * Mix), IGraphics::CORNER_ALL, 5);
+			if(Active)
+				R.DrawOutline(Accent);
+			Label(R, pName);
+			return pUi->DoButtonLogic(&s_aButtons[Id], 0, &R, BUTTONFLAG_LEFT);
+		};
+		CUIRect A, B, C;
+		Line(23).VSplitRight(124, &A, &B);
+		Label(A, !D.Enabled || (!PanelWidget(Selected) && !HasData) ? Localize("Preview") : "Ero HUD Studio");
+		if(Button(8, B, Localize("Move panel")))
+			s_Right = !s_Right;
+		int NextSelection = Selected;
+		if(Selected == 13)
+		{
+			Line(21).VSplitMid(&A, &B, 5);
+			if(Button(27, A, Localize("All widgets")))
+				NextSelection = 0;
+			char aSize[64];
+			str_format(aSize, sizeof(aSize), "Ero Chat  %d × %d", round_to_int(Box.w), round_to_int(Box.h));
+			Label(B, aSize);
+		}
+		else
+		{
+			for(int i = 0; i < Count; i += 2)
+			{
+				Line(21).VSplitMid(&A, &B, 5);
+				for(int j = i; j < i + 2; ++j)
+					if(Button(j < 8 ? j : j + 10, j == i ? A : B, Localize(Items[j].Name), Selected == j))
+						NextSelection = j;
+			}
+		}
+		Line(21).VSplitLeft(86, &A, &B);
+		B.VSplitMid(&B, &C, 4);
+		if(Button(26, C, Localize(Locked(Selected) ? "Unlock" : "Lock"), Locked(Selected)))
+			Locks ^= 1 << Selected;
+		if(pUi->MouseHovered(&C) && g_Config.m_EroSmartHints)
+			pGame->m_Tooltips.DoToolTip(&s_aButtons[26], &C, Localize("Lock this position against dragging."));
+		if(Button(9, A, Localize("Visible"), D.Enabled))
+			D.Enabled ^= 1;
+		if(Button(10, B, Localize("Snap"), Snap))
+			Snap = !Snap;
+		auto Slider = [&](int Id, const char *pName, int &Value, int Min, int Max) {
+			Line(19).VSplitLeft(126, &A, &B);
+			char aText[96];
+			str_format(aText, sizeof(aText), Selected == 13 && Id != 12 && Id != 28 && Id != 29 ? "%s  %d" : "%s  %d%%", pName, Value);
+			Label(A, aText);
+			Value = Min + round_to_int((Max - Min) * pUi->DoScrollbarH(&s_aButtons[Id], &B, float(Value - Min) / (Max - Min), &Accent));
+		};
+		if(Selected == 13)
+		{
+			const char *apStyles[] = {Localize("Minimalism"), "Bubble", Localize("Classic")};
+			auto Row = Line(22);
+			const float Width = Row.w / 3;
+			for(int i = 0; i < 3; ++i)
+			{
+				Row.VSplitLeft(Width, &A, &Row);
+				A.VMargin(1, &A);
+				if(Button(40 + i, A, apStyles[i], D.Style == i))
+				{
+					D.Style = i;
+					P.m_Panel = i == 2 ? 35 : 55;
+					P.m_Radius = i == 2 ? 0 : 6;
+					P.m_Gap = i == 1 ? 3 : 0;
+				}
+			}
+			Slider(11, Localize("Font size"), D.Scale, 8, 24);
+			Slider(12, Localize("Text opacity"), D.Opacity, 0, 100);
+			Slider(28, Localize("Background"), P.m_Panel, 0, 100);
+			Slider(29, Localize("Input field"), P.m_Input, 0, 100);
+			const bool Expanded = EroChat::Advanced;
+			if(Button(30, Line(20), Localize("Advanced"), Expanded))
+				EroChat::Advanced = !Expanded;
+			if(Expanded)
+			{
+				Slider(31, Localize("Rounding"), P.m_Radius, 0, 24);
+				Slider(32, Localize("Message gap"), P.m_Gap, 0, 20);
+				Slider(33, Localize("Outline width"), P.m_Outline, 0, 3);
+				Slider(34, Localize("Messages"), P.m_Limit, 1, 64);
+				Slider(35, Localize("Display (s)"), P.m_Hold, 1, 60);
+				Slider(36, Localize("Fade (0.1 s)"), P.m_Fade, 1, 100);
+				const char *apAnchors[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
+				Line(19).VSplitMid(&A, &B, 4);
+				Label(A, Localize("Anchor"));
+				if(Button(48, B, Localize(apAnchors[P.m_Anchor])))
+				{
+					P.m_Anchor = (P.m_Anchor + 1) % 4;
+					const auto Safe = EroChat::SafeArea(Screen);
+					D.X = std::max(0, round_to_int((P.m_Anchor & 1) ? Safe.x + Safe.w - Box.x - Box.w : Box.x - Safe.x));
+					D.Y = std::max(0, round_to_int((P.m_Anchor & 2) ? Safe.y + Safe.h - Box.y - Box.h : Box.y - Safe.y));
+				}
+				auto Color = [&](int Id, CUIRect R, const char *pName, int &Index) {
+					CUIRect Dot;
+					R.VSplitRight(18, &R, &Dot);
+					Dot.Margin(3, &Dot);
+					Dot.Draw(Tint(Index, Id == 43 ? Theme.m_Panel : Theme.m_Text), IGraphics::CORNER_ALL, 4);
+					if(Button(Id, R, pName, Index != 0))
+						Index = (Index + 1) % 6;
+				};
+				Line(20).VSplitMid(&A, &B, 4);
+				Color(43, A, Localize("Background"), D.Color);
+				Color(44, B, Localize("Nicknames"), P.m_Nick);
+				Line(20).VSplitMid(&A, &B, 4);
+				Color(45, A, Localize("Messages"), P.m_Body);
+				Color(46, B, Localize("Mentions"), P.m_Mention);
+				Line(20).VSplitMid(&A, &B, 4);
+				Color(47, A, Localize("Outline"), P.m_Stroke);
+				Label(B, Localize("Click to cycle"));
+			}
+		}
+		else
+		{
+			Slider(11, Localize("Scale"), D.Scale, !PanelWidget(Selected) ? 50 : 70, !PanelWidget(Selected) ? 200 : 160);
+			Slider(12, Localize("Opacity"), D.Opacity, !PanelWidget(Selected) ? 10 : 15, 100);
+			const char *apColors[] = {"Theme", "Accent", "White", "Mint", "Gold", "Blue"};
+			const char *apStyles[] = {"Minimal", "Rounded", "Accent line"};
+			Line(23).VSplitMid(&A, &B, 5);
+			if(Button(13, A, Localize(apColors[D.Color])))
+				D.Color = (D.Color + 1) % 6;
+			if(Button(14, B, Localize(apStyles[D.Style])))
+				D.Style = (D.Style + 1) % 3;
+		}
+		Line(25).VSplitLeft(86, &A, &B);
+		B.VSplitLeft(5, nullptr, &B);
+		B.VSplitMid(&B, &C, 5);
+		if(Button(15, A, Localize("Reset")))
+		{
+			Locks &= ~(1 << Selected);
+			if(Selected == 13)
+				P = {};
+			D = {Selected == 13 ? D.Enabled : 0, Items[Selected].DefaultX, Items[Selected].DefaultY, Selected == 13 ? 12 : 100, Selected == 6 ? 90 : Selected == 7 ? 87 : 100, 0, 1};
+		}
+		if(Button(16, B, Localize("Cancel")))
+		{
+			ClearDraft();
+			Finish(false);
+		}
+		else if(Button(17, C, Localize("Save"), true))
+		{
+			ClearDraft();
+			Finish(true);
+		}
+		if(Selected != 13 && NextSelection == 13)
+		{
+			const auto &Chat = Draft[13];
+			const auto ChatBox = EroChat::Place(EroChat::SafeArea(Screen), Chat.X, Chat.Y, P.m_Width, P.m_Height, P.m_Anchor);
+			s_Right = ChatBox.Center().x < Screen.Center().x;
+		}
+		Selected = NextSelection;
+	}
+	if(Editing && pUi->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+	{
+		if(Selected == 13 && EroChat::Advanced)
+			EroChat::Advanced = false;
+		else
+			Suspend();
+	}
+	pGame->TextRender()->TextColor(Old);
+}
+
 void CMenus::OnRender()
 {
+	const bool Focus = GameClient()->WindowFocused();
+	if(m_DisplayTrial.m_Deadline)
+	{
+		const bool OwnDialog = m_Popup == POPUP_CONFIRM && m_aPopupButtons[BUTTON_CONFIRM].m_pfnCallback == &CMenus::AcceptDisplay;
+		const auto Left = m_DisplayTrial.m_Deadline - time_get();
+		if(!OwnDialog || !Focus || !IsActive() || Left <= 0)
+		{
+			if(OwnDialog)
+				m_Popup = POPUP_NONE;
+			RevertDisplay();
+			Ui()->ClearHotkeys();
+		}
+		else
+			str_format(m_aPopupMessage, sizeof(m_aPopupMessage), Localize("Reverting in %d seconds"), int((Left + time_freq() - 1) / time_freq()));
+	}
+	if(!Focus && IsActive())
+	{
+		Ui()->SetHotItem(nullptr);
+		Ui()->SetActiveItem(nullptr);
+		Ui()->ClearHotkeys();
+		EroWidgets::Drag = -1;
+	}
+	if(EroWait::Approved && EroWait::s_Next && Client()->State() == IClient::STATE_OFFLINE)
+	{
+		if(m_Popup != POPUP_DISCONNECTED || !EroWait::Full(Client()) || str_comp(EroWait::s_aAddress, Client()->ConnectAddressString()))
+			EroWait::s_Next = 0;
+		else if(Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+			EroWait::s_Next = 0;
+		else if(time_get() >= EroWait::s_Next)
+		{
+			EroWait::s_Retrying = true;
+			EroWait::s_Next = time_get() + 10 * time_freq();
+			Client()->Connect(EroWait::s_aAddress);
+		}
+	}
 	EroMarketTick(GameClient());
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		SetActive(true);
@@ -2754,16 +3240,81 @@ void CMenus::OnRender()
 	Ui()->StartCheck();
 	UpdateColors();
 
+	if(!Focus)
+	{
+		Ui()->FinishCheck();
+		return;
+	}
 	Ui()->Update();
+
+	if(m_CameraEditor && (m_Popup != POPUP_NONE || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Camera.ZoomAllowed()))
+		m_CameraEditor = false;
+	if(m_CameraEditor)
+	{
+		Ui()->MapScreen();
+		const auto Theme = EroThemes::Current();
+		const CUIRect Screen = *Ui()->Screen();
+		CUIRect Panel{Screen.w - 289, 16, 273, 176};
+		Panel.Draw(Theme.m_Back.WithAlpha(.95f), IGraphics::CORNER_ALL, 8);
+		Panel.DrawOutline(Theme.m_Accent.WithAlpha(.45f));
+		Panel.Margin(11, &Panel);
+		auto Row = [&]() {
+			CUIRect R;
+			Panel.HSplitTop(22, &R, &Panel);
+			Panel.HSplitTop(4, nullptr, &Panel);
+			return R;
+		};
+		CUIRect R = Row();
+		Ui()->DoLabel(&R, Localize("Camera"), 14, TEXTALIGN_ML);
+		auto Slider = [&](int &Value, const char *pLabel) {
+			CUIRect Rect = Row();
+			Ui()->DoScrollbarOption(&Value, &Value, &Rect, pLabel, 0, 100);
+		};
+		Slider(g_Config.m_EroVelocity, Localize("Velocity Camera"));
+		Slider(g_Config.m_EroStabilizer, Localize("Camera Stabilizer"));
+		static CButtonContainer s_Freeze, s_Center, s_Done;
+		R = Row();
+		if(DoButton_Menu(&s_Freeze, Localize("Freeze Camera"), g_Config.m_EroFreeze, &R))
+			g_Config.m_EroFreeze ^= 1;
+		R = Row();
+		if(DoButton_Menu(&s_Center, Localize("Smart Recenter"), g_Config.m_EroRecenter, &R))
+			g_Config.m_EroRecenter ^= 1;
+		R = Row();
+		if(DoButton_Menu(&s_Done, Localize("Done"), 0, &R) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+		{
+			m_CameraEditor = false;
+			Ui()->SetActiveItem(nullptr);
+		}
+		RenderTools()->RenderCursor(Ui()->MousePos(), 24.f);
+		Ui()->FinishCheck();
+		Ui()->ClearHotkeys();
+		return;
+	}
+
+	if(EroWidgets::Editing && m_Popup != POPUP_NONE)
+		EroWidgets::Suspend();
+	if(EroWidgets::Editing)
+	{
+		if(Focus)
+			RenderHudEditor(GameClient());
+		RenderTools()->RenderCursor(Ui()->MousePos(), 24.f);
+		Ui()->FinishCheck();
+		Ui()->ClearHotkeys();
+		return;
+	}
 
 	if(IsActive())
 		Ui()->DoBackButton();
 
+	EroThemes::PreviewVisible = false;
 	Render();
+	if(!EroThemes::PreviewVisible)
+		EroThemes::Preview = {};
 
 	if(IsActive())
 	{
 		Ui()->RenderBackButton();
+		RenderPetalTrail(Graphics(), Ui()->MousePos(), Client()->State() == IClient::STATE_OFFLINE);
 		RenderTools()->RenderCursor(Ui()->MousePos(), 24.0f);
 	}
 
@@ -2782,8 +3333,8 @@ void CMenus::UpdateColors()
 {
 	ms_GuiColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_UiColor, true));
 
-	ms_ColorTabbarInactiveOutgame = EroBrowserStyle::Secondary;
-	ms_ColorTabbarActiveOutgame = EroBrowserStyle::Panel;
+	ms_ColorTabbarInactiveOutgame = EroThemes::Secondary();
+	ms_ColorTabbarActiveOutgame = EroThemes::Current().m_Panel;
 	ms_ColorTabbarHoverOutgame = EroThemes::Current().m_Accent.WithAlpha(.25f);
 
 	ms_ColorTabbarInactiveIngame = ms_ColorTabbarInactiveOutgame.WithAlpha(ms_GuiColor.a * .8f);

@@ -253,6 +253,7 @@ private:
 	class IEngine *m_pEngine;
 	class IInput *m_pInput;
 	class IGraphics *m_pGraphics;
+	class IEngineGraphics *m_pWindowGraphics = nullptr;
 	class ITextRender *m_pTextRender;
 	class IClient *m_pClient;
 	class ISound *m_pSound;
@@ -326,6 +327,7 @@ public:
 	IKernel *Kernel() { return IInterface::Kernel(); }
 	IEngine *Engine() const { return m_pEngine; }
 	class IGraphics *Graphics() const { return m_pGraphics; }
+	bool WindowFocused() const;
 	class IClient *Client() const { return m_pClient; }
 	class CUi *Ui() { return &m_UI; }
 	class ISound *Sound() const { return m_pSound; }

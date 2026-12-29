@@ -3,7 +3,6 @@
 class CGameClient;
 class CUIRect;
 class IHttp;
-void EroStudioOpen(CGameClient *pGame);
 void EroMarketRender(CGameClient *pGame, IHttp *pHttp, CUIRect View);
 bool EroMarketHasBackdrop();
 void EroMarketBackdrop(CGameClient *pGame, CUIRect Area);

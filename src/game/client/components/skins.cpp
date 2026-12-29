@@ -94,6 +94,7 @@ void CSkins::CSkinContainer::RequestLoad()
 		else if(Now - m_FirstLoadRequest.value() > MIN_REQUESTED_TIME_FOR_PENDING)
 		{
 			m_State = EState::PENDING;
+			m_pSkins->m_LoadWork = true;
 		}
 	}
 	else if(m_State == EState::PENDING ||
@@ -108,7 +109,9 @@ void CSkins::CSkinContainer::RequestLoad()
 	{
 		if(m_UsageEntryIterator.has_value())
 		{
-			m_pSkins->m_SkinsUsageList.erase(m_UsageEntryIterator.value());
+			auto &Usage = m_pSkins->m_SkinsUsageList;
+			Usage.splice(Usage.begin(), Usage, *m_UsageEntryIterator);
+			return;
 		}
 		m_pSkins->m_SkinsUsageList.emplace_front(Name());
 		m_UsageEntryIterator = m_pSkins->m_SkinsUsageList.begin();
@@ -450,15 +453,6 @@ CSkin CSkins::BuildSkin(const char *pName, const CSkinLoadData &Data)
 	return Skin;
 }
 
-std::optional<CSkin> CSkins::CreateStudioSkin(CImageInfo Image)
-{
-	CSkinLoadData Data;
-	Data.m_Info = std::move(Image);
-	if(!LoadSkinData("Ero Studio", Data))
-		return std::nullopt;
-	return BuildSkin("Ero Studio", Data);
-}
-
 void CSkins::LoadSkinFinish(CSkinContainer *pSkinContainer, const CSkinLoadData &Data)
 {
 	auto Skin = BuildSkin(pSkinContainer->Name(), Data);
@@ -537,8 +531,9 @@ void CSkins::OnUpdate()
 {
 	// Only update skins periodically to reduce FPS impact
 	const std::chrono::nanoseconds StartTime = time_get_nanoseconds();
-	const std::chrono::nanoseconds MaxTime = std::chrono::milliseconds(std::clamp(round_to_int(Client()->RenderFrameTime() * 50000.0f), 25, 500));
-	if(m_ContainerUpdateTime.has_value() && StartTime - m_ContainerUpdateTime.value() < MaxTime)
+	// Polling cadence is independent of the render-thread upload budget.
+	const auto Interval = std::chrono::milliseconds(m_LoadWork ? 25 : 500);
+	if(m_ContainerUpdateTime.has_value() && StartTime - m_ContainerUpdateTime.value() < Interval)
 	{
 		return;
 	}
@@ -556,7 +551,8 @@ void CSkins::OnUpdate()
 	CSkinLoadingStats Stats = LoadingStats();
 	UpdateUnloadSkins(Stats);
 	UpdateStartLoading(Stats);
-	UpdateFinishLoading(Stats, StartTime, MaxTime);
+	UpdateFinishLoading(Stats, StartTime, std::chrono::microseconds(1500));
+	m_LoadWork = Stats.m_NumLoading || Stats.m_NumPending;
 }
 
 void CSkins::UpdateUnloadSkins(CSkinLoadingStats &Stats)
@@ -568,7 +564,7 @@ void CSkins::UpdateUnloadSkins(CSkinLoadingStats &Stats)
 
 	const std::chrono::nanoseconds UnloadStart = time_get_nanoseconds();
 	size_t NumToUnload = std::min(Stats.m_NumPending + Stats.m_NumLoaded + Stats.m_NumLoading - (size_t)g_Config.m_ClSkinsLoadedMax, (size_t)16);
-	const size_t MaxSkipped = m_SkinsUsageList.size() / 8;
+	const size_t MaxSkipped = std::max<size_t>(1, m_SkinsUsageList.size() / 8);
 	size_t NumSkipped = 0;
 	for(auto It = m_SkinsUsageList.rbegin(); It != m_SkinsUsageList.rend() && NumToUnload != 0 && NumSkipped < MaxSkipped; ++It)
 	{
@@ -603,6 +599,8 @@ void CSkins::UpdateUnloadSkins(CSkinLoadingStats &Stats)
 		Stats.m_NumUnloaded++;
 		pSkinContainer->SetState(CSkinContainer::EState::UNLOADED);
 		NumToUnload--;
+		if(time_get_nanoseconds() - UnloadStart >= std::chrono::milliseconds(1))
+			break;
 	}
 }
 
@@ -610,7 +608,7 @@ void CSkins::UpdateStartLoading(CSkinLoadingStats &Stats)
 {
 	for(auto &[_, pSkinContainer] : m_Skins)
 	{
-		if(Stats.m_NumPending == 0 || Stats.m_NumLoading + Stats.m_NumLoaded >= (size_t)g_Config.m_ClSkinsLoadedMax)
+		if(Stats.m_NumPending == 0 || Stats.m_NumLoading >= 8 || Stats.m_NumLoading + Stats.m_NumLoaded >= (size_t)g_Config.m_ClSkinsLoadedMax)
 		{
 			break;
 		}
@@ -1178,6 +1176,15 @@ void CSkins::ConchainRefreshSkinList(IConsole::IResult *pResult, void *pUserData
 	{
 		pThis->m_SkinList.ForceRefresh();
 	}
+}
+
+const CSkin *CSkins::CreditPreview(const char *pName)
+{
+	// Credits use an installed asset without the player's seasonal prefix.
+	const auto It = m_Skins.find(pName);
+	if(It != m_Skins.end())
+		It->second->RequestLoad();
+	return CachedPreview(pName);
 }
 
 const CSkin *CSkins::CachedPreview(const char *pName) const

@@ -7,24 +7,11 @@
 #include <game/client/component.h>
 #include <game/client/render.h>
 
-#include <functional>
-
 class CPlayers : public CComponent
 {
 	friend class CGhost;
 
-public:
-	using TPreviewTexture = std::function<IGraphics::CTextureHandle(int, IGraphics::CTextureHandle)>;
-	void RenderStudio(const CScreenRect &Screen, const CTeeRenderInfo &Info, vec2 Pos, vec2 Aim, int Weapon, int Emote, float AttackTime, bool InAir, int Move, bool AirJump, vec2 Hook, const TPreviewTexture &Texture);
-
-private:
-	struct CStudioPose
-	{
-		float m_Angle, m_AttackTime;
-		bool m_InAir;
-		const TPreviewTexture &m_Texture;
-	};
-	void RenderHookSprites(const CTeeRenderInfo &Info, vec2 Pos, vec2 HookPos, float Alpha, bool Local, const TPreviewTexture *pTexture = nullptr);
+	void RenderHookSprites(const CTeeRenderInfo &Info, vec2 Pos, vec2 HookPos, float Alpha, bool Local);
 	void RenderHand6(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
 	void RenderHand7(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
 
@@ -36,8 +23,7 @@ private:
 		const CTeeRenderInfo *pRenderInfo,
 		int ClientId,
 		float Intra = 0.f,
-		bool RenderGhost = false,
-		const CStudioPose *pStudio = nullptr);
+		bool RenderGhost = false);
 
 	void RenderHook(
 		const CScreenRect &ScreenRect,

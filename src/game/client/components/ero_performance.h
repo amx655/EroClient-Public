@@ -4,6 +4,8 @@
 class CGameClient;
 namespace EroPerf
 {
+	// Existing HUD draw calls report their bounds in the 600-unit UI space.
+	inline CUIRect s_TeamBounds{}, s_PerfBounds{};
 	enum
 	{
 		FPS = 1,

@@ -1161,6 +1161,14 @@ void CCommandProcessorFragment_OpenGL2::UseProgram(CGLSLTWProgram *pProgram)
 
 void CCommandProcessorFragment_OpenGL2::SetState(const CCommandBuffer::SState &State, CGLSLTWProgram *pProgram, bool Use2DArrayTextures)
 {
+	if(pProgram && pProgram->m_Clarity != State.m_Clarity)
+	{
+		if(pProgram->m_ClarityLoc == -2)
+			pProgram->m_ClarityLoc = pProgram->GetUniformLoc("gClarity");
+		if(pProgram->m_ClarityLoc >= 0)
+			pProgram->SetUniformVec4(pProgram->m_ClarityLoc, 1, &State.m_Clarity.x);
+		pProgram->m_Clarity = State.m_Clarity;
+	}
 	if(m_LastBlendMode == EBlendMode::NONE)
 	{
 		m_LastBlendMode = EBlendMode::ALPHA;

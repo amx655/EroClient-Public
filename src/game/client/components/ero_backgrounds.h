@@ -6,6 +6,9 @@ class IGraphics;
 namespace EroBg
 {
 	inline bool Fullscreen = false;
+	// Keep the saved scene numbers and favorite bits of Market and imported PNGs.
+	inline constexpr bool Landscape(int Id) { return Id >= 7 && Id <= 14; }
+	inline constexpr bool BuiltIn(int Id) { return (Id >= 0 && Id < 4) || Landscape(Id); }
 	inline bool PhotoSlot(int Id) { return Id >= 15 && Id <= 18; }
 	inline constexpr const char *Maps[] = {"heavens", "jungle", "winter"};
 	// Single pending operation, consumed by the next UI update before rendering.

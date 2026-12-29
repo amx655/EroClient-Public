@@ -433,6 +433,8 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 	}
 
 	CTextCursor Cursor;
+	Cursor.m_pVisualCaret = m_pVisualCaret;
+	Cursor.m_CaretMix = m_CaretMix;
 	if(IsActive())
 	{
 		const size_t CursorOffset = GetCursorOffset();

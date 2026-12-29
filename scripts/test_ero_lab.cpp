@@ -16,6 +16,20 @@ int main()
 	}
 	assert(!EroLab::Backup.Valid());
 	EroLab::CBlackBox Box;
+	Box.Notify(0, "one");
+	const char aDuplicate[] = "one";
+	Box.Notify(10, aDuplicate);
+	assert(Box.m_NumNotices == 1 && Box.m_Until == 4000);
+	for(const auto *pKey : {"two", "three", "four", "five"})
+		Box.Notify(20, pKey);
+	assert(Box.m_NumNotices == 4 && !std::strcmp(Box.m_apNotices[0], "one"));
+	Box.AdvanceNotice(4000);
+	assert(Box.m_NumNotices == 3 && !std::strcmp(Box.m_apNotices[0], "three"));
+	Box.AdvanceNotice(8000);
+	Box.AdvanceNotice(12000);
+	Box.AdvanceNotice(16000);
+	assert(!Box.m_NumNotices && !Box.m_Until);
+	Box.Reset();
 	Box.Push(1000, 5, 20, 25);
 	assert(!Box.Recent(1000, 5));
 	Box.Push(1100, 5, 70, 25);

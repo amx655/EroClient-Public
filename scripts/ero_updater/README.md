@@ -1,6 +1,6 @@
 # Seamless Update · Windows x64
 
-The hidden Windows helper checks the first 30 releases of amx655/EroClient-Public at startup. GitHub receives normal request metadata. No credentials or game data are sent. Drafts are ignored. Tags must be vMAJOR.MINOR.PATCH with an optional -alpha.N or -beta.N matching the GitHub prerelease flag. Compare numeric versions first, then alpha, beta and final in that order, then numeric preview sequence. Only a strictly newer candidate with a matching ZIP and signature is eligible. Authenticate its GitHub digest with the pinned key before offering. If verification fails, suppress the offer. Recheck the downloaded bytes before installation.
+The Windows helper checks https://raw.githubusercontent.com/amx655/EroClient-Public/updates/latest.json in the background. It accepts one release in the Alpha.9 format and downloads only from fixed GitHub Releases paths. No REST API is required. Only newer signed versions qualify. The optional alternate HTTPS origin is unset pending validation.
 
 Run build.cmd using Go 1.24 or later on Windows x64. For cross compilation run GO111MODULE=off CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o EroUpdater.exe . in this directory. Place the binary beside EroClient.exe. No .NET, browser, service or Go runtime installation is required on the player's machine.
 
@@ -26,7 +26,23 @@ With a trusted key, one click downloads and verifies the update. The helper wait
 Keep the matching private key on an offline owner-controlled machine outside Git and staging. Do not generate a different key for a build that already has a pin. Use Python 3.11+ and OpenSSL 3 from the exact source revision.
 
 ```sh
-python3 scripts/ero_updater/manifest.py /staging/EroClient-11.6.0-alpha.1-windows-x64.zip --sign /offline/owner.key
+python3 scripts/ero_updater/manifest.py /staging/EroClient-11.6.0-alpha.2-windows-x64.zip --sign /offline/owner.key
 ```
 
 Ship the verified ZIP, update-manifest.txt, ZIP.sig, release-public.pem, SHA256.txt and matching sources. Never upload the private key. Without --sign the script creates only a candidate manifest. The helper reconstructs the same bytes from the release tag, name and hash. Older helpers that only check final releases need a manual upgrade for previews.
+
+## Check diagnostics
+
+On Windows open Settings → EroClient and return to a folder list to check again. Download and installation still require the main menu. Ship the client and helper together. An older client cannot display the new status codes.
+
+The helper retries interrupted signature requests after 1 and 4 seconds. It never retries a partially written ZIP. On GitHub throttling, wait until the displayed cooldown expires and check again. The cooldown survives a restart. No credentials are required.
+
+Read %LOCALAPPDATA%\EroClient\updater.log for check outcomes and launch failures. The helper restarts the log at 64 KiB. CURRENT means no newer release, NETWORK means a request failed, LIMIT includes the next permitted Unix time, DENIED indicates access refusal, METADATA means unusable release data, and SIGNATURE means a missing or invalid signature. START_FAILED win32=2 usually means EroUpdater.exe is missing. Do not disable signature checks or download a standalone helper from an untrusted source.
+
+## Alpha.11
+
+Automatic checks reuse a successful manifest for less than two minutes. This TTL does not start a polling timer. Automatic revalidation uses a two-minute CDN query bucket and can accept 304 with a matching cached source and ETag. Manual checks use a unique query and no-cache headers, without conditional validators. A successful manual check starts a separate one-minute cooldown. Automatic checks never consume it. A per-user lock serializes helpers and server retry deadlines take precedence over either mode. Cached signatures must still verify. Detailed errors remain in Settings and updater.log.
+
+The primary manifest is https://raw.githubusercontent.com/amx655/EroClient-Public/updates/latest.json . The owner may copy latest.json from the owner kit to that branch only after signing and publishing the corresponding assets. The JSON describes one release. It cannot select external URLs or override the key. The signature is fetched from the fixed GitHub release path. Without a valid signature no offer is made. Existing ZIP names and the four-line signed manifest are unchanged.
+
+DOWNLOAD indicates an archive retrieval or staging failure. MANIFEST and SIGNATURE log entries identify the failing stage. Failed checks back off from 15 seconds to 8 minutes and respect longer server deadlines. The second static origin is optional and requires a verified address.

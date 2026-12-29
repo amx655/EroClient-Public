@@ -48,6 +48,8 @@ class CRenderLayerParams
 {
 public:
 	int m_RenderType;
+	const class CLayers *m_pWorldLayers = nullptr;
+	bool m_AdjustEntities = false;
 	int m_EntityOverlayVal;
 	vec2 m_Center;
 	float m_Zoom;
@@ -134,6 +136,8 @@ protected:
 	template<class T>
 	T *GetData() const;
 
+	virtual bool UsesEntityAtlas() const { return false; }
+	virtual bool IsEntity() const { return false; }
 	virtual ColorRGBA GetRenderColor(const CRenderLayerParams &Params) const;
 	virtual void InitTileData();
 	virtual void GetTileData(unsigned char *pIndex, unsigned char *pFlags, int *pAngleRotate, unsigned int x, unsigned int y, int CurOverlay) const;
@@ -291,6 +295,8 @@ public:
 	bool DoRender(const CRenderLayerParams &Params) override;
 
 protected:
+	bool UsesEntityAtlas() const override { return true; }
+	bool IsEntity() const override { return true; }
 	ColorRGBA GetRenderColor(const CRenderLayerParams &Params) const override { return ColorRGBA(1.0f, 1.0f, 1.0f, Params.m_EntityOverlayVal / 100.0f); }
 	IGraphics::CTextureHandle GetTexture() const override;
 };
@@ -338,6 +344,7 @@ private:
 class CRenderLayerEntitySpeedup final : public CRenderLayerEntityBase
 {
 public:
+	bool UsesEntityAtlas() const override { return false; }
 	CRenderLayerEntitySpeedup(int GroupId, int LayerId, int Flags, CMapItemLayerTilemap *pLayerTilemap);
 	int GetDataIndex() const override;
 	void Init() override;
@@ -380,6 +387,7 @@ private:
 class CRenderLayerEntityTune final : public CRenderLayerEntityBase
 {
 public:
+	bool UsesEntityAtlas() const override { return false; }
 	CRenderLayerEntityTune(int GroupId, int LayerId, int Flags, CMapItemLayerTilemap *pLayerTilemap);
 	int GetDataIndex() const override;
 	void Init() override;

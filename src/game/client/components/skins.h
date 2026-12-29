@@ -235,7 +235,6 @@ public:
 	void OnUpdate() override;
 
 	void RefreshEventSkins();
-	std::optional<CSkin> CreateStudioSkin(CImageInfo Image);
 	void RegisterLocalSkin(const char *pName);
 	void Refresh(TSkinLoadedCallback &&SkinLoadedCallback);
 	CSkinLoadingStats LoadingStats() const;
@@ -245,6 +244,7 @@ public:
 	const CSkin *FindOrNullptr(const char *pName);
 	const CSkin *Find(const char *pName);
 	// Preview only. Never queue a download or modify the skin cache.
+	const CSkin *CreditPreview(const char *pName);
 	const CSkin *CachedPreview(const char *pName) const;
 
 	void AddFavorite(const char *pName);
@@ -299,6 +299,7 @@ private:
 
 	std::unordered_map<std::string_view, std::unique_ptr<CSkinContainer>> m_Skins;
 	std::optional<std::chrono::nanoseconds> m_ContainerUpdateTime;
+	bool m_LoadWork = false;
 	/**
 	 * Sorted from most recently to least recently used. Must be kept synchronized with the skin containers.
 	 * Only contains pending and loaded skins as only these are unloaded.

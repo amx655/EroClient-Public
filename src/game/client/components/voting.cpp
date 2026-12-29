@@ -382,8 +382,8 @@ void CVoting::Render()
 		if(aMap[0])
 		{
 			const auto Theme = EroThemes::Current();
-			CUIRect Info{0, 100, 120, 27};
-			Info.Draw(Theme.m_Panel.WithAlpha(.9f), IGraphics::CORNER_R, 3);
+			CUIRect Info{3, 99, 130, 27};
+			Info.Draw(EroThemes::NoticePanel(.9f), IGraphics::CORNER_ALL, 3);
 			Info.Margin(3, &Info);
 			SLabelProperties Props;
 			Props.SetColor(EroThemes::Readable(Theme.m_Text, Theme.m_Panel));
@@ -412,58 +412,63 @@ void CVoting::Render()
 		return;
 	}
 
-	CUIRect View = {0.0f, 60.0f, 120.0f, 38.0f};
-	View.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.0f);
-	View.Margin(3.0f, &View);
-
-	SLabelProperties Props;
-	Props.m_EllipsisAtEnd = true;
-
+	CUIRect View = {3, 59, 130, 38};
+	View.Draw(ColorRGBA(.075f, .075f, .095f, .87f), IGraphics::CORNER_ALL, 3);
+	View.Margin(3, &View);
+	const auto Outline = TextRender()->GetTextOutlineColor();
+	const auto Ink = TextRender()->GetTextColor();
+	TextRender()->TextOutlineColor(0, 0, 0, .1f);
+	TextRender()->TextColor(1, 1, 1, 1);
 	char aBuf[256];
+	CUIRect Row, LeftColumn, RightColumn;
+	View.HSplitTop(7, &Row, &View);
+	Row.VSplitRight(44, &LeftColumn, &RightColumn);
+	Ui()->DoLabel(&LeftColumn, Localize("Voting"), 6, TEXTALIGN_ML);
 	str_format(aBuf, sizeof(aBuf), Localize("%ds left"), Seconds);
-
-	CUIRect Row, LeftColumn, RightColumn, ProgressSpinner;
-	View.HSplitTop(6.0f, &Row, &View);
-	Row.VSplitRight(TextRender()->TextWidth(6.0f, aBuf), &LeftColumn, &RightColumn);
-	LeftColumn.VSplitRight(2.0f, &LeftColumn, nullptr);
-	LeftColumn.VSplitRight(6.0f, &LeftColumn, &ProgressSpinner);
-	LeftColumn.VSplitRight(2.0f, &LeftColumn, nullptr);
-
-	SProgressSpinnerProperties ProgressProps;
-	ProgressProps.m_Progress = std::clamp((time() - m_Opentime) / (float)(m_Closetime - m_Opentime), 0.0f, 1.0f);
-	Ui()->RenderProgressSpinner(ProgressSpinner.Center(), ProgressSpinner.h / 2.0f, ProgressProps);
-
-	Ui()->DoLabel(&RightColumn, aBuf, 6.0f, TEXTALIGN_MR);
-
-	Props.m_MaxWidth = LeftColumn.w;
-	Ui()->DoLabel(&LeftColumn, VoteDescription(), 6.0f, TEXTALIGN_ML, Props);
-
-	View.HSplitTop(3.0f, nullptr, &View);
-	View.HSplitTop(6.0f, &Row, &View);
-	str_format(aBuf, sizeof(aBuf), "%s %s", Localize("Reason:"), VoteReason());
-	Props.m_MaxWidth = Row.w;
-	Ui()->DoLabel(&Row, aBuf, 6.0f, TEXTALIGN_ML, Props);
-
-	View.HSplitTop(3.0f, nullptr, &View);
-	View.HSplitTop(4.0f, &Row, &View);
-	RenderBars(Row);
-
-	View.HSplitTop(3.0f, nullptr, &View);
-	View.HSplitTop(6.0f, &Row, &View);
-	Row.VSplitMid(&LeftColumn, &RightColumn, 4.0f);
-
+	Ui()->DoLabel(&RightColumn, aBuf, 6, TEXTALIGN_MR);
+	SLabelProperties Props;
+	Props.m_MaxWidth = View.w;
+	Props.m_EllipsisAtEnd = true;
+	View.HSplitTop(7, &Row, &View);
+	Ui()->DoLabel(&Row, VoteDescription(), 6, TEXTALIGN_ML, Props);
+	View.HSplitTop(7, &Row, &View);
+	str_format(aBuf, sizeof(aBuf), "%s %s", Localize("Reason:"), VoteReason()[0] ? VoteReason() : "—");
+	Props.SetColor(ColorRGBA(.82f, .82f, .86f, 1));
+	Ui()->DoLabel(&Row, aBuf, 5.5f, TEXTALIGN_ML, Props);
+	View.HSplitTop(1, nullptr, &View);
+	View.HSplitTop(2, &Row, &View);
+	Row.Draw(ColorRGBA(.34f, .34f, .38f, 1), 0, 0);
+	if(m_Total > 0)
+	{
+		const int Yes = std::clamp(int(m_Yes), 0, int(m_Total));
+		const int No = std::clamp(int(m_No), 0, int(m_Total) - Yes);
+		Row.VSplitLeft(Row.w * Yes / m_Total, &LeftColumn, nullptr);
+		Row.VSplitRight(Row.w * No / m_Total, nullptr, &RightColumn);
+		if(Yes)
+			LeftColumn.Draw(ColorRGBA(0x75BE99u), 0, 0);
+		if(No)
+			RightColumn.Draw(ColorRGBA(0xDF788Eu), 0, 0);
+	}
+	View.VSplitMid(&LeftColumn, &RightColumn, 4);
 	char aKey[64];
 	GameClient()->m_Binds.GetKey("vote yes", aKey, sizeof(aKey));
-	str_format(aBuf, sizeof(aBuf), "%s - %s", aKey, Localize("Vote yes"));
-	TextRender()->TextColor(TakenChoice() == 1 ? ColorRGBA(0.2f, 0.9f, 0.2f, 0.85f) : TextRender()->DefaultTextColor());
+	if(m_Total > 0)
+		str_format(aBuf, sizeof(aBuf), "%s  %s · %d", aKey, Localize("Vote yes"), m_Yes);
+	else
+		str_format(aBuf, sizeof(aBuf), "%s  %s", aKey, Localize("Vote yes"));
+	TextRender()->TextColor(TakenChoice() == 1 ? ColorRGBA(.48f, .84f, .68f, .94f) : TextRender()->DefaultTextColor());
 	Ui()->DoLabel(&LeftColumn, aBuf, 6.0f, TEXTALIGN_ML);
 
 	GameClient()->m_Binds.GetKey("vote no", aKey, sizeof(aKey));
-	str_format(aBuf, sizeof(aBuf), "%s - %s", Localize("Vote no"), aKey);
-	TextRender()->TextColor(TakenChoice() == -1 ? ColorRGBA(0.95f, 0.25f, 0.25f, 0.85f) : TextRender()->DefaultTextColor());
+	if(m_Total > 0)
+		str_format(aBuf, sizeof(aBuf), "%d · %s  %s", m_No, Localize("Vote no"), aKey);
+	else
+		str_format(aBuf, sizeof(aBuf), "%s  %s", Localize("Vote no"), aKey);
+	TextRender()->TextColor(TakenChoice() == -1 ? ColorRGBA(.94f, .48f, .57f, .94f) : TextRender()->DefaultTextColor());
 	Ui()->DoLabel(&RightColumn, aBuf, 6.0f, TEXTALIGN_MR);
 
-	TextRender()->TextColor(TextRender()->DefaultTextColor());
+	TextRender()->TextColor(Ink);
+	TextRender()->TextOutlineColor(Outline);
 }
 
 void CVoting::RenderBars(CUIRect Bars) const
@@ -480,14 +485,14 @@ void CVoting::RenderBars(CUIRect Bars) const
 		{
 			CUIRect YesArea;
 			Bars.VSplitLeft(Bars.w * m_Yes / m_Total, &YesArea, nullptr);
-			YesArea.Draw(ColorRGBA(0.2f, 0.9f, 0.2f, 0.85f), IGraphics::CORNER_ALL, YesArea.h / 2.0f);
+			YesArea.Draw(ColorRGBA(.48f, .84f, .68f, .94f), IGraphics::CORNER_ALL, YesArea.h / 2.0f);
 		}
 
 		if(m_No)
 		{
 			CUIRect NoArea;
 			Bars.VSplitRight(Bars.w * m_No / m_Total, nullptr, &NoArea);
-			NoArea.Draw(ColorRGBA(0.9f, 0.2f, 0.2f, 0.85f), IGraphics::CORNER_ALL, NoArea.h / 2.0f);
+			NoArea.Draw(ColorRGBA(.94f, .48f, .57f, .94f), IGraphics::CORNER_ALL, NoArea.h / 2.0f);
 		}
 	}
 }

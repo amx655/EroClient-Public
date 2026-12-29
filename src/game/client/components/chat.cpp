@@ -1,13 +1,15 @@
+#include "ero_settings_memory.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
 #include "chat.h"
 
 #include "ero_chat_layout.h"
-#include "ero_team.h"
+#include "ero_friends.h"
 #include "ero_sakura.h"
+#include "ero_team.h"
 #include "ero_themes.h"
-#include <engine/friends.h>
+#include "ero_widgets.h"
 
 #include <base/color.h>
 #include <base/io.h>
@@ -17,6 +19,7 @@
 
 #include <engine/editor.h>
 #include <engine/external/regex.h>
+#include <engine/friends.h>
 #include <engine/graphics.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -135,7 +138,7 @@ void CChat::ClearLines()
 		Line.Reset(*this);
 	m_PrevScoreBoardShowed = false;
 	m_PrevShowChat = false;
-	m_EroHistoryOffset = 0;
+	m_Unread = m_EroHistoryOffset = 0;
 }
 
 void CChat::OnWindowResize()
@@ -169,11 +172,28 @@ void CChat::Reset()
 		LastSoundPlayed = 0;
 }
 
+void CChat::ToggleCursor()
+{
+	if(m_Interactive)
+	{
+		CloseCursor();
+		if(m_Mode == MODE_NONE)
+			GameClient()->OnRelease();
+		return;
+	}
+	if(!GameClient()->WindowFocused() || GameClient()->m_Spectator.IsActive() || GameClient()->m_Scoreboard.IsActive() || !g_Config.m_ClShowChat || Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Menus.IsActive() || GameClient()->m_GameConsole.IsActive())
+		return;
+	auto &Controls = GameClient()->m_Controls;
+	Controls.ResetInput(g_Config.m_ClDummy);
+	Controls.m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
+	m_Pointer = vec2(60, 200);
+	m_Interactive = true;
+}
 void CChat::CloseCursor()
 {
 	m_Interactive = false;
 	m_pHovered = m_pSelected = nullptr;
-	m_EroHistoryOffset = 0;
+	m_Unread = m_EroHistoryOffset = 0;
 }
 
 void CChat::OnRelease()
@@ -260,15 +280,7 @@ void CChat::OnConsoleInit()
 {
 	Console()->Register("ero_chat_cursor", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *pUser) {
 		auto *pChat = static_cast<CChat *>(pUser);
-		if(pChat->IsActive() || !g_Config.m_ClShowChat || pChat->Client()->State() != IClient::STATE_ONLINE ||
-			pChat->GameClient()->m_Menus.IsActive() || pChat->GameClient()->m_GameConsole.IsActive())
-			return;
-		auto &Controls = pChat->GameClient()->m_Controls;
-		Controls.ResetInput(g_Config.m_ClDummy);
-		Controls.m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
-		pChat->m_Pointer = vec2(60, 200);
-		pChat->m_Interactive = true;
-	}, this, "Chat cursor: right-click a message, scroll history, Esc to leave");
+		pChat->ToggleCursor(); }, this, "Chat cursor: right-click a message, scroll history, Esc to leave");
 	Console()->Register("say", "r[message]", CFGFLAG_CLIENT, ConSay, this, "Say in chat");
 	Console()->Register("ero_team_send", "i[slot]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUser) {
  auto *pChat=static_cast<CChat *>(pUser);
@@ -299,6 +311,7 @@ namespace
 	constexpr float MENU_WIDTH = 105.f;
 	constexpr float ROW_HEIGHT = 13.f;
 	enum { REPLY, COPY_TEXT, COPY_NAME, WHISPER, TRANSLATE, FRIEND, IGNORE, ACTIONS };
+	constexpr int QUICK[] = {REPLY, FRIEND, COPY_NAME};
 }
 
 bool CChat::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
@@ -306,11 +319,24 @@ bool CChat::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	if(!m_Interactive)
 		return false;
 	Ui()->ConvertMouseMove(&x, &y, CursorType);
-	const float Scale = 300.f / Graphics()->ScreenHeight();
+	const float Scale = (g_Config.m_EroChat ? Ui()->Screen()->h * .5f : 300.f) / std::max(1, Graphics()->ScreenHeight());
 	m_Pointer += vec2(x, y) * Scale;
 	return true;
 }
 
+void CChat::ReplyTo(const char *pName)
+{
+	char aDraft[MAX_CHAT_LENGTH];
+	str_format(aDraft, sizeof(aDraft), "@%s: ", pName);
+	if(str_length(aDraft) + str_length(m_Input.GetString()) >= MAX_CHAT_LENGTH)
+	{
+		Echo(Localize("Finish your chat draft first."));
+		return;
+	}
+	CloseCursor();
+	EnableMode(0);
+	m_Input.Insert(aDraft, 0);
+}
 void CChat::ChatAction(int Action)
 {
 	auto &Line = *m_pSelected;
@@ -333,33 +359,30 @@ void CChat::ChatAction(int Action)
 	auto &Player = GameClient()->m_aClients[Id];
 	if(Action == COPY_NAME)
 		Input()->SetClipboardText(pName);
-	else if(Action == REPLY || Action == WHISPER)
+	else if(Action == REPLY)
+		ReplyTo(pName);
+	else if(Action == WHISPER)
 	{
 		if(m_Input.GetString()[0])
 		{
 			Echo(Localize("Finish your chat draft first."));
 			return;
 		}
-		char aDraft[MAX_CHAT_LENGTH];
-		if(Action == WHISPER)
+		if(str_find(pName, "\"") || str_find(pName, "\\"))
 		{
-			if(str_find(pName, "\"") || str_find(pName, "\\"))
-			{
-				Echo(Localize("Enter the recipient manually."));
-				return;
-			}
-			str_format(aDraft, sizeof(aDraft), "/w \"%s\" ", pName);
+			Echo(Localize("Enter the recipient manually."));
+			return;
 		}
-		else
-			str_format(aDraft, sizeof(aDraft), "@%s: ", pName);
+		char aDraft[MAX_CHAT_LENGTH];
+		str_format(aDraft, sizeof(aDraft), "/w \"%s\" ", pName);
 		CloseCursor();
 		EnableMode(0);
-		m_Input.Set(aDraft);
+		m_Input.Insert(aDraft, 0);
 	}
 	else if(Player.m_Active && !str_comp(pName, Player.m_aName) && Id != GameClient()->m_Snap.m_LocalClientId)
 	{
 		if(Action == FRIEND)
-			GameClient()->Friends()->AddFriend(pName, Player.m_aClan);
+			EroFriends::Toggle(GameClient(), pName, Player.m_aClan);
 		else if(Action == IGNORE)
 			Player.m_ChatIgnore = true;
 	}
@@ -367,30 +390,58 @@ void CChat::ChatAction(int Action)
 
 bool CChat::OnInput(const IInput::CEvent &Event)
 {
-	if(m_Interactive)
+	const bool Press = Event.m_Flags & IInput::FLAG_PRESS;
+	if(IsActive() && Press && Event.m_Key >= KEY_FIRST && Event.m_Key < KEY_LAST)
 	{
-		if(!(Event.m_Flags & IInput::FLAG_PRESS))
+		const int Mask = CBinds::GetModifierMask(Input()) & ~CBinds::GetModifierMaskOfKey(Event.m_Key);
+		if(!str_comp(GameClient()->m_Binds.Get(Event.m_Key, Mask), "ero_chat_cursor"))
+		{
+			if(!(Event.m_Flags & IInput::FLAG_REPEAT))
+				ToggleCursor();
+			return true;
+		}
+	}
+	if((m_Interactive || (g_Config.m_EroChat && m_Mode != MODE_NONE)) && Press)
+	{
+		if(Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN)
+		{
+			if(m_pSelected)
+				return true;
+			m_EroHistoryOffset = std::clamp(m_EroHistoryOffset + (Event.m_Key == KEY_MOUSE_WHEEL_UP ? 1 : -1), 0, MAX_LINES - 1);
+			m_pSelected = m_pHovered = nullptr;
+			return true;
+		}
+		if(m_EroHistoryOffset && !m_pSelected && (Event.m_Key == KEY_END || (m_Interactive && Event.m_Key == KEY_MOUSE_1 && CUIRect{m_Latest.x, m_Latest.y, 72, 12}.Inside(m_Pointer))))
+		{
+			m_EroHistoryOffset = m_Unread = 0;
+			return true;
+		}
+	}
+	if(m_Interactive && (m_Mode == MODE_NONE || m_pSelected || Event.m_Key == KEY_ESCAPE || Event.m_Key >= KEY_MOUSE_1))
+	{
+		if(!Press)
 			return true;
 		if(Event.m_Key == KEY_ESCAPE)
 		{
-			CloseCursor();
-			GameClient()->OnRelease();
-		}
-		else if(Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN)
-		{
-			m_EroHistoryOffset = std::clamp(m_EroHistoryOffset + (Event.m_Key == KEY_MOUSE_WHEEL_UP ? 1 : -1), 0, MAX_LINES - 1);
-			m_pSelected = m_pHovered = nullptr;
+			if(Event.m_Flags & IInput::FLAG_REPEAT)
+				return true;
+			if(m_pSelected)
+				m_pSelected = nullptr;
+			else
+				ToggleCursor();
 		}
 		else if(Event.m_Key == KEY_MOUSE_2)
 		{
-			m_pSelected = m_pHovered;
+			m_pSelected = m_pSelected ? nullptr : m_pHovered;
+			m_ShortMenu = m_HoverNick;
 			m_MenuPos = m_Pointer;
 		}
-		else if(Event.m_Key == KEY_MOUSE_1 && m_pSelected)
+		else if(m_pSelected && Event.m_Key == KEY_MOUSE_1)
 		{
 			const vec2 Delta = m_Pointer - m_MenuPos;
-			if(Delta.x >= 0 && Delta.x < MENU_WIDTH && Delta.y >= 0 && Delta.y < ROW_HEIGHT * float(ACTIONS))
-				ChatAction(int(Delta.y / ROW_HEIGHT));
+			const int Index = int(Delta.y / ROW_HEIGHT);
+			if(Delta.x >= 0 && Delta.x < MENU_WIDTH && Delta.y >= 0 && Index < (m_ShortMenu ? 3 : int(ACTIONS)))
+				ChatAction(m_ShortMenu ? QUICK[Index] : Index);
 			else
 				m_pSelected = nullptr;
 		}
@@ -709,6 +760,8 @@ void CChat::EnableMode(int Team)
 
 		m_CompletionChosen = -1;
 		m_CompletionUsed = false;
+		m_Opened = EroMotion::Now();
+		m_VisualCaret = {-1, -1};
 		m_Input.Activate(EInputPriority::CHAT);
 	}
 }
@@ -717,6 +770,7 @@ void CChat::DisableMode()
 {
 	if(m_Mode != MODE_NONE)
 	{
+		CloseCursor();
 		GameClient()->m_Translate.CancelDraft();
 		m_Mode = MODE_NONE;
 		m_Input.Deactivate();
@@ -947,6 +1001,8 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 		str_comp(PreviousLine.m_aText, pLine) == 0 &&
 		PreviousLine.m_CustomColor == CustomColor)
 	{
+		if(m_EroHistoryOffset)
+			++m_Unread;
 		PreviousLine.m_TimesRepeated++;
 		TextRender()->DeleteTextContainer(PreviousLine.m_TextContainerIndex);
 		Graphics()->DeleteQuadContainer(PreviousLine.m_QuadContainerIndex);
@@ -958,6 +1014,12 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 		return;
 	}
 
+	// Keep the bottom visible line anchored until the ring overwrites it.
+	if(m_EroHistoryOffset)
+	{
+		++m_Unread;
+		m_EroHistoryOffset = std::min(m_EroHistoryOffset + 1, MAX_LINES - 1);
+	}
 	m_CurrentLine = (m_CurrentLine + 1) % MAX_LINES;
 
 	CLine &CurrentLine = m_aLines[m_CurrentLine];
@@ -1078,11 +1140,14 @@ void CChat::AddLine(int ClientId, int Team, const char *pLine)
 	}
 	else if(Highlighted && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
+		if((g_Config.m_EroMentionFlash || g_Config.m_EroMentionMark) && ClientId != GameClient()->m_Snap.m_LocalClientId &&
+			ClientId >= 0 && ClientId < MAX_CLIENTS && EroWidgets::AcceptMention(EroMotion::Now()))
+			str_copy(EroWidgets::Sender, GameClient()->m_aClients[ClientId].m_aName);
 		if(Now - m_aLastSoundPlayed[CHAT_HIGHLIGHT] >= time_freq() * 3 / 10)
 		{
 			char aBuf[1024];
 			str_format(aBuf, sizeof(aBuf), "%s: %s", CurrentLine.m_aName, CurrentLine.m_aText);
-			Client()->Notify("DDNet Chat", aBuf);
+			Client()->Notify("DDNet Chat", g_Config.m_EroDesktopAlerts ? Localize("You were mentioned") : aBuf);
 			if(g_Config.m_SndHighlight)
 			{
 				GameClient()->m_Sounds.Play(CSounds::CHN_GUI, SOUND_CHAT_HIGHLIGHT, 1.0f);
@@ -1124,7 +1189,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 	float FontSize = this->FontSize();
 
 	const bool IsScoreBoardOpen = !g_Config.m_EroChat && GameClient()->m_Scoreboard.IsActive() && (Graphics()->ScreenAspect() > 1.7f); // only assume scoreboard when screen ratio is widescreen(something around 16:9)
-	const bool ShowLargeArea = m_Interactive || (g_Config.m_EroChat && m_Mode != MODE_NONE) || m_Show || (m_Mode != MODE_NONE && g_Config.m_ClShowChat == 1) || g_Config.m_ClShowChat == 2;
+	const bool ShowLargeArea = (g_Config.m_EroChat && EroMemory::Flag(59)) || m_Interactive || (g_Config.m_EroChat && m_Mode != MODE_NONE) || m_Show || (m_Mode != MODE_NONE && g_Config.m_ClShowChat == 1) || g_Config.m_ClShowChat == 2;
 	const bool ForceRecreate = !g_Config.m_EroChat && (IsScoreBoardOpen != m_PrevScoreBoardShowed || ShowLargeArea != m_PrevShowChat);
 	m_PrevScoreBoardShowed = IsScoreBoardOpen;
 	m_PrevShowChat = ShowLargeArea;
@@ -1154,14 +1219,18 @@ void CChat::OnPrepareLines(float y, float EroTop)
 		CLine &Line = m_aLines[((m_CurrentLine - i) + MAX_LINES) % MAX_LINES];
 		if(!Line.m_Initialized)
 			break;
-		if(Now > Line.m_Time + 16 * time_freq() && !m_PrevShowChat)
+		if(g_Config.m_EroChat && i - m_EroHistoryOffset >= g_Config.m_EroChatLimit)
+			break;
+		if(!m_PrevShowChat && (g_Config.m_EroChat ?
+				EroChat::Fade(float(Now - Line.m_Time) / time_freq(), g_Config.m_EroChatHold, g_Config.m_EroChatFade) <= 0 :
+				Now > Line.m_Time + 16 * time_freq()))
 			break;
 
 		if(Line.m_TextContainerIndex.Valid() && !ForceRecreate)
 		{
 			if(g_Config.m_EroChat)
 			{
-				y -= Line.m_aYOffset[OffsetType];
+				y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 				if(y < HeightLimit)
 					break;
 			}
@@ -1294,7 +1363,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			Line.m_aYOffset[OffsetType] = AppendCursor.Height() + RealMsgPaddingY;
 		}
 
-		y -= Line.m_aYOffset[OffsetType];
+		y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 
 		// cut off if msgs waste too much space
 		if(y < HeightLimit && !g_Config.m_EroChat)
@@ -1349,9 +1418,13 @@ void CChat::OnPrepareLines(float y, float EroTop)
 		else
 			NameColor = ColorRGBA(0.8f, 0.8f, 0.8f, 1.0f);
 
+		if(g_Config.m_EroChat && Line.m_ClientId >= 0)
+			NameColor = EroWidgets::Tint(g_Config.m_EroChatNick, EroThemes::Blend(NameColor, ColorRGBA(1, 1, 1), .16f));
 		TextRender()->TextColor(NameColor);
 		TextRender()->CreateOrAppendTextContainer(Line.m_TextContainerIndex, &LineCursor, aClientId);
+		Line.m_NameLeft = LineCursor.m_X;
 		TextRender()->CreateOrAppendTextContainer(Line.m_TextContainerIndex, &LineCursor, Line.m_aName);
+		Line.m_NameRight = LineCursor.m_X;
 
 		if(Line.m_TimesRepeated > 0)
 		{
@@ -1378,6 +1451,8 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMessageTeamColor));
 		else // regular message
 			Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMessageColor));
+		if(g_Config.m_EroChat && Line.m_ClientId >= 0 && !Line.m_CustomColor)
+			Color = EroWidgets::Tint(Line.m_Highlighted ? g_Config.m_EroChatMention : g_Config.m_EroChatBody, Color);
 		TextRender()->TextColor(Color);
 
 		CTextCursor AppendCursor = LineCursor;
@@ -1434,7 +1509,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 			AppendCursor.m_vColorSplits.clear();
 		}
 
-		if(!g_Config.m_ClChatOld && (Line.m_aText[0] != '\0' || Line.m_aName[0] != '\0'))
+		if(!g_Config.m_EroChat && !g_Config.m_ClChatOld && (Line.m_aText[0] != '\0' || Line.m_aName[0] != '\0'))
 		{
 			float FullWidth = RealMsgPaddingX * 1.5f;
 			if(!g_Config.m_EroChat && !IsScoreBoardOpen && !g_Config.m_ClChatOld)
@@ -1479,8 +1554,12 @@ void CChat::OnRender()
 		--m_PendingChatCounter;
 	}
 
-	const float Height = 300.0f;
 	const bool Ero = g_Config.m_EroChat;
+	const float Height = Ero ? Ui()->Screen()->h * .5f : 300.f;
+	if(m_Interactive && (!GameClient()->WindowFocused() || GameClient()->m_Spectator.IsActive() || EroWidgets::Editing))
+		CloseCursor();
+	if(EroWidgets::Editing || (Ero && !IsActive() && (GameClient()->m_Scoreboard.IsActive() || GameClient()->m_Spectator.IsActive())))
+		return;
 	// The world stretch changes the camera projection. Chat uses the native UI viewport.
 	const CUIRect Screen = Ero ? *Ui()->Screen() : CUIRect{};
 	const float Width = Ero ? Screen.w / 2 : Height * Graphics()->ScreenAspect();
@@ -1491,9 +1570,11 @@ void CChat::OnRender()
 		const auto Area = EroChat::Place(EroChat::SafeArea(Screen));
 		Box = {Area.x / 2, Area.y / 2, Area.w / 2, Area.h / 2};
 	}
-	const bool Rewrap = Ero && (m_EroLineWidth != Box.w - 8 || m_EroFont != FontSize());
+	const int Palette = g_Config.m_EroChatNick + 8 * g_Config.m_EroChatBody + 64 * g_Config.m_EroChatMention + 512 * g_Config.m_TcMenuTheme;
+	const bool Rewrap = Ero && (m_EroPalette != Palette || m_EroLineWidth != Box.w - 8 || m_EroFont != FontSize());
 	if(Rewrap || Ero != m_PreviousEroChat)
 		RebuildChat();
+	m_EroPalette = Palette;
 	m_PreviousEroChat = Ero;
 	m_EroLineWidth = Box.w - 8;
 	m_EroFont = FontSize();
@@ -1506,7 +1587,7 @@ void CChat::OnRender()
 		m_pHovered = nullptr;
 	}
 	if(!m_Interactive && (!Ero || m_Mode == MODE_NONE))
-		m_EroHistoryOffset = 0;
+		m_Unread = m_EroHistoryOffset = 0;
 	while(m_EroHistoryOffset > 0 && !m_aLines[(m_CurrentLine - m_EroHistoryOffset + MAX_LINES) % MAX_LINES].m_Initialized)
 		--m_EroHistoryOffset;
 
@@ -1521,8 +1602,14 @@ void CChat::OnRender()
 	{
 		x = Box.x + 4;
 		y = Box.y + Box.h - ScaledFontSize * 2.25f - 3;
-		if(IsActive() || m_Show)
-			Box.Draw(Sakura::BACK.WithAlpha(.78f), IGraphics::CORNER_ALL, 5);
+		if(m_Mode != MODE_NONE)
+		{
+			float Phase = EroMotion::Enter(EroMotion::Now() - m_Opened, .14f);
+			CUIRect Field{Box.x, y - 2, Box.w, ScaledFontSize * 2.25f + 4};
+			const float Alpha = g_Config.m_EroChatInput * .01f * Phase;
+			Field.Draw(EroWidgets::Tint(g_Config.m_EroWidgetChatColor, EroThemes::Current().m_Panel).WithAlpha(Alpha), IGraphics::CORNER_ALL, std::min(Field.h / 2, g_Config.m_EroChatRadius * .5f));
+			CUIRect{Field.x, Field.y, 1, Field.h * Phase}.Draw(EroThemes::Current().m_Accent.WithAlpha(Alpha), 0, 0);
+		}
 	}
 	if(m_Mode != MODE_NONE)
 	{
@@ -1558,7 +1645,11 @@ void CChat::OnRender()
 		const bool WasChanged = m_Input.WasChanged();
 		const bool WasCursorChanged = m_Input.WasCursorChanged();
 		const bool Changed = WasChanged || WasCursorChanged || Rewrap;
+		const float Duration = EroMotion::Duration(.07f);
+		m_Input.m_pVisualCaret = Ero && Duration > 0 ? &m_VisualCaret : nullptr;
+		m_Input.m_CaretMix = Duration > 0 ? 1 - std::exp(-4 * Client()->RenderFrameTime() / Duration) : 1;
 		const STextBoundingBox BoundingBox = m_Input.Render(&InputCursorRect, InputCursor.m_FontSize, TEXTALIGN_TL, Changed, MessageMaxWidth, 0.0f);
+		m_Input.m_pVisualCaret = nullptr;
 
 		Graphics()->ClipDisable();
 
@@ -1658,33 +1749,52 @@ void CChat::OnRender()
 		CLine &Line = m_aLines[((m_CurrentLine - i) + MAX_LINES) % MAX_LINES];
 		if(!Line.m_Initialized)
 			break;
-		if(Now > Line.m_Time + 16 * time_freq() && !m_PrevShowChat)
+		if(g_Config.m_EroChat && i - m_EroHistoryOffset >= g_Config.m_EroChatLimit)
+			break;
+		if(!m_PrevShowChat && (g_Config.m_EroChat ?
+				EroChat::Fade(float(Now - Line.m_Time) / time_freq(), g_Config.m_EroChatHold, g_Config.m_EroChatFade) <= 0 :
+				Now > Line.m_Time + 16 * time_freq()))
 			break;
 
-		y -= Line.m_aYOffset[OffsetType];
+		y -= Line.m_aYOffset[OffsetType] + (g_Config.m_EroChat && i != m_EroHistoryOffset ? g_Config.m_EroChatGap * .5f : 0.f);
 
 		// cut off if msgs waste too much space
 		if(Ero ? y + Line.m_aYOffset[OffsetType] <= HeightLimit : y < HeightLimit)
 			break;
 
-		if(m_Interactive && !m_pSelected && m_Pointer.x >= x && m_Pointer.x < x + (Ero ? Box.w - 8 : float(g_Config.m_ClChatWidth)) &&
+		if(m_Interactive && !m_pSelected && (!Ero || Box.Inside(m_Pointer)) && m_Pointer.x >= x && m_Pointer.x < x + (Ero ? Box.w - 8 : float(g_Config.m_ClChatWidth)) &&
 			m_Pointer.y >= std::max(y, HeightLimit) && m_Pointer.y < y + Line.m_aYOffset[OffsetType])
+		{
 			m_pHovered = &Line;
+			m_HoverNick = Ero && Line.m_ClientId >= 0 && m_Pointer.x >= XOffset + Line.m_NameLeft && m_Pointer.x < XOffset + Line.m_NameRight && m_Pointer.y < y + FontSize() + RealMsgPaddingY;
+		}
 		if(m_Interactive && (&Line == m_pHovered || &Line == m_pSelected))
 		{
 			CUIRect Highlight{x, y, Ero ? Box.w - 8 : float(g_Config.m_ClChatWidth), Line.m_aYOffset[OffsetType]};
 			Highlight.Draw(EroThemes::Current().m_Accent.WithAlpha(.22f), IGraphics::CORNER_ALL, 2);
 		}
 
-		float Blend = Now > Line.m_Time + 14 * time_freq() && !m_PrevShowChat ? 1.0f - (Now - Line.m_Time - 14 * time_freq()) / (2.0f * time_freq()) : 1.0f;
-
-		// Draw backgrounds for messages in one batch
-		if(!g_Config.m_ClChatOld)
+		const float Age = float(Now - Line.m_Time) / time_freq();
+		float Blend = m_PrevShowChat ? 1.f : EroChat::Fade(Age, Ero ? g_Config.m_EroChatHold : 14, Ero ? g_Config.m_EroChatFade : 20);
+		if(Ero)
+		{
+			Blend *= EroMotion::Enter(Age, .13f);
+			if(g_Config.m_EroWidgetChatStyle && g_Config.m_EroChatPanel)
+			{
+				const auto Fill = EroWidgets::Tint(g_Config.m_EroWidgetChatColor, EroThemes::Current().m_Panel);
+				const float H = Line.m_aYOffset[OffsetType];
+				CUIRect{x, y, Box.w - 8, H}.Draw(Fill.WithAlpha(Blend * g_Config.m_EroChatPanel * .01f), IGraphics::CORNER_ALL,
+					g_Config.m_EroWidgetChatStyle == 1 ? std::min(H / 2, g_Config.m_EroChatRadius * .5f) : 0.f);
+			}
+			Blend *= g_Config.m_EroWidgetChatOpacity * .01f;
+		}
+		else if(!g_Config.m_ClChatOld)
 		{
 			Graphics()->TextureClear();
 			if(Line.m_QuadContainerIndex != -1)
 			{
-				Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true)).WithMultipliedAlpha(Blend));
+				const auto Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true));
+				Graphics()->SetColor(Background.WithMultipliedAlpha(Blend));
 				Graphics()->RenderQuadContainerEx(Line.m_QuadContainerIndex, 0, -1, XOffset, ((y + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset));
 			}
 		}
@@ -1709,29 +1819,50 @@ void CChat::OnRender()
 			}
 
 			const ColorRGBA TextColor = TextRender()->DefaultTextColor().WithMultipliedAlpha(Blend);
-			const ColorRGBA TextOutlineColor = TextRender()->DefaultTextOutlineColor().WithMultipliedAlpha(Blend);
+			auto TextOutlineColor = TextRender()->DefaultTextOutlineColor();
+			if(Ero)
+				TextOutlineColor = EroWidgets::Tint(g_Config.m_EroChatStroke, TextOutlineColor);
+			TextOutlineColor = TextOutlineColor.WithMultipliedAlpha(Ero && !g_Config.m_EroChatOutline ? 0.f : Blend);
+			if(Ero)
+				EroChat::Stroke(g_Config.m_EroChatOutline, .5f, [&](float Dx, float Dy) {
+					TextRender()->RenderTextContainer(Line.m_TextContainerIndex, ColorRGBA(0, 0, 0, 0), TextOutlineColor, XOffset + Dx, y + RealMsgPaddingY / 2 - Line.m_TextYOffset + Dy);
+				});
 			TextRender()->RenderTextContainer(Line.m_TextContainerIndex, TextColor, TextOutlineColor, XOffset, (y + RealMsgPaddingY / 2.0f) - Line.m_TextYOffset);
 		}
 	}
 	if(Ero)
 		Graphics()->ClipDisable();
+	if(!m_EroHistoryOffset)
+		m_Unread = 0;
+	else if(Ero)
+	{
+		m_Latest = {Box.x + Box.w - 74, Box.y + Box.h - 15 - (m_Mode != MODE_NONE ? ScaledFontSize * 2.25f + 3 : 0)};
+		CUIRect Return{m_Latest.x, m_Latest.y, 72, 12};
+		Return.Draw(EroThemes::Current().m_Panel.WithAlpha(.98f), IGraphics::CORNER_ALL, 3);
+		char aLatest[96];
+		str_format(aLatest, sizeof(aLatest), "%s · %d", Localize("Latest"), m_Unread);
+		TextRender()->Text(Return.x + 3, Return.y + 2, 7, aLatest);
+	}
 	if(m_Interactive)
 	{
 		if(m_pSelected)
 		{
-			const char *apLabels[ACTIONS] = {Localize("Reply"), Localize("Copy text"), Localize("Copy nickname"),
-				Localize("Private message"), Localize("Translate"), Localize("Add friend"), Localize("Ignore")};
+			const int Id = m_pSelected->m_ClientId;
+			bool Friend = Id >= 0 && Id < MAX_CLIENTS && GameClient()->Friends()->IsFriend(m_pSelected->m_aAuthor, GameClient()->m_aClients[Id].m_aClan, true);
+			const int Count = m_ShortMenu ? 3 : int(ACTIONS);
+			const char *apLabels[ACTIONS] = {Localize("Reply to player"), Localize("Copy text"), Localize("Copy nickname"),
+				Localize("Private message"), Localize("Translate"), Friend ? Localize("Remove friend") : Localize("Add friend"), Localize("Ignore")};
 			m_MenuPos.x = std::clamp(m_MenuPos.x, 0.f, std::max(0.f, Width - MENU_WIDTH));
-			m_MenuPos.y = std::clamp(m_MenuPos.y, 0.f, Height - ROW_HEIGHT * float(ACTIONS));
-			CUIRect Menu{m_MenuPos.x, m_MenuPos.y, MENU_WIDTH, ROW_HEIGHT * float(ACTIONS)};
-			Menu.Draw(Sakura::BACK.WithAlpha(.97f), IGraphics::CORNER_ALL, 3);
-			for(int i = 0; i < ACTIONS; ++i)
+			m_MenuPos.y = std::clamp(m_MenuPos.y, 0.f, Height - ROW_HEIGHT * float(Count));
+			CUIRect Menu{m_MenuPos.x, m_MenuPos.y, MENU_WIDTH, ROW_HEIGHT * float(Count)};
+			Menu.Draw(EroThemes::Current().m_Panel.WithAlpha(.97f), IGraphics::CORNER_ALL, 3);
+			for(int i = 0; i < Count; ++i)
 			{
 				CUIRect Row;
 				Menu.HSplitTop(ROW_HEIGHT, &Row, &Menu);
 				if(m_Pointer.x >= Row.x && m_Pointer.x < Row.x + Row.w && m_Pointer.y >= Row.y && m_Pointer.y < Row.y + Row.h)
 					Row.Draw(EroThemes::Current().m_Accent.WithAlpha(.35f), IGraphics::CORNER_ALL, 2);
-				TextRender()->Text(Row.x + 4, Row.y + 2, 7.f, apLabels[i]);
+				TextRender()->Text(Row.x + 4, Row.y + 2, 7.f, apLabels[m_ShortMenu ? QUICK[i] : i]);
 			}
 		}
 		RenderTools()->RenderCursor(m_Pointer, 11.f);

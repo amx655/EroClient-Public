@@ -1,15 +1,36 @@
 #ifndef GAME_CLIENT_COMPONENTS_ERO_THEMES_H
 #define GAME_CLIENT_COMPONENTS_ERO_THEMES_H
 #include "ero_menu_style.h"
+#include "ero_motion.h"
 
 #include <base/str.h>
+#include <base/time.h>
 
 #include <engine/shared/config.h>
 
 #include <cstdlib>
 
+namespace EroMotion
+{
+	inline double Now() { return double(time_get()) / time_freq(); }
+	inline float Duration(float Base) { return Seconds(g_Config.m_EroTransitions, Base, g_Config.m_EroMotionSpeed); }
+	inline float Enter(double Age, float Base, int Index = 0, bool Bounce = false)
+	{
+		return Reveal(Age, Base, g_Config.m_EroTransitions, g_Config.m_EroMotionSpeed, Index, Bounce);
+	}
+}
+
 namespace EroThemes
 {
+	inline float NoticeOpacity(float Age, float Duration)
+	{
+		if(Age < 0 || Age >= Duration)
+			return 0;
+		if(!g_Config.m_EroTransitions)
+			return 1;
+		return std::min(EroMotion::Enter(Age, .22f), EroMotion::Enter(Duration - Age, .12f));
+	}
+
 	struct Palette
 	{
 		const char *m_pName;
@@ -20,10 +41,17 @@ namespace EroThemes
 		{"Crimson", ColorRGBA(0x160D14u), ColorRGBA(0x32151Fu), ColorRGBA(0xB64766u), ColorRGBA(0xF3D5DEu)},
 		{"Abyss", ColorRGBA(0x07141Cu), ColorRGBA(0x102A39u), ColorRGBA(0x24A8BAu), ColorRGBA(0xD1F3F4u)},
 		{"Neon", ColorRGBA(0x100A1Cu), ColorRGBA(0x241334u), ColorRGBA(0xA14DFFu), ColorRGBA(0xEACFFFu)},
-		{"Sakura", ColorRGBA(0x1B121Bu), ColorRGBA(0x392333u), ColorRGBA(0xDE8CACu), ColorRGBA(0xFFE4EDu)},
+		{"Sakura", ColorRGBA(0x15151Bu), ColorRGBA(0x272433u), ColorRGBA(0xDE8CACu), ColorRGBA(0xFFE4EDu)},
 		{"Royal", ColorRGBA(0x12110Eu), ColorRGBA(0x29251Bu), ColorRGBA(0xD5AE58u), ColorRGBA(0xF6E8C8u)},
 		{"Emerald", ColorRGBA(0x0C1715u), ColorRGBA(0x18332Du), ColorRGBA(0x4DBB92u), ColorRGBA(0xD8F4E7u)},
 		{"Sunset", ColorRGBA(0x20121Eu), ColorRGBA(0x44273Au), ColorRGBA(0xF18D68u), ColorRGBA(0xFFE0C8u)},
+	};
+	inline constexpr int ThemeCount = 26;
+	// IDs 15 through 22 are persisted user palettes.
+	inline const Palette Seasons[] = {
+		{"Summer", ColorRGBA(0x111819u), ColorRGBA(0x202D2Du), ColorRGBA(0x77D8B5u), ColorRGBA(0xE3FAF4u)},
+		{"Autumn", ColorRGBA(0x181416u), ColorRGBA(0x332329u), ColorRGBA(0xDE9874u), ColorRGBA(0xFFECE2u)},
+		{"Winter", ColorRGBA(0x12161Cu), ColorRGBA(0x222B37u), ColorRGBA(0xA3CEF1u), ColorRGBA(0xEDF6FFu)},
 	};
 	inline char *Slot(int I)
 	{
@@ -32,6 +60,10 @@ namespace EroThemes
 	}
 	inline Palette Get(int I)
 	{
+		if(I < 0 || I >= ThemeCount)
+			return {};
+		if(I >= 23)
+			return Seasons[I - 23];
 		if(I < 7)
 		{
 			const auto &T = ERO_MENU_THEMES[I];
@@ -86,7 +118,7 @@ namespace EroThemes
 			return L > .5f ? ColorRGBA(0, 0, 0) : ColorRGBA(1, 1, 1);
 		return Text;
 	}
-	inline Palette Current()
+	inline Palette Selected()
 	{
 		int I = g_Config.m_TcMenuTheme;
 		auto P = Get(I);
@@ -106,21 +138,71 @@ namespace EroThemes
 			P.m_Accent = color_cast<ColorRGBA>(H).WithAlpha(1);
 		return P;
 	}
+	// Frame-scoped preview. Never serialize draft colors or interpolated values.
+	inline Palette Preview{};
+	inline bool PreviewVisible = false;
 	inline Palette Transition(Palette Target, double Now)
 	{
 		static Palette From = Target, Last = Target;
-		static double Start = Now;
+		static double Start = Now - 1;
 		static int Id = g_Config.m_TcMenuTheme;
-		if(Id != g_Config.m_TcMenuTheme)
+		static unsigned AccentColor = g_Config.m_UiColor;
+		static Palette Previous = Target;
+		if(Id != g_Config.m_TcMenuTheme || AccentColor != g_Config.m_UiColor ||
+			Previous.m_Back != Target.m_Back || Previous.m_Panel != Target.m_Panel ||
+			Previous.m_Accent != Target.m_Accent || Previous.m_Text != Target.m_Text)
 		{
 			Id = g_Config.m_TcMenuTheme;
+			AccentColor = g_Config.m_UiColor;
+			Previous = Target;
 			From = Last;
 			Start = Now;
 		}
-		float T = g_Config.m_EroTransitions ? std::clamp(float((Now - Start) / (g_Config.m_EroTransitions == 1 ? .20 : .25)), 0.f, 1.f) : 1;
-		T = T * T * (3 - 2 * T);
+		const float Duration = EroMotion::Duration(.20f);
+		if(Now - Start >= Duration)
+		{
+			Start = Now - 1;
+			return Last = Target;
+		}
+		const float T = EroMotion::Ease(float((Now - Start) / Duration), EroMotion::IN_OUT_CUBIC);
 		Last = {Target.m_pName, Blend(From.m_Back, Target.m_Back, T), Blend(From.m_Panel, Target.m_Panel, T), Blend(From.m_Accent, Target.m_Accent, T), Blend(From.m_Text, Target.m_Text, T)};
 		return Last;
+	}
+	inline Palette Current()
+	{
+		auto P = Preview.m_pName ? Preview : Selected();
+		// Keep bright custom backgrounds legible without modifying their stored values.
+		auto Dark = [](ColorRGBA C, float Limit) {
+			const float Peak = std::max({C.r, C.g, C.b});
+			return Peak > Limit ? Blend(ColorRGBA(0, 0, 0), C, Limit / Peak) : C;
+		};
+		P.m_Back = Blend(Dark(P.m_Back, .24f), P.m_Accent, .055f);
+		P.m_Panel = Blend(Dark(P.m_Panel, .32f), P.m_Accent, .09f);
+		auto Filter = [](ColorRGBA C) {
+			const float L = .213f * C.r + .715f * C.g + .072f * C.b;
+			switch(g_Config.m_EroFilter)
+			{
+			case 1: return ColorRGBA(L, L, L, C.a);
+			case 2: return ColorRGBA(C.r, C.g * .91f, C.b * .70f, C.a);
+			case 3: return ColorRGBA(C.r * .78f, C.g * .94f, C.b, C.a);
+			default: return C;
+			}
+		};
+		const float Contrast = g_Config.m_EroContrast * .01f;
+		P.m_Back = Blend(Filter(P.m_Back), ColorRGBA(0,0,0), Contrast);
+		P.m_Panel = Blend(Filter(P.m_Panel), ColorRGBA(0,0,0), Contrast * .75f);
+		P.m_Accent = Filter(P.m_Accent);
+		P.m_Text = Readable(Blend(Filter(P.m_Text), ColorRGBA(1,1,1), Contrast), P.m_Panel);
+		return Transition(P, double(time_get()) / time_freq());
+	}
+	inline ColorRGBA Secondary()
+	{
+		const auto P = Current();
+		return Blend(P.m_Panel, P.m_Accent, .105f);
+	}
+	inline ColorRGBA NoticePanel(float Fade)
+	{
+		return Current().m_Panel.WithAlpha(.90f * Fade);
 	}
 }
 #endif

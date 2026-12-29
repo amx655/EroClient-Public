@@ -55,6 +55,8 @@ protected:
 class CGLSLTWProgram : public CGLSLProgram
 {
 public:
+	int m_ClarityLoc = -2;
+	vec4 m_Clarity{0, 0, 0, 0};
 	CGLSLTWProgram() :
 		m_LocPos(-1), m_LocTextureSampler(-1), m_LastTextureSampler(-1), m_LastIsTextured(-1)
 	{

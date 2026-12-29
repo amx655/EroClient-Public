@@ -1,8 +1,12 @@
+#include "ero_progress.h"
+#include "ero_widgets.h"
 #include "ero_session.h"
 #include "ero_experience.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "hud.h"
+
+#include <array>
 
 #include "binds.h"
 #include "camera.h"
@@ -81,6 +85,9 @@ namespace EroTeam
 			if(!g_Config.m_EroTeamNotices || (Minor && !g_Config.m_EroTeamSecondary))
 				return;
 			auto &S = s_State;
+			for(const auto &Note : S.m_Notes)
+				if(Now - Note.m_Start < 3.2 && !str_comp(Note.m_Message, Message))
+					return;
 			S.m_Notes[1] = S.m_Notes[0];
 			str_copy(S.m_Notes[0].m_Message, Message);
 			S.m_Notes[0].m_Start = Now;
@@ -152,7 +159,9 @@ namespace EroTeam
 		if(!Example && (S.m_Team <= 0 || !S.m_Count))
 			return;
 		const auto Theme = EroThemes::Current();
-		auto Ink = EroThemes::Readable(Theme.m_Text, Theme.m_Panel);
+		const int Style = EroWidgets::Editing ? EroWidgets::Draft[7].Style : g_Config.m_EroTeamStyle;
+		const int ColorId = EroWidgets::Editing ? EroWidgets::Draft[7].Color : g_Config.m_EroTeamColor;
+		auto Ink = EroWidgets::Tint(ColorId, EroThemes::Readable(Theme.m_Text, Theme.m_Panel));
 		auto Accent = EroThemes::Blend(Theme.m_Accent, Ink, .23f);
 		auto Muted = EroThemes::Blend(Theme.m_Panel, Ink, .68f);
 		auto *Text = G->TextRender();
@@ -170,7 +179,7 @@ namespace EroTeam
 			{
 				if(!Preview)
 					M.m_Visibility = std::clamp(M.m_Visibility + (M.m_Present ? Step : -Step), 0.f, 1.f);
-				if(M.m_Visibility > 0)
+				if(Preview ? M.m_Present : M.m_Visibility > 0)
 					Displayed++;
 			}
 		float H = 30 + std::min(Displayed, g_Config.m_EroTeamRows) * 21 + (Count > Rows ? 16 : 0);
@@ -191,7 +200,10 @@ namespace EroTeam
 			G->Ui()->DoLabel(&L, Name, Size * Scale, TEXTALIGN_ML);
 		};
 		float Opacity = (Layout ? Layout[3] : g_Config.m_EroTeamOpacity) * .01f * Fade;
-		R(0, 0, W, H).Draw(Theme.m_Panel.WithAlpha(Opacity), IGraphics::CORNER_ALL, 7 * Scale);
+		if(Style)
+			R(0, 0, W, H).Draw(Theme.m_Panel.WithAlpha(Opacity), IGraphics::CORNER_ALL, Style == 1 ? 7 * Scale : 0);
+		if(Style == 2)
+			R(0, 0, 2, H).Draw(Accent.WithAlpha(Opacity), 0, 0);
 		char Buf[96];
 		str_format(Buf, sizeof(Buf), "%s  %02d", Localize("Team"), Example ? 7 : S.m_Team);
 		Label(R(9, 3, 121, 19), Buf, 12, Accent);
@@ -208,7 +220,7 @@ namespace EroTeam
 						       n;
 			auto &M = S.m_Players[i];
 
-			float A = Example ? 1.f : M.m_Visibility;
+			float A = Preview ? float(Example || M.m_Present) : M.m_Visibility;
 			if(A <= 0 || Visible >= g_Config.m_EroTeamRows)
 				continue;
 			bool Frozen = Example ? n == 2 : M.m_Present && (G->m_aClients[i].m_FreezeEnd > 0 || G->m_aClients[i].m_DeepFrozen);
@@ -240,9 +252,9 @@ namespace EroTeam
 				double Age = Now - Note.m_Start;
 				if(!Example && (!Note.m_Message[0] || Age >= 3.2 || (Note.m_Minor && !g_Config.m_EroTeamSecondary)))
 					continue;
-				float A = Example || !g_Config.m_EroTransitions ? 1.f : std::clamp(float(std::min(Age, 3.2 - Age) / .15), 0.f, 1.f);
+				float A = Example ? 1.f : EroThemes::NoticeOpacity(Age, 3.2f);
 				float B = H + 3 + N++ * 20;
-				R(0, B, W, 18).Draw(Theme.m_Panel.WithAlpha(Opacity * A), IGraphics::CORNER_ALL, 4 * Scale);
+				R(0, B, W, 18).Draw(EroThemes::NoticePanel(Opacity * A), IGraphics::CORNER_ALL, 4 * Scale);
 				if(Example)
 					str_format(Buf, sizeof(Buf), Localize("%s joined the team"), Names[1]);
 				Label(R(7, B, W - 14, 18), Example ? Buf : Note.m_Message, 10, Accent, A);
@@ -361,16 +373,18 @@ namespace EroPerf
 	}
 	void Draw(CGameClient *G, CUIRect Area, bool Preview, float Fade, const int *Layout, CUIRect *Bounds)
 	{
-		const int Mask = g_Config.m_EroPerfMetrics;
+		const int Mask = Preview && !g_Config.m_EroPerfMetrics ? FPS : g_Config.m_EroPerfMetrics;
 		if(!Mask || Fade <= 0)
 			return;
 		const auto &D = Preview && !s_Active ? Example() : s_Data;
 		const auto Theme = EroThemes::Current();
+		const int Style = EroWidgets::Editing ? EroWidgets::Draft[6].Style : g_Config.m_EroPerfStyle;
+		const int ColorId = EroWidgets::Editing ? EroWidgets::Draft[6].Color : g_Config.m_EroPerfColor;
 		auto *Gr = G->Graphics();
 		auto *Text = G->TextRender();
 		const auto Old = Text->GetTextColor();
 		const float Alpha = (Layout?Layout[3]:g_Config.m_EroPerfOpacity) * .01f * Fade;
-		const auto Ink = EroThemes::Readable(Theme.m_Text, Theme.m_Panel);
+		const auto Ink = EroWidgets::Tint(ColorId, EroThemes::Readable(Theme.m_Text, Theme.m_Panel));
 		const auto Accent = EroThemes::Blend(Theme.m_Accent, Ink, .23f);
 		const auto Muted = EroThemes::Blend(Theme.m_Panel, Ink, .72f);
 		const ColorRGBA Alert(1, .51f, .39f);
@@ -392,8 +406,10 @@ namespace EroPerf
 		CUIRect Box{Area.x + (Area.w - W * Scale) * (Layout ? Layout[0] : g_Config.m_EroPerfX) * .01f, Area.y + (Area.h - H * Scale) * (Layout ? Layout[1] : g_Config.m_EroPerfY) * .01f, W * Scale, H * Scale};
 		if(Bounds)
 			*Bounds = Box;
-		Box.Draw(Theme.m_Panel.WithAlpha(Alpha), IGraphics::CORNER_ALL, 7 * Scale);
-		CUIRect{Box.x + 1, Box.y + 6 * Scale, 1.8f * Scale, Box.h - 12 * Scale}.Draw(Accent.WithAlpha(Fade), IGraphics::CORNER_ALL, .8f * Scale);
+		if(Style)
+			Box.Draw(Theme.m_Panel.WithAlpha(Alpha), IGraphics::CORNER_ALL, Style == 1 ? 7 * Scale : 0);
+		if(Style)
+			CUIRect{Box.x + 1, Box.y + 6 * Scale, 1.8f * Scale, Box.h - 12 * Scale}.Draw(Accent.WithAlpha(Fade), IGraphics::CORNER_ALL, .8f * Scale);
 		auto Label = [&](float X, float Y, float Width, float Size, const char *Str, ColorRGBA C) {
 			CUIRect L{Box.x + Scale * X, Box.y + Scale * Y, Width * Scale, (Size + 2) * Scale};
 			Text->TextColor(C.WithAlpha(Fade));
@@ -508,8 +524,11 @@ void CHud::OnWindowResize()
 	ResetHudContainers();
 }
 
+static CEroProgress s_Progress;
+
 void CHud::OnReset()
 {
+	s_Progress = {};
 	EroPerf::Reset();
 	EroTeam::Reset();
 	m_TimeCpDiff = 0.0f;
@@ -580,6 +599,31 @@ void CHud::RenderGameTimer()
 		}
 
 		str_time((int64_t)Time * 100, ETimeFormat::DAYS, aBuf, sizeof(aBuf));
+		const CUIRect Area{0, 0, m_Width, m_Height};
+		const int Slot = g_Config.m_ClDummy;
+		const int Age = Client()->GameTick(Slot) - m_TimeCpLastReceivedTick;
+		float Personal = m_aPlayerRecord[Slot];
+		const int Local = GameClient()->m_Snap.m_LocalClientId;
+		if(EroWidgets::Enabled(5) && GameClient()->m_ReceivedDDNetPlayerFinishTimes && Local >= 0)
+		{
+			const auto &Player = GameClient()->m_aClients[Local];
+			Personal = Player.m_FinishTimeSeconds == FinishTime::NOT_FINISHED_MILLIS ? -1.f : Player.m_FinishTimeSeconds + Player.m_FinishTimeMillis % 1000 / 1000.f;
+		}
+		if(EroWidgets::Enabled(5) && m_TimeCpLastReceivedTick > 0 && Age >= 0 && Age < 6 * Client()->GameTickSpeed() &&
+			!m_ShowFinishTime && GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
+			(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_RACETIME) && Personal > 0 && Personal + m_TimeCpDiff > Time)
+		{
+			char aEstimate[48] = "~ ";
+			str_time_float(Personal + m_TimeCpDiff, ETimeFormat::HOURS_CENTISECS, aEstimate + 2, sizeof(aEstimate) - 2);
+			EroWidgets::Draw(TextRender(), Area, 5, aEstimate);
+		}
+		if(EroWidgets::Enabled(4))
+		{
+			EroWidgets::Draw(TextRender(), Area, 4, aBuf);
+			return;
+		}
+		if(!g_Config.m_ClShowhudTimer)
+			return;
 		float FontSize = 10.0f;
 		static float s_TextWidthM = TextRender()->TextWidth(FontSize, "00:00", -1, -1.0f);
 		static float s_TextWidthH = TextRender()->TextWidth(FontSize, "00:00:00", -1, -1.0f);
@@ -982,7 +1026,7 @@ void CHud::RenderWarmupTimer()
 
 void CHud::RenderTextInfo()
 {
-	int Showfps = g_Config.m_ClShowfps && !(Client()->State() == IClient::STATE_ONLINE && g_Config.m_EroPerfEnabled && (g_Config.m_EroPerfMetrics & EroPerf::FPS));
+	int Showfps = !EroWidgets::Enabled(0) && g_Config.m_ClShowfps && !(Client()->State() == IClient::STATE_ONLINE && g_Config.m_EroPerfEnabled && (g_Config.m_EroPerfMetrics & EroPerf::FPS));
 #if defined(CONF_VIDEORECORDER)
 	if(IVideo::Current())
 		Showfps = 0;
@@ -1017,7 +1061,7 @@ void CHud::RenderTextInfo()
 			TextRender()->RenderTextContainer(m_FPSTextContainerIndex, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor());
 		}
 	}
-	if(g_Config.m_ClShowpred && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+	if(!EroWidgets::Enabled(1) && g_Config.m_ClShowpred && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
 		char aBuf[64];
 		str_format(aBuf, sizeof(aBuf), "%d", Client()->GetPredictionTime());
@@ -1297,6 +1341,41 @@ void CHud::RenderCursor()
 			Alpha /= 2.0f;
 	}
 
+	if(g_Config.m_EroCursor && GameClient()->m_Snap.m_pLocalCharacter && Client()->State() == IClient::STATE_ONLINE)
+	{
+		const auto Ink = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_EroCursorColor));
+		const auto Accent = EroThemes::Blend(EroThemes::Current().m_Accent, Ink, .72f);
+		const float Radius = 10.f * Scale;
+		const int Segments = g_Config.m_EroCursor == 1 ? 24 : 4;
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		for(int Pass = 0; Pass < 2; ++Pass)
+		{
+			Graphics()->SetColor(Pass ? Accent : ColorRGBA(0.f, 0.f, 0.f, .9f));
+			const float Width = (Pass ? 1.f : 2.2f) * Scale;
+			static const auto s_aDirections = [] {
+				std::array<vec2, 24> aPoints;
+				for(int n = 0; n < 24; ++n)
+					aPoints[n] = direction(2.f * pi * n / 24);
+				return aPoints;
+			}();
+			IGraphics::CFreeformItem aEdges[24];
+			vec2 Prev(1, 0);
+			for(int i = 1; i <= Segments; ++i)
+			{
+				const vec2 Next = s_aDirections[(i * (24 / Segments)) % 24];
+				aEdges[i - 1] = IGraphics::CFreeformItem(TargetPos + Prev * (Radius - Width), TargetPos + Prev * (Radius + Width),
+					TargetPos + Next * (Radius - Width), TargetPos + Next * (Radius + Width));
+				Prev = Next;
+			}
+			Graphics()->QuadsDrawFreeform(aEdges, Segments);
+			IGraphics::CQuadItem Dot(TargetPos.x, TargetPos.y, Width * 2, Width * 2);
+			Graphics()->QuadsDraw(&Dot, 1);
+		}
+		Graphics()->QuadsEnd();
+		Graphics()->SetColor(1, 1, 1, 1);
+		return;
+	}
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
 	Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeaponCursors[CurWeapon]);
 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_aCursorOffset[CurWeapon], TargetPos.x, TargetPos.y, Scale, Scale);
@@ -1946,7 +2025,7 @@ void CHud::RenderSpectatorCount()
 
 	float StartX = m_Width - BoxWidth;
 	float StartY = 285.0f - BoxHeight - 4; // 4 units distance to the next display;
-	if(g_Config.m_ClShowhudPlayerPosition || g_Config.m_ClShowhudPlayerSpeed || g_Config.m_ClShowhudPlayerAngle)
+	if((g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) || (g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)) || (g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)))
 	{
 		StartY -= 4;
 	}
@@ -1985,7 +2064,7 @@ void CHud::RenderDummyActions()
 
 	float StartX = m_Width - BoxWidth;
 	float StartY = 285.0f - BoxHeight - 4; // 4 units distance to the next display;
-	if(g_Config.m_ClShowhudPlayerPosition || g_Config.m_ClShowhudPlayerSpeed || g_Config.m_ClShowhudPlayerAngle)
+	if((g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) || (g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)) || (g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)))
 	{
 		StartY -= 4;
 	}
@@ -2038,9 +2117,9 @@ inline int CHud::GetDigitsIndex(int Value, int Max)
 inline float CHud::GetMovementInformationBoxHeight()
 {
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active && (GameClient()->m_Snap.m_SpecInfo.m_SpectatorId == SPEC_FREEVIEW || GameClient()->m_aClients[GameClient()->m_Snap.m_SpecInfo.m_SpectatorId].m_SpecCharPresent))
-		return g_Config.m_ClShowhudPlayerPosition ? 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT + 2.0f : 0.0f;
-	float BoxHeight = 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT * (g_Config.m_ClShowhudPlayerPosition + g_Config.m_ClShowhudPlayerSpeed) + 2.0f * MOVEMENT_INFORMATION_LINE_HEIGHT * g_Config.m_ClShowhudPlayerAngle;
-	if(g_Config.m_ClShowhudPlayerPosition || g_Config.m_ClShowhudPlayerSpeed || g_Config.m_ClShowhudPlayerAngle)
+		return (g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) ? 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT + 2.0f : 0.0f;
+	float BoxHeight = 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT * ((g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) + (g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9))) + 2.0f * MOVEMENT_INFORMATION_LINE_HEIGHT * (g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10));
+	if((g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) || (g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)) || (g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)))
 	{
 		BoxHeight += 2.0f;
 	}
@@ -2127,7 +2206,7 @@ void CHud::RenderMovementInformation()
 	const bool PosOnly = ClientId == SPEC_FREEVIEW || (GameClient()->m_aClients[ClientId].m_SpecCharPresent);
 	// Draw the information depending on settings: Position, speed and target angle
 	// This display is only to present the available information from the last snapshot, not to interpolate or predict
-	if(!g_Config.m_ClShowhudPlayerPosition && (PosOnly || (!g_Config.m_ClShowhudPlayerSpeed && !g_Config.m_ClShowhudPlayerAngle)))
+	if(!(g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) && (PosOnly || (!(g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)) && !(g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)))))
 	{
 		return;
 	}
@@ -2174,9 +2253,9 @@ void CHud::RenderMovementInformation()
 		}
 	}
 
-	const bool ShowDummyPos = HasDummyInfo && g_Config.m_ClShowhudPlayerPosition && g_Config.m_TcShowhudDummyPosition;
-	const bool ShowDummySpeed = HasDummyInfo && !PosOnly && g_Config.m_ClShowhudPlayerSpeed && g_Config.m_TcShowhudDummySpeed;
-	const bool ShowDummyAngle = HasDummyInfo && !PosOnly && g_Config.m_ClShowhudPlayerAngle && g_Config.m_TcShowhudDummyAngle;
+	const bool ShowDummyPos = HasDummyInfo && (g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)) && g_Config.m_TcShowhudDummyPosition && !EroWidgets::Enabled(11);
+	const bool ShowDummySpeed = HasDummyInfo && !PosOnly && (g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)) && g_Config.m_TcShowhudDummySpeed && !EroWidgets::Enabled(14);
+	const bool ShowDummyAngle = HasDummyInfo && !PosOnly && (g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)) && g_Config.m_TcShowhudDummyAngle && !EroWidgets::Enabled(15);
 
 	if(ShowDummyPos)
 		BoxHeight += 2.0f * MOVEMENT_INFORMATION_LINE_HEIGHT;
@@ -2202,7 +2281,7 @@ void CHud::RenderMovementInformation()
 	const float LeftX = StartX + 2.0f;
 	const float RightX = m_Width - 2.0f;
 
-	if(g_Config.m_ClShowhudPlayerPosition)
+	if((g_Config.m_ClShowhudPlayerPosition && !EroWidgets::Enabled(3)))
 	{
 		TextRender()->Text(LeftX, y, Fontsize, Localize("Position:"), -1.0f);
 		y += MOVEMENT_INFORMATION_LINE_HEIGHT;
@@ -2248,7 +2327,7 @@ void CHud::RenderMovementInformation()
 	if(PosOnly)
 		return;
 
-	if(g_Config.m_ClShowhudPlayerSpeed)
+	if((g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)))
 	{
 		TextRender()->Text(LeftX, y, Fontsize, Localize("Speed:"), -1.0f);
 		y += MOVEMENT_INFORMATION_LINE_HEIGHT;
@@ -2285,7 +2364,7 @@ void CHud::RenderMovementInformation()
 		TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 	}
 
-	if(g_Config.m_ClShowhudPlayerAngle)
+	if((g_Config.m_ClShowhudPlayerAngle && !EroWidgets::Enabled(10)))
 	{
 		TextRender()->Text(LeftX, y, Fontsize, Localize("Angle:"), -1.0f);
 		y += MOVEMENT_INFORMATION_LINE_HEIGHT;
@@ -2312,28 +2391,47 @@ void CHud::RenderSpectatorHud()
 
 	// TClient
 	float AdjustedHeight = m_Height - (g_Config.m_TcStatusBar ? g_Config.m_TcStatusBarHeight : 0.0f);
-	// draw the box
-	Graphics()->DrawRect(m_Width - 180.0f, AdjustedHeight - 15.0f, 180.0f, 15.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_TL, 5.0f);
-
-	// draw the text
-	char aBuf[128];
-	if(GameClient()->m_MultiViewActivated)
+	const int Id = GameClient()->m_Snap.m_SpecInfo.m_SpectatorId;
+	const bool Following = !GameClient()->m_MultiViewActivated && Id >= 0 && Id < MAX_CLIENTS && GameClient()->m_aClients[Id].m_Active;
+	const float Width = std::min(m_Width - 6, Following ? 176.f : 112.f);
+	CUIRect Panel{m_Width - Width - 3, AdjustedHeight - 21, Width, 19};
+	Panel.Draw(EroThemes::NoticePanel(.9f), IGraphics::CORNER_ALL, 4);
+	CUIRect Label = Panel;
+	Label.VSplitRight(37, &Label, nullptr);
+	Label.VSplitLeft(4, nullptr, &Label);
+	if(Following)
 	{
-		str_copy(aBuf, Localize("Multi-View"));
-	}
-	else if(GameClient()->m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW)
-	{
-		const auto &Player = GameClient()->m_aClients[GameClient()->m_Snap.m_SpecInfo.m_SpectatorId];
+		const auto &Player = GameClient()->m_aClients[Id];
+		auto Tee = Player.m_RenderInfo;
+		Tee.m_Size = 15;
+		CUIRect Avatar;
+		Label.VSplitLeft(19, &Avatar, &Label);
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_NORMAL, vec2(1, 0), Avatar.Center() + vec2(0, 1));
+		char aName[128];
 		if(g_Config.m_ClShowIds)
-			str_format(aBuf, sizeof(aBuf), Localize("Following %d: %s", "Spectating"), Player.ClientId(), Player.m_aName);
+			str_format(aName, sizeof(aName), Localize("Following %d: %s", "Spectating"), Id, Player.m_aName);
 		else
-			str_format(aBuf, sizeof(aBuf), Localize("Following %s", "Spectating"), Player.m_aName);
+			str_format(aName, sizeof(aName), Localize("Following %s", "Spectating"), Player.m_aName);
+		const auto *pInfo = GameClient()->m_Snap.m_apPlayerInfos[Id];
+		CUIRect Name, Detail;
+		Label.HSplitTop(10, &Name, &Detail);
+		SLabelProperties Props;
+		Props.m_EllipsisAtEnd = true;
+		Props.m_MaxWidth = Label.w;
+		Ui()->DoLabel(&Name, aName, 7, TEXTALIGN_ML, Props);
+		char aDetail[96];
+		str_copy(aDetail, Player.m_aClan);
+		if(pInfo && pInfo->m_Latency >= 0 && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+		{
+			char aPing[32];
+			str_format(aPing, sizeof(aPing), Localize("%d ms"), pInfo->m_Latency);
+			str_format(aDetail, sizeof(aDetail), "%s%s%s", Player.m_aClan, Player.m_aClan[0] ? " · " : "", aPing);
+		}
+		Props.SetColor(ColorRGBA(.81f, .81f, .84f, 1));
+		Ui()->DoLabel(&Detail, aDetail, 6, TEXTALIGN_ML, Props);
 	}
 	else
-	{
-		str_copy(aBuf, Localize("Free-View"));
-	}
-	TextRender()->Text(m_Width - 174.0f, AdjustedHeight - 15.0f + (15.f - 8.f) / 2.f, 8.0f, aBuf, -1.0f);
+		Ui()->DoLabel(&Label, GameClient()->m_MultiViewActivated ? Localize("Multi-View") : Localize("Free-View"), 7, TEXTALIGN_ML);
 
 	// draw the camera info
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK && GameClient()->m_Camera.SpectatingPlayer() && GameClient()->m_Camera.CanUseAutoSpecCamera() && g_Config.m_ClSpecAutoSync)
@@ -2346,20 +2444,22 @@ void CHud::RenderSpectatorHud()
 		constexpr float IconWidth = 6.0f;
 		constexpr float Padding = 3.0f;
 		const float TagWidth = IconWidth + TextWidth + Padding * 3.0f;
-		const float TagX = m_Width - RightMargin - TagWidth;
-		Graphics()->DrawRect(TagX, m_Height - 12.0f, TagWidth, 10.0f, ColorRGBA(1.0f, 1.0f, 1.0f, AutoSpecCameraEnabled ? 0.50f : 0.10f), IGraphics::CORNER_ALL, 2.5f);
+		const float TagX = Panel.x + Panel.w - RightMargin - TagWidth;
+		Graphics()->DrawRect(TagX, AdjustedHeight - 16.5f, TagWidth, 10.0f, EroThemes::Current().m_Accent.WithAlpha(AutoSpecCameraEnabled ? .42f : .1f), IGraphics::CORNER_ALL, 2.5f);
 		TextRender()->TextColor(1, 1, 1, AutoSpecCameraEnabled ? 1.0f : 0.65f);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		TextRender()->Text(TagX + Padding, m_Height - 10.0f, 6.0f, FontIcon::CAMERA, -1.0f);
+		TextRender()->Text(TagX + Padding, AdjustedHeight - 14.5f, 6.0f, FontIcon::CAMERA, -1.0f);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-		TextRender()->Text(TagX + Padding + IconWidth + Padding, m_Height - 10.0f, 6.0f, pLabelText, -1.0f);
+		TextRender()->Text(TagX + Padding + IconWidth + Padding, AdjustedHeight - 14.5f, 6.0f, pLabelText, -1.0f);
 		TextRender()->TextColor(1, 1, 1, 1);
 	}
 }
 
 void CHud::RenderLocalTime(float x)
 {
-	if(!g_Config.m_ClShowLocalTimeAlways && !GameClient()->m_Scoreboard.IsActive())
+	if(EroWidgets::Enabled(12))
+		return;
+	if(!g_Config.m_ClShowLocalTimeAlways && (!g_Config.m_EroTabClock || !GameClient()->m_Scoreboard.IsActive()))
 		return;
 
 	const bool Seconds = g_Config.m_TcShowLocalTimeSeconds; // TClient
@@ -2434,10 +2534,52 @@ void CHud::OnRender()
 	if(!GameClient()->m_Snap.m_pGameInfoObj)
 		return;
 
+	const auto &Snap = GameClient()->m_Snap;
+	const auto *pInfo = Snap.m_pGameInfoObj;
+	const int Tick = Client()->GameTick(g_Config.m_ClDummy);
+	const int Hz = Client()->GameTickSpeed();
+	if(!EroWidgets::Enabled(8) || Client()->State() != IClient::STATE_ONLINE || Snap.m_SpecInfo.m_Active || Snap.m_LocalClientId < 0)
+		s_Progress.Interrupt();
+	else if(Snap.m_pLocalCharacter && (pInfo->m_GameStateFlags & GAMESTATEFLAG_RACETIME) && pInfo->m_WarmupTimer <= 0 && pInfo->m_WarmupTimer >= -Tick)
+	{
+		auto *pMap = Collision();
+		const int Tiles = pMap->GetWidth() * pMap->GetHeight();
+		auto Checkpoint = [&](int Index) {
+			return std::max(pMap->IsTimeCheckpoint(Index), pMap->IsFrontTimeCheckpoint(Index));
+		};
+		// Amortize map inspection so a large map never blocks the first frame.
+		for(int n = 0; n < 1024 && s_Progress.m_Scanned < Tiles; ++n)
+		{
+			const int Cp = Checkpoint(s_Progress.m_Scanned++);
+			if(Cp >= 0 && Cp < 25)
+				s_Progress.m_Mask |= 1u << Cp;
+		}
+		const vec2 Pos(Snap.m_pLocalCharacter->m_X, Snap.m_pLocalCharacter->m_Y);
+		s_Progress.Observe(Snap.m_LocalClientId, -pInfo->m_WarmupTimer, Tick, Hz, Pos.x, Pos.y, Checkpoint(pMap->GetPureMapIndex(Pos)), s_Progress.m_Scanned == Tiles);
+	}
+	else if(s_Progress.m_Finished < 0 || Tick - s_Progress.m_Finished > 3 * Hz)
+		s_Progress.Interrupt();
+
 	m_Width = 300.0f * Graphics()->ScreenAspect();
 	m_Height = 300.0f;
 	Graphics()->MapScreenToSize(m_Width, m_Height);
 
+	if(!EroWidgets::Editing && (GameClient()->m_Spectator.IsActive() || (GameClient()->m_Scoreboard.IsActive() && !GameClient()->m_Chat.IsActive() && !GameClient()->m_Menus.IsActive())))
+	{
+		EroPerf::s_TeamBounds = EroPerf::s_PerfBounds = {};
+		if(!GameClient()->m_Spectator.IsActive() && g_Config.m_ClShowhud)
+		{
+			if(EroWidgets::Enabled(12))
+			{
+				char aTime[16];
+				str_timestamp_format(aTime, sizeof(aTime), g_Config.m_TcShowLocalTimeSeconds ? "%H:%M:%S" : "%H:%M");
+				EroWidgets::Draw(TextRender(), {0, 0, m_Width, m_Height}, 12, aTime);
+			}
+			else
+				RenderLocalTime(m_Width * 3 / 7);
+		}
+		return;
+	}
 #if defined(CONF_VIDEORECORDER)
 	if((IVideo::Current() && g_Config.m_ClVideoShowhud) || (!IVideo::Current() && g_Config.m_ClShowhud))
 #else
@@ -2477,7 +2619,7 @@ void CHud::OnRender()
 			RenderSpectatorHud();
 		}
 
-		if(g_Config.m_ClShowhudTimer)
+		if(g_Config.m_ClShowhudTimer || EroWidgets::Enabled(4) || EroWidgets::Enabled(5))
 			RenderGameTimer();
 		RenderPauseNotification();
 		RenderSuddenDeath();
@@ -2486,6 +2628,100 @@ void CHud::OnRender()
 		RenderDummyActions();
 		RenderWarmupTimer();
 		RenderTextInfo();
+		const CUIRect Area{0, 0, m_Width, m_Height};
+		for(int i = 0; i < 4; ++i)
+		{
+			if(!EroWidgets::Enabled(i))
+				continue;
+			char aValue[64];
+			if(i == 0)
+				str_format(aValue, sizeof(aValue), "%d FPS", round_to_int(1.f / std::max(.000001f, Client()->FrameTimeAverage())));
+			else if(i == 1 && Client()->State() == IClient::STATE_ONLINE)
+				str_format(aValue, sizeof(aValue), "Pred %d ms", Client()->GetPredictionTime());
+			else if(i == 2 && GameClient()->m_Snap.m_pLocalInfo)
+				str_format(aValue, sizeof(aValue), "Ping %d ms", GameClient()->m_Snap.m_pLocalInfo->m_Latency);
+			else if(i == 3 && GameClient()->m_Snap.m_pLocalCharacter)
+				str_format(aValue, sizeof(aValue), "%.2f / %.2f", GameClient()->m_LocalCharacterPos.x / 32, GameClient()->m_LocalCharacterPos.y / 32);
+			else
+				continue;
+			EroWidgets::Draw(TextRender(), Area, i, aValue);
+		}
+		const int Local = GameClient()->m_Snap.m_LocalClientId;
+		if(EroWidgets::Enabled(8))
+		{
+			char aProgress[64];
+			if(s_Progress.m_Value < 0)
+				str_format(aProgress, sizeof(aProgress), "%s —", Localize("Map progress"));
+			else
+				str_format(aProgress, sizeof(aProgress), "%s %s%d%%", Localize("Map progress"), s_Progress.m_Value == 100 ? "" : "~", s_Progress.m_Value);
+			EroWidgets::Draw(TextRender(), Area, 8, aProgress);
+		}
+		if((EroWidgets::Enabled(9) || EroWidgets::Enabled(10)) && Local >= 0 && GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active)
+		{
+			const auto Info = GetMovementInformation(Local, g_Config.m_ClDummy);
+			char aValue[96];
+			if(EroWidgets::Enabled(9))
+			{
+				str_format(aValue, sizeof(aValue), "%s %.2f / %.2f", Localize("Speed"), Info.m_Speed.x, Info.m_Speed.y);
+				EroWidgets::Draw(TextRender(), Area, 9, aValue);
+			}
+			if(EroWidgets::Enabled(10))
+			{
+				str_format(aValue, sizeof(aValue), "%.1f°", Info.m_Angle);
+				EroWidgets::Draw(TextRender(), Area, 10, aValue);
+			}
+		}
+		if((EroWidgets::Enabled(11) || EroWidgets::Enabled(14) || EroWidgets::Enabled(15)) && Client()->DummyConnected())
+		{
+			const int Conn = !g_Config.m_ClDummy;
+			const int Id = GameClient()->m_aLocalIds[Conn];
+			if(Id >= 0 && GameClient()->m_Snap.m_aCharacters[Id].m_Active)
+			{
+				const auto Info = GetMovementInformation(Id, Conn);
+				char aValue[80];
+				if(EroWidgets::Enabled(11))
+				{
+					str_format(aValue, sizeof(aValue), "%s %.2f / %.2f", Localize("Dummy"), Info.m_Pos.x, Info.m_Pos.y);
+					EroWidgets::Draw(TextRender(), Area, 11, aValue);
+				}
+				if(EroWidgets::Enabled(14))
+				{
+					str_format(aValue, sizeof(aValue), "%s %.2f / %.2f", Localize("Dummy speed"), Info.m_Speed.x, Info.m_Speed.y);
+					EroWidgets::Draw(TextRender(), Area, 14, aValue);
+				}
+				if(EroWidgets::Enabled(15))
+				{
+					str_format(aValue, sizeof(aValue), "%s %.1f°", Localize("Dummy angle"), Info.m_Angle);
+					EroWidgets::Draw(TextRender(), Area, 15, aValue);
+				}
+			}
+		}
+		if(EroWidgets::Enabled(12))
+		{
+			char aTime[16];
+			str_timestamp_format(aTime, sizeof(aTime), g_Config.m_TcShowLocalTimeSeconds ? "%H:%M:%S" : "%H:%M");
+			EroWidgets::Draw(TextRender(), Area, 12, aTime);
+		}
+		if(g_Config.m_EroMentionFlash && EroWidgets::Sender[0])
+		{
+			const float Fade = EroThemes::NoticeOpacity(float(EroMotion::Now() - EroWidgets::Mention), 3.f);
+			if(Fade > 0)
+			{
+				const auto Old = TextRender()->GetTextColor();
+				char aNotice[96];
+				str_format(aNotice, sizeof(aNotice), "@ %s", EroWidgets::Sender);
+				const auto Theme = EroThemes::Current();
+				const float Width = TextRender()->TextWidth(6.5f, aNotice);
+				const float Y = 37.f - (1.f - Fade) * 3.f;
+				CUIRect{(m_Width - Width) / 2 - 5, Y, Width + 10, 11}.Draw(Theme.m_Panel.WithAlpha(.94f * Fade), IGraphics::CORNER_ALL, 4);
+				TextRender()->TextColor(Theme.m_Text.WithAlpha(Fade));
+				const auto Outline = TextRender()->GetTextOutlineColor();
+				TextRender()->TextOutlineColor(Outline.WithAlpha(Outline.a * Fade));
+				TextRender()->Text((m_Width - Width) / 2, Y + 2, 6.5f, aNotice);
+				TextRender()->TextOutlineColor(Outline);
+				TextRender()->TextColor(Old);
+			}
+		}
 		GameClient()->m_TClient.RenderCenterLines();
 		RenderLocalTime((m_Width / 7) * 3);
 		if(Client()->State() != IClient::STATE_DEMOPLAYBACK)
@@ -2502,22 +2738,23 @@ void CHud::OnRender()
 			str_format(aLine, sizeof(aLine), Localize("Finish %.3f s · Freezes %s"), A.m_Finish / 1000., aFrozen);
 			const float Width = std::min(178.f, m_Width - 10);
 			CUIRect Summary{(m_Width - Width) / 2, 224, Width, 13};
-			const auto Theme = EroThemes::Current();
-			Summary.Draw(Theme.m_Panel.WithAlpha(.92f), IGraphics::CORNER_ALL, 3);
+			const float Fade = EroThemes::NoticeOpacity(6.f - float(EroSession::SummaryUntil - time_get()) / time_freq(), 6.f);
+			Summary.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 3);
 			SLabelProperties Props;
-			Props.SetColor(EroThemes::Readable(Theme.m_Text, Theme.m_Panel));
+			Props.SetColor(ColorRGBA(1, 1, 1, Fade));
 			Ui()->DoLabel(&Summary, aLine, 6, TEXTALIGN_MC, Props);
 		}
 		if(g_Config.m_ClShowRecord)
 			RenderRecord();
-		if((EroPerf::s_Active || g_Config.m_EroTeamHud) && g_Config.m_ClShowhud)
+		EroPerf::s_TeamBounds = EroPerf::s_PerfBounds = {};
+		if(!EroWidgets::Editing && (EroPerf::s_Active || g_Config.m_EroTeamHud) && g_Config.m_ClShowhud)
 		{
 			auto Previous = Graphics()->GetScreen();
 			Graphics()->MapScreenToSize(m_Width * 2, m_Height * 2);
 			if(g_Config.m_EroTeamHud)
-				EroTeam::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false);
+				EroTeam::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, nullptr, &EroPerf::s_TeamBounds);
 			if(EroPerf::s_Active && !GameClient()->m_Scoreboard.IsActive())
-				EroPerf::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, EroPerf::s_Fade);
+				EroPerf::Draw(GameClient(), CUIRect{6, 6, m_Width * 2 - 12, m_Height * 2 - 12}, false, EroPerf::s_Fade, nullptr, &EroPerf::s_PerfBounds);
 			Graphics()->MapScreen(Previous);
 		}
 	}
@@ -2526,6 +2763,12 @@ void CHud::OnRender()
 
 void CHud::OnMessage(int MsgType, void *pRawMsg)
 {
+	if(MsgType == NETMSGTYPE_SV_RACEFINISH && EroWidgets::Enabled(8))
+	{
+		const auto *pFinish = static_cast<CNetMsg_Sv_RaceFinish *>(pRawMsg);
+		if(pFinish->m_ClientId == GameClient()->m_Snap.m_LocalClientId && pFinish->m_Time > 0)
+			s_Progress.Finish(pFinish->m_ClientId, Client()->GameTick(g_Config.m_ClDummy));
+	}
 	if(MsgType == NETMSGTYPE_SV_DDRACETIME || MsgType == NETMSGTYPE_SV_DDRACETIMELEGACY)
 	{
 		CNetMsg_Sv_DDRaceTime *pMsg = (CNetMsg_Sv_DDRaceTime *)pRawMsg;

@@ -101,22 +101,9 @@ bool CCommandProcessorFragment_OpenGL3_3::Cmd_Init(const SCommand_Init *pCommand
 	m_LastClipEnable = false;
 	m_pPrimitiveProgram = new CGLSLPrimitiveProgram;
 	m_pPrimitiveProgramTextured = new CGLSLPrimitiveProgram;
-	m_pTileProgram = new CGLSLTileProgram;
-	m_pTileProgramTextured = new CGLSLTileProgram;
 	m_pPrimitive3DProgram = new CGLSLPrimitiveProgram;
 	m_pPrimitive3DProgramTextured = new CGLSLPrimitiveProgram;
-	m_pBorderTileProgram = new CGLSLTileProgram;
-	m_pBorderTileProgramTextured = new CGLSLTileProgram;
-	m_pQuadProgram = new CGLSLQuadProgram;
-	m_pQuadProgramTextured = new CGLSLQuadProgram;
-	m_pQuadProgramGrouped = new CGLSLQuadProgram;
-	m_pQuadProgramTexturedGrouped = new CGLSLQuadProgram;
 	m_pTextProgram = new CGLSLTextProgram;
-	m_pPrimitiveExProgram = new CGLSLPrimitiveExProgram;
-	m_pPrimitiveExProgramTextured = new CGLSLPrimitiveExProgram;
-	m_pPrimitiveExProgramRotationless = new CGLSLPrimitiveExProgram;
-	m_pPrimitiveExProgramTexturedRotationless = new CGLSLPrimitiveExProgram;
-	m_pSpriteProgramMultiple = new CGLSLSpriteMultipleProgram;
 	m_LastProgramId = 0;
 
 	CGLSLCompiler ShaderCompiler(g_Config.m_GfxGLMajor, g_Config.m_GfxGLMinor, g_Config.m_GfxGLPatch, m_IsOpenGLES, m_OpenGLTextureLodBIAS / 1000.0f);
@@ -200,166 +187,239 @@ bool CCommandProcessorFragment_OpenGL3_3::Cmd_Init(const SCommand_Init *pCommand
 		m_pPrimitive3DProgramTextured->m_LocTextureSampler = m_pPrimitive3DProgramTextured->GetUniformLoc("gTextureSampler");
 	}
 
+	for(int Variant = 0; Variant < 3; ++Variant)
 	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
+		auto &Programs = m_aPrograms[Variant];
+		auto DefineVariant = [&]() { ShaderCompiler.AddDefine("ERO_VARIANT", std::to_string(Variant).c_str()); };
+		Programs.m_pTileProgramTextured = new CGLSLTileProgram;
+		Programs.m_pQuadProgramTextured = new CGLSLQuadProgram;
+		Programs.m_pQuadProgramTexturedGrouped = new CGLSLQuadProgram;
+		if(Variant != 2)
+		{
+			Programs.m_pTileProgram = new CGLSLTileProgram;
+			Programs.m_pBorderTileProgram = new CGLSLTileProgram;
+			Programs.m_pBorderTileProgramTextured = new CGLSLTileProgram;
+			Programs.m_pQuadProgram = new CGLSLQuadProgram;
+			Programs.m_pQuadProgramGrouped = new CGLSLQuadProgram;
+			Programs.m_pPrimitiveExProgram = new CGLSLPrimitiveExProgram;
+			Programs.m_pPrimitiveExProgramTextured = new CGLSLPrimitiveExProgram;
+			Programs.m_pPrimitiveExProgramRotationless = new CGLSLPrimitiveExProgram;
+			Programs.m_pPrimitiveExProgramTexturedRotationless = new CGLSLPrimitiveExProgram;
+			Programs.m_pSpriteProgramMultiple = new CGLSLSpriteMultipleProgram;
+		}
+		if(Variant != 2)
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
 
-		m_pTileProgram->CreateProgram();
-		m_pTileProgram->AddShader(&VertexShader);
-		m_pTileProgram->AddShader(&FragmentShader);
-		m_pTileProgram->LinkProgram();
+			Programs.m_pTileProgram->CreateProgram();
+			Programs.m_pTileProgram->AddShader(&VertexShader);
+			Programs.m_pTileProgram->AddShader(&FragmentShader);
+			Programs.m_pTileProgram->LinkProgram();
 
-		UseProgram(m_pTileProgram);
+			UseProgram(Programs.m_pTileProgram);
 
-		m_pTileProgram->m_LocPos = m_pTileProgram->GetUniformLoc("gPos");
-		m_pTileProgram->m_LocColor = m_pTileProgram->GetUniformLoc("gVertColor");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_TILE_TEXTURED", "");
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
+			Programs.m_pTileProgram->m_LocPos = Programs.m_pTileProgram->GetUniformLoc("gPos");
+			Programs.m_pTileProgram->m_LocColor = Programs.m_pTileProgram->GetUniformLoc("gVertColor");
+		}
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_TILE_TEXTURED", "");
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pTileProgramTextured->CreateProgram();
+			Programs.m_pTileProgramTextured->AddShader(&VertexShader);
+			Programs.m_pTileProgramTextured->AddShader(&FragmentShader);
+			Programs.m_pTileProgramTextured->LinkProgram();
+
+			UseProgram(Programs.m_pTileProgramTextured);
+
+			Programs.m_pTileProgramTextured->m_LocPos = Programs.m_pTileProgramTextured->GetUniformLoc("gPos");
+			Programs.m_pTileProgramTextured->m_LocTextureSampler = Programs.m_pTileProgramTextured->GetUniformLoc("gTextureSampler");
+			Programs.m_pTileProgramTextured->m_LocColor = Programs.m_pTileProgramTextured->GetUniformLoc("gVertColor");
+		}
+		if(Variant != 2)
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pBorderTileProgram->CreateProgram();
+			Programs.m_pBorderTileProgram->AddShader(&VertexShader);
+			Programs.m_pBorderTileProgram->AddShader(&FragmentShader);
+			Programs.m_pBorderTileProgram->LinkProgram();
+
+			UseProgram(Programs.m_pBorderTileProgram);
+
+			Programs.m_pBorderTileProgram->m_LocPos = Programs.m_pBorderTileProgram->GetUniformLoc("gPos");
+			Programs.m_pBorderTileProgram->m_LocColor = Programs.m_pBorderTileProgram->GetUniformLoc("gVertColor");
+			Programs.m_pBorderTileProgram->m_LocOffset = Programs.m_pBorderTileProgram->GetUniformLoc("gOffset");
+			Programs.m_pBorderTileProgram->m_LocScale = Programs.m_pBorderTileProgram->GetUniformLoc("gScale");
+		}
+		if(Variant != 2)
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_TILE_TEXTURED", "");
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pBorderTileProgramTextured->CreateProgram();
+			Programs.m_pBorderTileProgramTextured->AddShader(&VertexShader);
+			Programs.m_pBorderTileProgramTextured->AddShader(&FragmentShader);
+			Programs.m_pBorderTileProgramTextured->LinkProgram();
+
+			UseProgram(Programs.m_pBorderTileProgramTextured);
+
+			Programs.m_pBorderTileProgramTextured->m_LocPos = Programs.m_pBorderTileProgramTextured->GetUniformLoc("gPos");
+			Programs.m_pBorderTileProgramTextured->m_LocTextureSampler = Programs.m_pBorderTileProgramTextured->GetUniformLoc("gTextureSampler");
+			Programs.m_pBorderTileProgramTextured->m_LocColor = Programs.m_pBorderTileProgramTextured->GetUniformLoc("gVertColor");
+			Programs.m_pBorderTileProgramTextured->m_LocOffset = Programs.m_pBorderTileProgramTextured->GetUniformLoc("gOffset");
+			Programs.m_pBorderTileProgramTextured->m_LocScale = Programs.m_pBorderTileProgramTextured->GetUniformLoc("gScale");
+		}
+		if(Variant != 2)
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_MAX_QUADS", std::to_string(m_MaxQuadsAtOnce).c_str());
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pQuadProgram->CreateProgram();
+			Programs.m_pQuadProgram->AddShader(&VertexShader);
+			Programs.m_pQuadProgram->AddShader(&FragmentShader);
+			Programs.m_pQuadProgram->LinkProgram();
+
+			UseProgram(Programs.m_pQuadProgram);
+
+			Programs.m_pQuadProgram->m_LocPos = Programs.m_pQuadProgram->GetUniformLoc("gPos");
+			Programs.m_pQuadProgram->m_LocColors = Programs.m_pQuadProgram->GetUniformLoc("gVertColors");
+			Programs.m_pQuadProgram->m_LocRotations = Programs.m_pQuadProgram->GetUniformLoc("gRotations");
+			Programs.m_pQuadProgram->m_LocOffsets = Programs.m_pQuadProgram->GetUniformLoc("gOffsets");
+			Programs.m_pQuadProgram->m_LocQuadOffset = Programs.m_pQuadProgram->GetUniformLoc("gQuadOffset");
+		}
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_QUAD_TEXTURED", "");
+			ShaderCompiler.AddDefine("TW_MAX_QUADS", std::to_string(m_MaxQuadsAtOnce).c_str());
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pQuadProgramTextured->CreateProgram();
+			Programs.m_pQuadProgramTextured->AddShader(&VertexShader);
+			Programs.m_pQuadProgramTextured->AddShader(&FragmentShader);
+			Programs.m_pQuadProgramTextured->LinkProgram();
+
+			UseProgram(Programs.m_pQuadProgramTextured);
+
+			Programs.m_pQuadProgramTextured->m_LocPos = Programs.m_pQuadProgramTextured->GetUniformLoc("gPos");
+			Programs.m_pQuadProgramTextured->m_LocTextureSampler = Programs.m_pQuadProgramTextured->GetUniformLoc("gTextureSampler");
+			Programs.m_pQuadProgramTextured->m_LocColors = Programs.m_pQuadProgramTextured->GetUniformLoc("gVertColors");
+			Programs.m_pQuadProgramTextured->m_LocRotations = Programs.m_pQuadProgramTextured->GetUniformLoc("gRotations");
+			Programs.m_pQuadProgramTextured->m_LocOffsets = Programs.m_pQuadProgramTextured->GetUniformLoc("gOffsets");
+			Programs.m_pQuadProgramTextured->m_LocQuadOffset = Programs.m_pQuadProgramTextured->GetUniformLoc("gQuadOffset");
+		}
+		if(Variant != 2)
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_QUAD_GROUPED", "");
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pQuadProgramGrouped->CreateProgram();
+			Programs.m_pQuadProgramGrouped->AddShader(&VertexShader);
+			Programs.m_pQuadProgramGrouped->AddShader(&FragmentShader);
+			Programs.m_pQuadProgramGrouped->LinkProgram();
+
+			UseProgram(Programs.m_pQuadProgramGrouped);
+
+			Programs.m_pQuadProgramGrouped->m_LocPos = Programs.m_pQuadProgramGrouped->GetUniformLoc("gPos");
+			Programs.m_pQuadProgramGrouped->m_LocColors = Programs.m_pQuadProgramGrouped->GetUniformLoc("gVertColors");
+			Programs.m_pQuadProgramGrouped->m_LocRotations = Programs.m_pQuadProgramGrouped->GetUniformLoc("gRotations");
+			Programs.m_pQuadProgramGrouped->m_LocOffsets = Programs.m_pQuadProgramGrouped->GetUniformLoc("gOffsets");
+		}
+		{
+			CGLSL VertexShader;
+			CGLSL FragmentShader;
+			ShaderCompiler.AddDefine("TW_QUAD_TEXTURED", "");
+			ShaderCompiler.AddDefine("TW_QUAD_GROUPED", "");
+			VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
+
+			Programs.m_pQuadProgramTexturedGrouped->CreateProgram();
+			Programs.m_pQuadProgramTexturedGrouped->AddShader(&VertexShader);
+			Programs.m_pQuadProgramTexturedGrouped->AddShader(&FragmentShader);
+			Programs.m_pQuadProgramTexturedGrouped->LinkProgram();
+
+			UseProgram(Programs.m_pQuadProgramTexturedGrouped);
+
+			Programs.m_pQuadProgramTexturedGrouped->m_LocPos = Programs.m_pQuadProgramTexturedGrouped->GetUniformLoc("gPos");
+			Programs.m_pQuadProgramTexturedGrouped->m_LocTextureSampler = Programs.m_pQuadProgramTexturedGrouped->GetUniformLoc("gTextureSampler");
+			Programs.m_pQuadProgramTexturedGrouped->m_LocColors = Programs.m_pQuadProgramTexturedGrouped->GetUniformLoc("gVertColors");
+			Programs.m_pQuadProgramTexturedGrouped->m_LocRotations = Programs.m_pQuadProgramTexturedGrouped->GetUniformLoc("gRotations");
+			Programs.m_pQuadProgramTexturedGrouped->m_LocOffsets = Programs.m_pQuadProgramTexturedGrouped->GetUniformLoc("gOffsets");
+		}
+		if(Variant == 2)
+			continue;
+		DefineVariant();
+		InitPrimExProgram(Programs.m_pPrimitiveExProgram, &ShaderCompiler, pCommand->m_pStorage, false, false);
 		ShaderCompiler.ClearDefines();
-
-		m_pTileProgramTextured->CreateProgram();
-		m_pTileProgramTextured->AddShader(&VertexShader);
-		m_pTileProgramTextured->AddShader(&FragmentShader);
-		m_pTileProgramTextured->LinkProgram();
-
-		UseProgram(m_pTileProgramTextured);
-
-		m_pTileProgramTextured->m_LocPos = m_pTileProgramTextured->GetUniformLoc("gPos");
-		m_pTileProgramTextured->m_LocTextureSampler = m_pTileProgramTextured->GetUniformLoc("gTextureSampler");
-		m_pTileProgramTextured->m_LocColor = m_pTileProgramTextured->GetUniformLoc("gVertColor");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
+		DefineVariant();
+		InitPrimExProgram(Programs.m_pPrimitiveExProgramTextured, &ShaderCompiler, pCommand->m_pStorage, true, false);
 		ShaderCompiler.ClearDefines();
-
-		m_pBorderTileProgram->CreateProgram();
-		m_pBorderTileProgram->AddShader(&VertexShader);
-		m_pBorderTileProgram->AddShader(&FragmentShader);
-		m_pBorderTileProgram->LinkProgram();
-
-		UseProgram(m_pBorderTileProgram);
-
-		m_pBorderTileProgram->m_LocPos = m_pBorderTileProgram->GetUniformLoc("gPos");
-		m_pBorderTileProgram->m_LocColor = m_pBorderTileProgram->GetUniformLoc("gVertColor");
-		m_pBorderTileProgram->m_LocOffset = m_pBorderTileProgram->GetUniformLoc("gOffset");
-		m_pBorderTileProgram->m_LocScale = m_pBorderTileProgram->GetUniformLoc("gScale");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_TILE_TEXTURED", "");
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
+		DefineVariant();
+		InitPrimExProgram(Programs.m_pPrimitiveExProgramRotationless, &ShaderCompiler, pCommand->m_pStorage, false, true);
 		ShaderCompiler.ClearDefines();
-
-		m_pBorderTileProgramTextured->CreateProgram();
-		m_pBorderTileProgramTextured->AddShader(&VertexShader);
-		m_pBorderTileProgramTextured->AddShader(&FragmentShader);
-		m_pBorderTileProgramTextured->LinkProgram();
-
-		UseProgram(m_pBorderTileProgramTextured);
-
-		m_pBorderTileProgramTextured->m_LocPos = m_pBorderTileProgramTextured->GetUniformLoc("gPos");
-		m_pBorderTileProgramTextured->m_LocTextureSampler = m_pBorderTileProgramTextured->GetUniformLoc("gTextureSampler");
-		m_pBorderTileProgramTextured->m_LocColor = m_pBorderTileProgramTextured->GetUniformLoc("gVertColor");
-		m_pBorderTileProgramTextured->m_LocOffset = m_pBorderTileProgramTextured->GetUniformLoc("gOffset");
-		m_pBorderTileProgramTextured->m_LocScale = m_pBorderTileProgramTextured->GetUniformLoc("gScale");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_MAX_QUADS", std::to_string(m_MaxQuadsAtOnce).c_str());
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
+		DefineVariant();
+		InitPrimExProgram(Programs.m_pPrimitiveExProgramTexturedRotationless, &ShaderCompiler, pCommand->m_pStorage, true, true);
 		ShaderCompiler.ClearDefines();
+		{
+			CGLSL PrimitiveVertexShader;
+			CGLSL PrimitiveFragmentShader;
+			PrimitiveVertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/spritemulti.vert", GL_VERTEX_SHADER);
+			DefineVariant();
+			PrimitiveFragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/spritemulti.frag", GL_FRAGMENT_SHADER);
+			ShaderCompiler.ClearDefines();
 
-		m_pQuadProgram->CreateProgram();
-		m_pQuadProgram->AddShader(&VertexShader);
-		m_pQuadProgram->AddShader(&FragmentShader);
-		m_pQuadProgram->LinkProgram();
+			Programs.m_pSpriteProgramMultiple->CreateProgram();
+			Programs.m_pSpriteProgramMultiple->AddShader(&PrimitiveVertexShader);
+			Programs.m_pSpriteProgramMultiple->AddShader(&PrimitiveFragmentShader);
+			Programs.m_pSpriteProgramMultiple->LinkProgram();
 
-		UseProgram(m_pQuadProgram);
+			UseProgram(Programs.m_pSpriteProgramMultiple);
 
-		m_pQuadProgram->m_LocPos = m_pQuadProgram->GetUniformLoc("gPos");
-		m_pQuadProgram->m_LocColors = m_pQuadProgram->GetUniformLoc("gVertColors");
-		m_pQuadProgram->m_LocRotations = m_pQuadProgram->GetUniformLoc("gRotations");
-		m_pQuadProgram->m_LocOffsets = m_pQuadProgram->GetUniformLoc("gOffsets");
-		m_pQuadProgram->m_LocQuadOffset = m_pQuadProgram->GetUniformLoc("gQuadOffset");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_QUAD_TEXTURED", "");
-		ShaderCompiler.AddDefine("TW_MAX_QUADS", std::to_string(m_MaxQuadsAtOnce).c_str());
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
-		ShaderCompiler.ClearDefines();
+			Programs.m_pSpriteProgramMultiple->m_LocPos = Programs.m_pSpriteProgramMultiple->GetUniformLoc("gPos");
+			Programs.m_pSpriteProgramMultiple->m_LocTextureSampler = Programs.m_pSpriteProgramMultiple->GetUniformLoc("gTextureSampler");
+			Programs.m_pSpriteProgramMultiple->m_LocRSP = Programs.m_pSpriteProgramMultiple->GetUniformLoc("gRSP[0]");
+			Programs.m_pSpriteProgramMultiple->m_LocCenter = Programs.m_pSpriteProgramMultiple->GetUniformLoc("gCenter");
+			Programs.m_pSpriteProgramMultiple->m_LocVertciesColor = Programs.m_pSpriteProgramMultiple->GetUniformLoc("gVerticesColor");
 
-		m_pQuadProgramTextured->CreateProgram();
-		m_pQuadProgramTextured->AddShader(&VertexShader);
-		m_pQuadProgramTextured->AddShader(&FragmentShader);
-		m_pQuadProgramTextured->LinkProgram();
-
-		UseProgram(m_pQuadProgramTextured);
-
-		m_pQuadProgramTextured->m_LocPos = m_pQuadProgramTextured->GetUniformLoc("gPos");
-		m_pQuadProgramTextured->m_LocTextureSampler = m_pQuadProgramTextured->GetUniformLoc("gTextureSampler");
-		m_pQuadProgramTextured->m_LocColors = m_pQuadProgramTextured->GetUniformLoc("gVertColors");
-		m_pQuadProgramTextured->m_LocRotations = m_pQuadProgramTextured->GetUniformLoc("gRotations");
-		m_pQuadProgramTextured->m_LocOffsets = m_pQuadProgramTextured->GetUniformLoc("gOffsets");
-		m_pQuadProgramTextured->m_LocQuadOffset = m_pQuadProgramTextured->GetUniformLoc("gQuadOffset");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_QUAD_GROUPED", "");
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
-		ShaderCompiler.ClearDefines();
-
-		m_pQuadProgramGrouped->CreateProgram();
-		m_pQuadProgramGrouped->AddShader(&VertexShader);
-		m_pQuadProgramGrouped->AddShader(&FragmentShader);
-		m_pQuadProgramGrouped->LinkProgram();
-
-		UseProgram(m_pQuadProgramGrouped);
-
-		m_pQuadProgramGrouped->m_LocPos = m_pQuadProgramGrouped->GetUniformLoc("gPos");
-		m_pQuadProgramGrouped->m_LocColors = m_pQuadProgramGrouped->GetUniformLoc("gVertColors");
-		m_pQuadProgramGrouped->m_LocRotations = m_pQuadProgramGrouped->GetUniformLoc("gRotations");
-		m_pQuadProgramGrouped->m_LocOffsets = m_pQuadProgramGrouped->GetUniformLoc("gOffsets");
-	}
-	{
-		CGLSL VertexShader;
-		CGLSL FragmentShader;
-		ShaderCompiler.AddDefine("TW_QUAD_TEXTURED", "");
-		ShaderCompiler.AddDefine("TW_QUAD_GROUPED", "");
-		VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.vert", GL_VERTEX_SHADER);
-		FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/quad.frag", GL_FRAGMENT_SHADER);
-		ShaderCompiler.ClearDefines();
-
-		m_pQuadProgramTexturedGrouped->CreateProgram();
-		m_pQuadProgramTexturedGrouped->AddShader(&VertexShader);
-		m_pQuadProgramTexturedGrouped->AddShader(&FragmentShader);
-		m_pQuadProgramTexturedGrouped->LinkProgram();
-
-		UseProgram(m_pQuadProgramTexturedGrouped);
-
-		m_pQuadProgramTexturedGrouped->m_LocPos = m_pQuadProgramTexturedGrouped->GetUniformLoc("gPos");
-		m_pQuadProgramTexturedGrouped->m_LocTextureSampler = m_pQuadProgramTexturedGrouped->GetUniformLoc("gTextureSampler");
-		m_pQuadProgramTexturedGrouped->m_LocColors = m_pQuadProgramTexturedGrouped->GetUniformLoc("gVertColors");
-		m_pQuadProgramTexturedGrouped->m_LocRotations = m_pQuadProgramTexturedGrouped->GetUniformLoc("gRotations");
-		m_pQuadProgramTexturedGrouped->m_LocOffsets = m_pQuadProgramTexturedGrouped->GetUniformLoc("gOffsets");
+			float aCenter[2] = {0.f, 0.f};
+			Programs.m_pSpriteProgramMultiple->SetUniformVec2(Programs.m_pSpriteProgramMultiple->m_LocCenter, 1, aCenter);
+		}
 	}
 	{
 		CGLSL VertexShader;
@@ -381,32 +441,6 @@ bool CCommandProcessorFragment_OpenGL3_3::Cmd_Init(const SCommand_Init *pCommand
 		m_pTextProgram->m_LocColor = m_pTextProgram->GetUniformLoc("gVertColor");
 		m_pTextProgram->m_LocOutlineColor = m_pTextProgram->GetUniformLoc("gVertOutlineColor");
 		m_pTextProgram->m_LocTextureSize = m_pTextProgram->GetUniformLoc("gTextureSize");
-	}
-	InitPrimExProgram(m_pPrimitiveExProgram, &ShaderCompiler, pCommand->m_pStorage, false, false);
-	InitPrimExProgram(m_pPrimitiveExProgramTextured, &ShaderCompiler, pCommand->m_pStorage, true, false);
-	InitPrimExProgram(m_pPrimitiveExProgramRotationless, &ShaderCompiler, pCommand->m_pStorage, false, true);
-	InitPrimExProgram(m_pPrimitiveExProgramTexturedRotationless, &ShaderCompiler, pCommand->m_pStorage, true, true);
-	{
-		CGLSL PrimitiveVertexShader;
-		CGLSL PrimitiveFragmentShader;
-		PrimitiveVertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/spritemulti.vert", GL_VERTEX_SHADER);
-		PrimitiveFragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/spritemulti.frag", GL_FRAGMENT_SHADER);
-
-		m_pSpriteProgramMultiple->CreateProgram();
-		m_pSpriteProgramMultiple->AddShader(&PrimitiveVertexShader);
-		m_pSpriteProgramMultiple->AddShader(&PrimitiveFragmentShader);
-		m_pSpriteProgramMultiple->LinkProgram();
-
-		UseProgram(m_pSpriteProgramMultiple);
-
-		m_pSpriteProgramMultiple->m_LocPos = m_pSpriteProgramMultiple->GetUniformLoc("gPos");
-		m_pSpriteProgramMultiple->m_LocTextureSampler = m_pSpriteProgramMultiple->GetUniformLoc("gTextureSampler");
-		m_pSpriteProgramMultiple->m_LocRSP = m_pSpriteProgramMultiple->GetUniformLoc("gRSP[0]");
-		m_pSpriteProgramMultiple->m_LocCenter = m_pSpriteProgramMultiple->GetUniformLoc("gCenter");
-		m_pSpriteProgramMultiple->m_LocVertciesColor = m_pSpriteProgramMultiple->GetUniformLoc("gVerticesColor");
-
-		float aCenter[2] = {0.f, 0.f};
-		m_pSpriteProgramMultiple->SetUniformVec2(m_pSpriteProgramMultiple->m_LocCenter, 1, aCenter);
 	}
 
 	m_LastStreamBuffer = 0;
@@ -478,44 +512,41 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_Shutdown(const SCommand_Shutdown *
 {
 	glUseProgram(0);
 
+	for(auto &Programs : m_aPrograms)
+	{
+		auto Release = [](auto *pProgram) {
+			if(pProgram)
+			{
+				pProgram->DeleteProgram();
+				delete pProgram;
+			}
+		};
+		Release(Programs.m_pTileProgram);
+		Release(Programs.m_pTileProgramTextured);
+		Release(Programs.m_pBorderTileProgram);
+		Release(Programs.m_pBorderTileProgramTextured);
+		Release(Programs.m_pQuadProgram);
+		Release(Programs.m_pQuadProgramTextured);
+		Release(Programs.m_pQuadProgramGrouped);
+		Release(Programs.m_pQuadProgramTexturedGrouped);
+		Release(Programs.m_pPrimitiveExProgram);
+		Release(Programs.m_pPrimitiveExProgramTextured);
+		Release(Programs.m_pPrimitiveExProgramRotationless);
+		Release(Programs.m_pPrimitiveExProgramTexturedRotationless);
+		Release(Programs.m_pSpriteProgramMultiple);
+	}
 	m_pPrimitiveProgram->DeleteProgram();
 	m_pPrimitiveProgramTextured->DeleteProgram();
-	m_pBorderTileProgram->DeleteProgram();
-	m_pBorderTileProgramTextured->DeleteProgram();
-	m_pQuadProgram->DeleteProgram();
-	m_pQuadProgramTextured->DeleteProgram();
-	m_pQuadProgramGrouped->DeleteProgram();
-	m_pQuadProgramTexturedGrouped->DeleteProgram();
-	m_pTileProgram->DeleteProgram();
-	m_pTileProgramTextured->DeleteProgram();
 	m_pPrimitive3DProgram->DeleteProgram();
 	m_pPrimitive3DProgramTextured->DeleteProgram();
 	m_pTextProgram->DeleteProgram();
-	m_pPrimitiveExProgram->DeleteProgram();
-	m_pPrimitiveExProgramTextured->DeleteProgram();
-	m_pPrimitiveExProgramRotationless->DeleteProgram();
-	m_pPrimitiveExProgramTexturedRotationless->DeleteProgram();
-	m_pSpriteProgramMultiple->DeleteProgram();
 
 	// clean up everything
 	delete m_pPrimitiveProgram;
 	delete m_pPrimitiveProgramTextured;
-	delete m_pBorderTileProgram;
-	delete m_pBorderTileProgramTextured;
-	delete m_pQuadProgram;
-	delete m_pQuadProgramTextured;
-	delete m_pQuadProgramGrouped;
-	delete m_pQuadProgramTexturedGrouped;
-	delete m_pTileProgram;
-	delete m_pTileProgramTextured;
 	delete m_pPrimitive3DProgram;
 	delete m_pPrimitive3DProgramTextured;
 	delete m_pTextProgram;
-	delete m_pPrimitiveExProgram;
-	delete m_pPrimitiveExProgramTextured;
-	delete m_pPrimitiveExProgramRotationless;
-	delete m_pPrimitiveExProgramTexturedRotationless;
-	delete m_pSpriteProgramMultiple;
 
 	glBindVertexArray(0);
 	glDeleteBuffers(MAX_STREAM_BUFFER_COUNT, m_aPrimitiveDrawBufferId);
@@ -1069,9 +1100,9 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderBorderTile(const CCommandBuf
 
 	CGLSLTileProgram *pProgram = nullptr;
 	if(IsTexturedState(pCommand->m_State))
-		pProgram = m_pBorderTileProgramTextured;
+		pProgram = m_aPrograms[pCommand->m_State.ClarityVariant()].m_pBorderTileProgramTextured;
 	else
-		pProgram = m_pBorderTileProgram;
+		pProgram = m_aPrograms[pCommand->m_State.ClarityVariant()].m_pBorderTileProgram;
 	UseProgram(pProgram);
 
 	SetState(pCommand->m_State, pProgram, true);
@@ -1108,11 +1139,11 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderTileLayer(const CCommandBuff
 	CGLSLTileProgram *pProgram = nullptr;
 	if(IsTexturedState(pCommand->m_State))
 	{
-		pProgram = m_pTileProgramTextured;
+		pProgram = m_aPrograms[pCommand->m_State.ClarityVariant(true)].m_pTileProgramTextured;
 	}
 	else
 	{
-		pProgram = m_pTileProgram;
+		pProgram = m_aPrograms[pCommand->m_State.ClarityVariant()].m_pTileProgram;
 	}
 
 	UseProgram(pProgram);
@@ -1153,22 +1184,22 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderQuadLayer(const CCommandBuff
 	{
 		if(IsTexturedState(pCommand->m_State))
 		{
-			pProgram = m_pQuadProgramTexturedGrouped;
+			pProgram = m_aPrograms[pCommand->m_State.ClarityVariant(true)].m_pQuadProgramTexturedGrouped;
 		}
 		else
 		{
-			pProgram = m_pQuadProgramGrouped;
+			pProgram = m_aPrograms[pCommand->m_State.ClarityVariant()].m_pQuadProgramGrouped;
 		}
 	}
 	else
 	{
 		if(IsTexturedState(pCommand->m_State))
 		{
-			pProgram = m_pQuadProgramTextured;
+			pProgram = m_aPrograms[pCommand->m_State.ClarityVariant(true)].m_pQuadProgramTextured;
 		}
 		else
 		{
-			pProgram = m_pQuadProgram;
+			pProgram = m_aPrograms[pCommand->m_State.ClarityVariant()].m_pQuadProgram;
 		}
 	}
 
@@ -1355,18 +1386,19 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderQuadContainerEx(const CComma
 		BufferContainer.m_LastIndexBufferBound = m_QuadDrawIndexBufferId;
 	}
 
-	CGLSLPrimitiveExProgram *pProgram = m_pPrimitiveExProgramRotationless;
+	const auto &Programs = m_aPrograms[pCommand->m_State.ClarityVariant()];
+	CGLSLPrimitiveExProgram *pProgram = Programs.m_pPrimitiveExProgramRotationless;
 	if(IsTexturedState(pCommand->m_State))
 	{
 		if(pCommand->m_Rotation != 0.0f)
-			pProgram = m_pPrimitiveExProgramTextured;
+			pProgram = Programs.m_pPrimitiveExProgramTextured;
 		else
-			pProgram = m_pPrimitiveExProgramTexturedRotationless;
+			pProgram = Programs.m_pPrimitiveExProgramTexturedRotationless;
 	}
 	else
 	{
 		if(pCommand->m_Rotation != 0.0f)
-			pProgram = m_pPrimitiveExProgram;
+			pProgram = Programs.m_pPrimitiveExProgram;
 	}
 
 	UseProgram(pProgram);
@@ -1416,19 +1448,20 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderQuadContainerAsSpriteMultipl
 		BufferContainer.m_LastIndexBufferBound = m_QuadDrawIndexBufferId;
 	}
 
-	UseProgram(m_pSpriteProgramMultiple);
-	SetState(pCommand->m_State, m_pSpriteProgramMultiple);
+	const auto &Programs = m_aPrograms[pCommand->m_State.ClarityVariant()];
+	UseProgram(Programs.m_pSpriteProgramMultiple);
+	SetState(pCommand->m_State, Programs.m_pSpriteProgramMultiple);
 
-	if(m_pSpriteProgramMultiple->m_LastCenter != pCommand->m_Center)
+	if(Programs.m_pSpriteProgramMultiple->m_LastCenter != pCommand->m_Center)
 	{
-		m_pSpriteProgramMultiple->SetUniformVec2(m_pSpriteProgramMultiple->m_LocCenter, 1, (float *)&pCommand->m_Center);
-		m_pSpriteProgramMultiple->m_LastCenter = pCommand->m_Center;
+		Programs.m_pSpriteProgramMultiple->SetUniformVec2(Programs.m_pSpriteProgramMultiple->m_LocCenter, 1, (float *)&pCommand->m_Center);
+		Programs.m_pSpriteProgramMultiple->m_LastCenter = pCommand->m_Center;
 	}
 
-	if(m_pSpriteProgramMultiple->m_LastVerticesColor != pCommand->m_VertexColor)
+	if(Programs.m_pSpriteProgramMultiple->m_LastVerticesColor != pCommand->m_VertexColor)
 	{
-		m_pSpriteProgramMultiple->SetUniformVec4(m_pSpriteProgramMultiple->m_LocVertciesColor, 1, (float *)&pCommand->m_VertexColor);
-		m_pSpriteProgramMultiple->m_LastVerticesColor = pCommand->m_VertexColor;
+		Programs.m_pSpriteProgramMultiple->SetUniformVec4(Programs.m_pSpriteProgramMultiple->m_LocVertciesColor, 1, (float *)&pCommand->m_VertexColor);
+		Programs.m_pSpriteProgramMultiple->m_LastVerticesColor = pCommand->m_VertexColor;
 	}
 
 	int DrawCount = pCommand->m_DrawCount;
@@ -1441,7 +1474,7 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RenderQuadContainerAsSpriteMultipl
 	{
 		int UniformCount = (DrawCount > RSPCount ? RSPCount : DrawCount);
 
-		m_pSpriteProgramMultiple->SetUniformVec4(m_pSpriteProgramMultiple->m_LocRSP, UniformCount, (float *)(pCommand->m_pRenderInfo + RenderOffset));
+		Programs.m_pSpriteProgramMultiple->SetUniformVec4(Programs.m_pSpriteProgramMultiple->m_LocRSP, UniformCount, (float *)(pCommand->m_pRenderInfo + RenderOffset));
 
 		glDrawElementsInstanced(GL_TRIANGLES, pCommand->m_DrawNum, GL_UNSIGNED_INT, pCommand->m_pOffset, UniformCount);
 

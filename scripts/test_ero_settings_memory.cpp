@@ -5,6 +5,7 @@
 int main()
 {
 	using namespace EroMemory;
+	static_assert(HUD_TARGET == 11 && MARKET_LOCAL == 15 && MARKET_PAGE == 17 && FOLDER == 27);
 	assert(CScope::Slot() == -1);
 	int ScrollKey;
 	{
@@ -18,6 +19,17 @@ int main()
 	}
 	assert(CScope::Slot() == -1);
 	Index(SECTION, 11) = 3;
+	Index(FOLDER, 119) = 35;
+	for(int Page = 0; Page < 120; ++Page)
+	{
+		CScope Folder(FOLDER_PAGE + Page);
+		for(int Slot = 0; Slot < 6; ++Slot)
+		{
+			const int Key = CScope::Slot();
+			assert(Key == SCROLL + (FOLDER_PAGE + Page) * 6 + Slot);
+			Load(Key, Key);
+		}
+	}
 	Values[ScrollKey] = ScrollUnits(324.25f);
 	Values[PINS + 19] = 1;
 	Set(0, false, true);

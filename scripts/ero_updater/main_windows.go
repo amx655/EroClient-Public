@@ -11,7 +11,7 @@ import (
 )
 
 func run() error {
-	if len(os.Args) != 3 {
+	if len(os.Args) != 3 && (len(os.Args) != 4 || os.Args[3] != "manual") {
 		return invalid
 	}
 	pid, err := strconv.ParseUint(os.Args[1], 10, 32)
@@ -23,14 +23,16 @@ func run() error {
 		return err
 	}
 	defer syscall.CloseHandle(parent)
-	r, a, err := latest(os.Args[2])
+	diagnostic("CHECK " + repo)
+	r, a, err := latest(os.Args[2], len(os.Args) == 4)
 	if err != nil {
-		return nil
+		return err
 	}
 	if pin() == nil {
 		fmt.Println("LOCK", r.Tag)
 		return nil
 	}
+	diagnostic("OFFER " + r.Tag)
 	fmt.Println("OFFER", r.Tag)
 	input := bufio.NewReader(os.Stdin)
 	if b, err := input.ReadByte(); err != nil || b != 'D' {
@@ -50,6 +52,10 @@ func run() error {
 		os.Remove(stage)
 	}()
 	if err = download(r, a, stage); err != nil {
+		diagnostic("DOWNLOAD " + code(err))
+		if err != signature {
+			return downloadError
+		}
 		return err
 	}
 	fmt.Println("READY")
@@ -71,7 +77,8 @@ func run() error {
 	return nil
 }
 func main() {
-	if run() != nil {
-		fmt.Println("ERROR")
+	if err := run(); err != nil {
+		diagnostic(code(err))
+		fmt.Println(code(err))
 	}
 }

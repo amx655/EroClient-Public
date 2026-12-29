@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include "ero_browser_style.h"
 #include "menus.h"
 
 #include <base/dbg.h>
@@ -27,23 +28,23 @@
 void CMenus::RenderSettingsTee7(CUIRect MainView)
 {
 	CUIRect SkinPreview, NormalSkinPreview, RedTeamSkinPreview, BlueTeamSkinPreview, Buttons, QuickSearch, DirectoryButton, RefreshButton, SaveDeleteButton, TabBars, TabBar, LeftTab, RightTab;
-	MainView.HSplitBottom(20.0f, &MainView, &Buttons);
-	MainView.HSplitBottom(5.0f, &MainView, nullptr);
+	MainView.HSplitTop(50.0f, &TabBars, &MainView);
+	MainView.HSplitTop(10.0f, nullptr, &MainView);
+	MainView.HSplitTop(25, &Buttons, &MainView);
+	MainView.HSplitTop(6, nullptr, &MainView);
 	Buttons.VSplitRight(25.0f, &Buttons, &RefreshButton);
 	Buttons.VSplitRight(10.0f, &Buttons, nullptr);
 	Buttons.VSplitRight(140.0f, &Buttons, &DirectoryButton);
-	Buttons.VSplitLeft(220.0f, &QuickSearch, &Buttons);
+	Buttons.VSplitRight(130, &QuickSearch, &Buttons);
 	Buttons.VSplitLeft(10.0f, nullptr, &Buttons);
 	Buttons.VSplitLeft(120.0f, &SaveDeleteButton, &Buttons);
-	MainView.HSplitTop(50.0f, &TabBars, &MainView);
-	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	TabBars.VSplitMid(&TabBars, &SkinPreview, 20.0f);
 
 	TabBars.HSplitTop(20.0f, &TabBar, &TabBars);
 	TabBar.VSplitMid(&LeftTab, &RightTab);
 	TabBars.HSplitTop(10.0f, nullptr, &TabBars);
 
-	SkinPreview.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), IGraphics::CORNER_ALL, 5.0f);
+	SkinPreview.Draw(EroThemes::Current().m_Panel.WithAlpha(.91f), IGraphics::CORNER_ALL, 5.0f);
 	SkinPreview.VMargin(10.0f, &SkinPreview);
 	SkinPreview.VSplitRight(50.0f, &SkinPreview, &BlueTeamSkinPreview);
 	SkinPreview.VSplitRight(10.0f, &SkinPreview, nullptr);
@@ -53,13 +54,13 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	SkinPreview.VSplitRight(10.0f, &SkinPreview, nullptr);
 
 	static CButtonContainer s_PlayerTabButton;
-	if(DoButton_MenuTab(&s_PlayerTabButton, Localize("Player"), !m_Dummy, &LeftTab, IGraphics::CORNER_L, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_PlayerTabButton, Localize("Player"), LeftTab, !m_Dummy))
 	{
 		m_Dummy = false;
 	}
 
 	static CButtonContainer s_DummyTabButton;
-	if(DoButton_MenuTab(&s_DummyTabButton, Localize("Dummy"), m_Dummy, &RightTab, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_DummyTabButton, Localize("Dummy"), RightTab, m_Dummy))
 	{
 		m_Dummy = true;
 	}
@@ -68,13 +69,13 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	TabBar.VSplitMid(&LeftTab, &RightTab);
 
 	static CButtonContainer s_BasicTabButton;
-	if(DoButton_MenuTab(&s_BasicTabButton, Localize("Basic"), !m_CustomSkinMenu, &LeftTab, IGraphics::CORNER_L, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_BasicTabButton, Localize("Basic"), LeftTab, !m_CustomSkinMenu))
 	{
 		m_CustomSkinMenu = false;
 	}
 
 	static CButtonContainer s_CustomTabButton;
-	if(DoButton_MenuTab(&s_CustomTabButton, Localize("Custom"), m_CustomSkinMenu, &RightTab, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_CustomTabButton, Localize("Custom"), RightTab, m_CustomSkinMenu))
 	{
 		m_CustomSkinMenu = true;
 		if(m_CustomSkinMenu && m_pSelectedSkin)
@@ -171,7 +172,7 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	if(m_CustomSkinMenu)
 	{
 		static CButtonContainer s_CustomSkinSaveButton;
-		if(DoButton_Menu(&s_CustomSkinSaveButton, Localize("Save"), 0, &SaveDeleteButton))
+		if(EroBrowserStyle::SkinChip(Ui(), &s_CustomSkinSaveButton, Localize("Save"), SaveDeleteButton))
 		{
 			m_Popup = POPUP_SAVE_SKIN;
 			m_SkinNameInput.SelectAll();
@@ -181,7 +182,7 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	else if(m_pSelectedSkin && (m_pSelectedSkin->m_Flags & CSkins7::SKINFLAG_STANDARD) == 0)
 	{
 		static CButtonContainer s_CustomSkinDeleteButton;
-		if(DoButton_Menu(&s_CustomSkinDeleteButton, Localize("Delete"), 0, &SaveDeleteButton) || Ui()->ConsumeHotkey(CUi::HOTKEY_DELETE))
+		if(EroBrowserStyle::SkinChip(Ui(), &s_CustomSkinDeleteButton, Localize("Delete"), SaveDeleteButton) || Ui()->ConsumeHotkey(CUi::HOTKEY_DELETE))
 		{
 			str_format(aBuf, sizeof(aBuf), Localize("Are you sure that you want to delete '%s'?"), m_pSelectedSkin->m_aName);
 			PopupConfirm(Localize("Delete skin"), aBuf, Localize("Yes"), Localize("No"), &CMenus::PopupConfirmDeleteSkin7);
@@ -189,14 +190,14 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	}
 
 	static CLineInput s_SkinFilterInput(g_Config.m_ClSkinFilterString, sizeof(g_Config.m_ClSkinFilterString));
-	if(Ui()->DoEditBox_Search(&s_SkinFilterInput, &QuickSearch, 14.0f, !Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive()))
+	if(EroBrowserStyle::SkinSearch(Ui(), &s_SkinFilterInput, QuickSearch, !Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive() && Input()->ModifierIsPressed() && Input()->KeyPress(KEY_F)))
 	{
 		m_SkinList7LastRefreshTime = std::nullopt;
 		m_SkinPartsList7LastRefreshTime = std::nullopt;
 	}
 
 	static CButtonContainer s_DirectoryButton;
-	if(DoButton_Menu(&s_DirectoryButton, Localize("Skins directory"), 0, &DirectoryButton))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_DirectoryButton, Localize("Skins directory"), DirectoryButton))
 	{
 		Storage()->GetCompletePath(IStorage::TYPE_SAVE, "skins7", aBuf, sizeof(aBuf));
 		Storage()->CreateFolder("skins7", IStorage::TYPE_SAVE);
@@ -207,7 +208,7 @@ void CMenus::RenderSettingsTee7(CUIRect MainView)
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 	static CButtonContainer s_SkinRefreshButton;
-	if(DoButton_Menu(&s_SkinRefreshButton, FontIcon::ARROW_ROTATE_RIGHT, 0, &RefreshButton) ||
+	if(EroBrowserStyle::SkinChip(Ui(), &s_SkinRefreshButton, FontIcon::ARROW_ROTATE_RIGHT, RefreshButton) ||
 		(!Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive() && (Input()->KeyPress(KEY_F5) || (Input()->ModifierIsPressed() && Input()->KeyPress(KEY_R)))))
 	{
 		// reset render flags for possible loading screen
@@ -237,7 +238,7 @@ void CMenus::RenderSettingsTeeCustom7(CUIRect MainView)
 	CUIRect ButtonBar, SkinPartSelection, CustomColors;
 
 	MainView.HSplitTop(20.0f, &ButtonBar, &MainView);
-	MainView.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), IGraphics::CORNER_B, 5.0f);
+	MainView.Draw(EroThemes::Current().m_Panel.WithAlpha(.91f), IGraphics::CORNER_B, 5.0f);
 	MainView.VSplitMid(&SkinPartSelection, &CustomColors, 10.0f);
 	CustomColors.Margin(5.0f, &CustomColors);
 	CUIRect CustomColorsButton, RandomSkinButton;
@@ -252,8 +253,7 @@ void CMenus::RenderSettingsTeeCustom7(CUIRect MainView)
 	{
 		CUIRect Button;
 		ButtonBar.VSplitLeft(ButtonWidth, &Button, &ButtonBar);
-		const int Corners = i == 0 ? IGraphics::CORNER_TL : (i == (protocol7::NUM_SKINPARTS - 1) ? IGraphics::CORNER_TR : IGraphics::CORNER_NONE);
-		if(DoButton_MenuTab(&s_aSkinPartButtons[i], Localize(CSkins7::ms_apSkinPartNamesLocalized[i], "skins"), m_TeePartSelected == i, &Button, Corners, nullptr, nullptr, nullptr, nullptr, 4.0f))
+		if(EroBrowserStyle::SkinChip(Ui(), &s_aSkinPartButtons[i], Localize(CSkins7::ms_apSkinPartNamesLocalized[i], "skins"), Button, m_TeePartSelected == i))
 		{
 			m_TeePartSelected = i;
 		}
@@ -262,7 +262,7 @@ void CMenus::RenderSettingsTeeCustom7(CUIRect MainView)
 	RenderSkinPartSelection7(SkinPartSelection);
 
 	int *pUseCustomColor = CSkins7::ms_apUCCVariables[(int)m_Dummy][m_TeePartSelected];
-	if(DoButton_CheckBox(pUseCustomColor, Localize("Custom colors"), *pUseCustomColor, &CustomColorsButton))
+	if(EroBrowserStyle::SkinSwitch(Ui(), pUseCustomColor, Localize("Custom colors"), *pUseCustomColor, &CustomColorsButton))
 	{
 		*pUseCustomColor = !*pUseCustomColor;
 		SetNeedSendInfo();
@@ -286,7 +286,7 @@ void CMenus::RenderSettingsTeeCustom7(CUIRect MainView)
 	static int s_CurrentDie = rand() % std::size(s_apDice);
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-	if(DoButton_Menu(&s_RandomSkinButton, s_apDice[s_CurrentDie], 0, &RandomSkinButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, -0.2f))
+	if(EroBrowserStyle::SkinChip(Ui(), &s_RandomSkinButton, s_apDice[s_CurrentDie], RandomSkinButton))
 	{
 		GameClient()->m_Skins7.RandomizeSkin(m_Dummy);
 		SetNeedSendInfo();
@@ -329,13 +329,16 @@ void CMenus::RenderSkinSelection7(CUIRect MainView)
 			break;
 		}
 	}
-	s_ListBox.DoStart(50.0f, s_vpSkinList.size(), 4, 1, m_SelectedSkinIndex7, &MainView);
+	const auto Scroll = EroBrowserStyle::ScrollStyle();
+	s_ListBox.DoStart(58, s_vpSkinList.size(), std::clamp(int(MainView.w / 168), 2, 7), 1, m_SelectedSkinIndex7, &MainView, false, IGraphics::CORNER_ALL, false, &Scroll);
 
 	for(const CSkins7::CSkin *pSkin : s_vpSkinList)
 	{
-		const CListboxItem Item = s_ListBox.DoNextItem(pSkin);
+		CListboxItem Item = s_ListBox.DoNextItem(pSkin, false, 7, false);
 		if(!Item.m_Visible)
 			continue;
+		Item.m_Rect.Margin(3, &Item.m_Rect);
+		EroBrowserStyle::SkinCard(Ui(), pSkin, Item.m_Rect, Item.m_Selected);
 
 		CUIRect TeePreview, Label;
 		Item.m_Rect.VSplitLeft(60.0f, &TeePreview, &Label);
@@ -415,13 +418,16 @@ void CMenus::RenderSkinPartSelection7(CUIRect MainView)
 			break;
 		}
 	}
-	s_ListBox.DoStart(72.0f, s_avpList[m_TeePartSelected].size(), 4, 1, OldSelected, &MainView, false, IGraphics::CORNER_NONE, true);
+	const auto Scroll = EroBrowserStyle::ScrollStyle();
+	s_ListBox.DoStart(78, s_avpList[m_TeePartSelected].size(), std::clamp(int(MainView.w / 105), 2, 5), 1, OldSelected, &MainView, false, IGraphics::CORNER_NONE, true, &Scroll);
 
 	for(const CSkins7::CSkinPart *pPart : s_avpList[m_TeePartSelected])
 	{
-		CListboxItem Item = s_ListBox.DoNextItem(pPart);
+		CListboxItem Item = s_ListBox.DoNextItem(pPart, false, 7, false);
 		if(!Item.m_Visible)
 			continue;
+		Item.m_Rect.Margin(3, &Item.m_Rect);
+		EroBrowserStyle::SkinCard(Ui(), pPart, Item.m_Rect, Item.m_Selected);
 
 		CUIRect Label;
 		Item.m_Rect.Margin(5.0f, &Item.m_Rect);

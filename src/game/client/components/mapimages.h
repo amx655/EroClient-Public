@@ -41,6 +41,9 @@ class CMapImages : public CComponent, public IMapImages
 	IGraphics::CTextureHandle m_aTextures[MAX_MAPIMAGES];
 	int m_Count;
 
+	uint64_t m_AtlasStyle = 0;
+	uint64_t m_PendingStyle = 0;
+	int64_t m_RebuildAfter = 0;
 	char m_aEntitiesPath[IO_MAX_PATH_LENGTH];
 
 public:

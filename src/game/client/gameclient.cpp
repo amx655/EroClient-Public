@@ -1,9 +1,12 @@
+#include "components/ero_hud_draft.h"
+#include "components/ero_widgets.h"
 #include <game/client/components/ero_settings_memory.h>
 #include <game/client/components/ero_audio.h>
 #include "components/ero_network_settings.h"
 #include <engine/shared/ero_antiping.h>
 #include "components/ero_themes.h"
 #include "components/ero_lab.h"
+#include "components/ero_performance.h"
 #include "components/ero_input.h"
 #include "components/ero_gores.h"
 #include "components/ero_optimizer.h"
@@ -232,6 +235,7 @@ void CGameClient::OnConsoleInit()
 		EroMemory::Load(p->GetInteger(0), p->GetInteger(1));
 	}, this, "Restore local settings navigation");
 	m_pConfigManager->RegisterCallback([](IConfigManager *pConfig, void *) {
+		EroWidgets::RememberDraft();
 		for(int Id = 0; Id < EroMemory::COUNT; ++Id)
 		{
 			if(!EroMemory::Values[Id])
@@ -516,6 +520,7 @@ void CGameClient::OnInit()
 	});
 
 	m_pGraphics = Kernel()->RequestInterface<IGraphics>();
+	m_pWindowGraphics = Kernel()->RequestInterface<IEngineGraphics>();
 
 	// propagate pointers
 	m_UI.Init(Kernel());
@@ -700,7 +705,9 @@ void CGameClient::OnUpdate()
 	// handle mouse movement
 	float x = 0.0f, y = 0.0f;
 	IInput::ECursorType CursorType = Input()->CursorRelative(&x, &y);
-	if(CursorType != IInput::CURSOR_NONE)
+	if(EroWidgets::Editing && CursorType != IInput::CURSOR_NONE)
+		m_Menus.OnCursorMove(x, y, CursorType);
+	else if(CursorType != IInput::CURSOR_NONE)
 	{
 		for(auto &pComponent : m_vpInput)
 		{
@@ -748,6 +755,12 @@ void CGameClient::OnUpdate()
 
 void CGameClient::OnInput(const IInput::CEvent &Event)
 {
+	// Keep release events flowing so pre-existing binds cannot stick.
+	if(EroWidgets::Editing && (Event.m_Flags & ~IInput::FLAG_RELEASE))
+	{
+		m_Menus.OnInput(Event);
+		return;
+	}
 	auto &Tester = EroInput::g_Tester;
 	int64_t Start = 0;
 	if(Tester.m_Visible && Client()->State() == IClient::STATE_OFFLINE &&
@@ -772,6 +785,10 @@ void CGameClient::OnInput(const IInput::CEvent &Event)
 	}
 	if(Start)
 		Tester.m_DispatchNs = time_get_nanoseconds().count() - Start;
+	if(g_Config.m_EroKeySounds && (Event.m_Flags & IInput::FLAG_PRESS) && !(Event.m_Flags & IInput::FLAG_REPEAT) &&
+		Event.m_Key >= KEY_FIRST && Event.m_Key < KEY_MOUSE_1 && Client()->State() == IClient::STATE_ONLINE &&
+		WindowFocused() && !m_Menus.IsActive() && !m_Chat.IsActive() && !m_GameConsole.IsActive() && !m_Spectator.IsActive())
+		EroExperience::KeySound(this);
 }
 
 void CGameClient::OnDummySwap()
@@ -1044,6 +1061,11 @@ void CGameClient::UpdatePositions()
 	UpdateRenderedCharacters();
 }
 
+bool CGameClient::WindowFocused() const
+{
+	return !m_pWindowGraphics || m_pWindowGraphics->WindowActive();
+}
+
 void CGameClient::OnRender()
 {
 	if(!EroInput::g_Tester.m_Visible && EroInput::g_Tester.m_Last != EroInput::COUNT)
@@ -1112,6 +1134,25 @@ void CGameClient::OnRender()
 			Profile.Frame(EroLab::Clock());
 	}
 
+	// Visual overlay only. Never hold a state change or consume input.
+	static auto PreviousState = Client()->State();
+	static double ChangedAt = -10;
+	if(PreviousState != Client()->State())
+	{
+		PreviousState = Client()->State();
+		ChangedAt = EroMotion::Now();
+	}
+	if(g_Config.m_EroMapFade && !g_Config.m_EroReduceFlash && g_Config.m_EroTransitions)
+	{
+		const double Age = EroMotion::Now() - ChangedAt;
+		if(Age < EroMotion::Duration(.22f))
+		{
+			const auto Old = Graphics()->GetScreen();
+			Ui()->MapScreen();
+			Ui()->Screen()->Draw(EroThemes::Current().m_Back.WithAlpha(.32f * (1 - EroMotion::Enter(Age, .22f, 0))), 0, 0);
+			Graphics()->MapScreen(Old);
+		}
+	}
 	// clear all events/input for this frame
 	Input()->Clear();
 
@@ -1205,21 +1246,36 @@ void CGameClient::OnRender()
 			Box.Push(Now, Client()->RenderFrameTime() * 1000.f, Box.FreshPing(
 				Client()->GameTick(g_Config.m_ClDummy), m_Snap.m_pLocalInfo ? m_Snap.m_pLocalInfo->m_Latency : -1,
 				g_Config.m_ClDummy), g_Config.m_EroPerfThreshold, Client()->ReceiveAgeMs());
-		if(Now < Box.m_Until)
+		Box.AdvanceNotice(Now);
+		if(Box.m_NumNotices && !m_Scoreboard.IsActive() && !m_Spectator.IsActive() && !m_Chat.IsActive() && !EroWidgets::Editing && WindowFocused())
 		{
-			auto Old = Graphics()->GetScreen();
+			const auto Old = Graphics()->GetScreen();
 			Ui()->MapScreen();
-			auto R = *Ui()->Screen();
-			R.x += (R.w - 390) / 2;
-			R.y += 72;
-			R.w = 390;
-			R.h = 26;
-			R.Draw(EroThemes::Current().m_Panel, IGraphics::CORNER_ALL, 6);
-			Ui()->DoLabel(&R, Localize(Box.m_pNotice), 12, TEXTALIGN_MC);
+			const auto Screen = *Ui()->Screen();
+			const float Fade = EroThemes::NoticeOpacity(4.f - (Box.m_Until - Now) * .001f, 4.f);
+			const char *pNotice = Localize(Box.m_apNotices[0]);
+			const float Width = std::min(Screen.w - 18, TextRender()->TextWidth(11, pNotice) + 24);
+			CUIRect R{Screen.Center().x - Width / 2, Screen.y + (m_Menus.IsActive() ? 30.f : Screen.h * .15f), Width, 23};
+			if(!m_Menus.IsActive())
+			{
+				const auto Intersects = [&](const CUIRect &B) {
+					return B.w > 0 && R.x < B.x + B.w + 3 && R.x + R.w + 3 > B.x &&
+						R.y < B.y + B.h + 3 && R.y + R.h + 3 > B.y;
+				};
+				const CUIRect Vote{0, 116, m_Voting.IsVoting() ? 270.f : 0.f, 140};
+				for(float Y : {90.f, 62.f, 124.f, 153.f, 182.f, 211.f, 240.f, 375.f, 407.f})
+				{
+					R.y = Y;
+					if(!Intersects(EroPerf::s_TeamBounds) && !Intersects(EroPerf::s_PerfBounds) && !Intersects(Vote))
+						break;
+				}
+			}
+			R.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 5);
+			SLabelProperties Props;
+			Props.SetColor(ColorRGBA(1, 1, 1, Fade));
+			Ui()->DoLabel(&R, pNotice, 11, TEXTALIGN_MC, Props);
 			Graphics()->MapScreen(Old);
 		}
-		else
-			Box.m_Until = 0;
 	}
 }
 

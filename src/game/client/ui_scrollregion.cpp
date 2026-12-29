@@ -163,9 +163,9 @@ void CScrollRegion::ScrollRelative(EScrollRelative Direction, float SpeedMultipl
 void CScrollRegion::ScrollRelativeDirect(vec2 ScrollAmount)
 {
 	if(m_Params.m_ScrollHorizontal)
-		m_RequestScrollPos = std::clamp(m_ScrollPos + ScrollAmount.x, 0.0f, m_ContentSize - ContentAreaSize());
+		m_RequestScrollPos = std::clamp(m_ScrollPos + ScrollAmount.x, 0.0f, MaxScroll());
 	else
-		m_RequestScrollPos = std::clamp(m_ScrollPos + ScrollAmount.y, 0.0f, m_ContentSize - ContentAreaSize());
+		m_RequestScrollPos = std::clamp(m_ScrollPos + ScrollAmount.y, 0.0f, MaxScroll());
 }
 
 void CScrollRegion::DoEdgeScrolling()
@@ -222,7 +222,7 @@ float CScrollRegion::ContentAreaSize() const
 
 float CScrollRegion::MaxScroll() const
 {
-	return m_ContentSize - ContentAreaSize();
+	return std::max(0.f, m_ContentSize - ContentAreaSize());
 }
 
 CUIRect CScrollRegion::SplitContentArea()
@@ -300,12 +300,15 @@ void CScrollRegion::DoScrollInput()
 			const bool IsPageScroll = Input()->AltIsPressed();
 			float ScrollUnit = IsPageScroll && !ProgrammaticScroll ? ContentAreaSize() : m_Params.m_ScrollUnit;
 			if(!ProgrammaticScroll && !IsPageScroll && EroMemory::CScope::Page >= 0)
-				ScrollUnit *= 1.5f;
+				ScrollUnit *= EroMemory::CScope::Page >= EroMemory::FOLDER_PAGE ? 1.875f : 1.5f;
 
 			m_AnimTimeMax = g_Config.m_UiSmoothScrollTime / 1000.0f;
 			m_AnimTime = m_AnimTimeMax;
 			m_AnimInitScrollPos = m_ScrollPos;
-			m_AnimTargetScrollPos = (ProgrammaticScroll ? m_ScrollPos : m_AnimTargetScrollPos) + (int)m_ScrollDirection * ScrollUnit * m_ScrollSpeedMultiplier;
+			const float Delta = (int)m_ScrollDirection * ScrollUnit * m_ScrollSpeedMultiplier;
+			const bool Reverse = (m_AnimTargetScrollPos - m_ScrollPos) * Delta < 0;
+			const float From = ProgrammaticScroll || Reverse ? m_ScrollPos : m_AnimTargetScrollPos;
+			m_AnimTargetScrollPos = std::clamp(From + Delta, 0.f, MaxScroll());
 			m_ScrollDirection = SCROLLRELATIVE_NONE;
 			m_ScrollSpeedMultiplier = 1.0f;
 		}

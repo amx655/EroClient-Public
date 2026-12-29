@@ -17,8 +17,11 @@ namespace EroConnect
 		Attempts = 0;
 		Deadline = 0;
 	}
+	// Snapshot only the transport-confirmed loss of an established session.
+	inline bool TimeoutNotice = false;
 	inline int64_t Schedule(bool LocalLoss, bool WasPlaying)
 	{
+		TimeoutNotice = LocalLoss && WasPlaying;
 		Deadline = 0;
 		if(!LocalLoss || (!WasPlaying && !Attempts) || !g_Config.m_EroReconnect || Attempts >= g_Config.m_EroRetryLimit)
 		{

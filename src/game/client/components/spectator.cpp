@@ -4,6 +4,7 @@
 #include "spectator.h"
 
 #include "camera.h"
+#include "ero_themes.h"
 
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
@@ -86,11 +87,26 @@ void CSpectator::ConKeySpectator(IConsole::IResult *pResult, void *pUserData)
 {
 	CSpectator *pSelf = (CSpectator *)pUserData;
 
-	if(pSelf->GameClient()->m_Scoreboard.IsActive())
+	if(pSelf->GameClient()->m_Scoreboard.IsActive() && pResult->GetInteger(0))
 		return;
 
 	if(pSelf->GameClient()->m_Snap.m_SpecInfo.m_Active || pSelf->Client()->State() == IClient::STATE_DEMOPLAYBACK)
-		pSelf->m_Active = pResult->GetInteger(0) != 0;
+	{
+		if(!g_Config.m_EroSpectatorPlus || pSelf->m_Classic || g_Config.m_EroSpecKey != KEY_MOUSE_3)
+		{
+			if(!pSelf->m_Active && pResult->GetInteger(0))
+				pSelf->m_Classic = true;
+			if(pSelf->m_Classic)
+				pSelf->m_Active = pResult->GetInteger(0) != 0;
+		}
+		else if(pResult->GetInteger(0))
+		{
+			if(pSelf->m_Active)
+				pSelf->CloseSelector();
+			else
+				pSelf->m_Active = true;
+		}
+	}
 	else
 		pSelf->m_Active = false;
 }
@@ -167,9 +183,36 @@ bool CSpectator::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CSpectator::OnInput(const IInput::CEvent &Event)
 {
+	const int Mask = CBinds::GetModifierMask(Input()) & ~CBinds::GetModifierMaskOfKey(Event.m_Key);
+	const bool Toggle = Event.m_Key > 0 && Event.m_Key < KEY_LAST && Event.m_Key + KEY_LAST * Mask == g_Config.m_EroSpecKey;
+	if(g_Config.m_EroSpectatorPlus && !m_Classic && (Event.m_Flags & IInput::FLAG_PRESS) &&
+		Toggle && !(Event.m_Flags & IInput::FLAG_REPEAT) && GameClient()->m_Snap.m_SpecInfo.m_Active &&
+		GameClient()->WindowFocused() && !GameClient()->m_Chat.IsActive() && !GameClient()->m_Menus.IsActive() && !GameClient()->m_Scoreboard.IsActive() && !Ui()->IsPopupOpen())
+	{
+		if(m_Active)
+			CloseSelector();
+		else
+			m_Active = true;
+		return true;
+	}
 	if(IsActive() && Event.m_Flags & IInput::FLAG_PRESS && Event.m_Key == KEY_ESCAPE)
 	{
 		OnRelease();
+		return true;
+	}
+
+	if(m_Active && g_Config.m_EroSpectatorPlus && !m_Classic && (Event.m_Flags & ~IInput::FLAG_RELEASE))
+	{
+		if(Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_UP)
+			--m_Cursor;
+		else if(Event.m_Key == KEY_MOUSE_WHEEL_DOWN || Event.m_Key == KEY_DOWN)
+			++m_Cursor;
+		else if(Event.m_Key == KEY_MOUSE_1)
+			m_Click = true;
+		else if(Event.m_Key == KEY_RETURN || Event.m_Key == KEY_KP_ENTER)
+			m_Enter = true;
+		else if(m_Query.ProcessInput(Event))
+			m_First = m_Cursor = 0;
 		return true;
 	}
 
@@ -203,13 +246,146 @@ bool CSpectator::OnInput(const IInput::CEvent &Event)
 
 void CSpectator::OnRelease()
 {
-	OnReset();
+	CloseSelector();
+}
+
+void CSpectator::RenderSearch()
+{
+	if(!m_Query.IsActive())
+		m_Query.Activate(EInputPriority::UI);
+	const char *pQuery = m_Query.GetString();
+	int aIds[MAX_CLIENTS], Count = 0, Exact = -1, Matches = 0;
+	for(const auto *pInfo : GameClient()->m_Snap.m_apInfoByDDTeamName)
+	{
+		if(!pInfo || pInfo->m_Team == TEAM_SPECTATORS)
+			continue;
+		const int Id = pInfo->m_ClientId;
+		const char *pName = GameClient()->m_aClients[Id].m_aName;
+		if(*pQuery && !str_utf8_find_nocase(pName, pQuery))
+			continue;
+		if(*pQuery && str_utf8_comp_nocase(pName, pQuery) == 0)
+		{
+			Exact = Id;
+			++Matches;
+		}
+		aIds[Count++] = Id;
+	}
+	// Stable partition by verified slot and nickname. Never duplicate a result.
+	int RecentCount = 0;
+	if(!*pQuery)
+		for(const auto &Recent : m_aRecent)
+			for(int i = RecentCount; i < Count; ++i)
+				if(aIds[i] == Recent.m_Id && !str_comp(GameClient()->m_aClients[aIds[i]].m_aName, Recent.m_aName))
+				{
+					std::rotate(aIds + RecentCount, aIds + i, aIds + i + 1);
+					++RecentCount;
+					break;
+				}
+	constexpr int Rows = 7;
+	m_Cursor = std::clamp(m_Cursor, 0, std::max(0, Count - 1));
+	m_First = std::clamp(m_First, m_Cursor - Rows + 1, m_Cursor);
+	m_First = std::clamp(m_First, 0, std::max(0, Count - Rows));
+	Ui()->MapScreen();
+	const auto &Screen = *Ui()->Screen();
+	const auto Theme = EroThemes::Current();
+	const auto Old = TextRender()->GetTextColor();
+	const float Enter = EroMotion::Enter(float(EroMotion::Now() - m_Opened), .15f);
+	const vec2 Center(Screen.w / 2, Screen.h / 2 + 8 * (1 - Enter));
+	m_SelectorMouse.x = std::clamp(m_SelectorMouse.x, -144.f, 144.f);
+	m_SelectorMouse.y = std::clamp(m_SelectorMouse.y, -156.f, 156.f);
+	const vec2 Mouse = Center + m_SelectorMouse;
+	CUIRect Box{Center.x - 146, Center.y - 158, 292, 316};
+	Box.Draw(Theme.m_Panel.WithAlpha(.98f), IGraphics::CORNER_ALL, 9);
+	Box.Margin(8, &Box);
+	CUIRect Field, Footer;
+	Box.HSplitTop(30, &Field, &Box);
+	Box.HSplitBottom(32, &Box, &Footer);
+	Field.Draw(Theme.m_Back, IGraphics::CORNER_ALL, 5);
+	Field.VMargin(7, &Field);
+	TextRender()->TextColor(Theme.m_Text);
+	// RenderCandidates deactivates an input that was not rendered this frame.
+	m_Query.SetEmptyText(Localize("Search by nickname"));
+	const bool Changed = m_Query.WasChanged();
+	const bool Moved = m_Query.WasCursorChanged();
+	Ui()->ClipEnable(&Field);
+	const float Size = std::clamp(13.f * (Field.w - 6) / std::max(1.f, TextRender()->TextWidth(13.f, pQuery)), 8.f, 13.f);
+	m_Query.Render(&Field, Size, TEXTALIGN_ML, Changed || Moved, -1.f, 0.f);
+	Ui()->ClipDisable();
+	TextRender()->TextColor(Theme.m_Text);
+	int Target = Matches == 1 ? Exact : m_Enter && Count ? aIds[m_Cursor] : NO_SELECTION;
+	if(!Count)
+		Ui()->DoLabel(&Box, Localize("No matching players"), 12, TEXTALIGN_MC);
+	for(int i = 0; i < Rows && i + m_First < Count; ++i)
+	{
+		const int Id = aIds[i + m_First];
+		CUIRect Row;
+		Box.HSplitTop(34, &Row, &Box);
+		const bool Hot = Row.Inside(Mouse);
+		if(Hot || i + m_First == m_Cursor)
+			Row.Draw(Theme.m_Accent.WithAlpha(Hot ? .32f : .12f), IGraphics::CORNER_ALL, 5);
+		if(Id == GameClient()->m_Snap.m_SpecInfo.m_SpectatorId)
+			CUIRect{Row.x, Row.y + 3, 3, Row.h - 6}.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1);
+		if(i + m_First < RecentCount)
+		{
+			CUIRect Badge;
+			Row.VSplitRight(62, &Row, &Badge);
+			Ui()->DoLabel(&Badge, Localize("Recent"), 10, TEXTALIGN_MC);
+		}
+		auto Tee = GameClient()->m_aClients[Id].m_RenderInfo;
+		Tee.m_Size = 25;
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_NORMAL, vec2(1, 0), vec2(Row.x + 19, Row.y + 20), 1);
+		Row.VSplitLeft(40, nullptr, &Row);
+		Ui()->DoLabel(&Row, GameClient()->m_aClients[Id].m_aName, 13, TEXTALIGN_ML, {.m_MaxWidth = Row.w - 6, .m_EllipsisAtEnd = true});
+		if(m_Click && Hot)
+			Target = Id;
+	}
+	if(Count > Rows)
+		CUIRect{Field.x + Field.w + 3, Field.y + 30 + 238.f * m_First / Count, 3, 238.f * Rows / Count}.Draw(Theme.m_Accent, 0, 0);
+	CUIRect Free;
+	Footer.VSplitMid(&Free, &Footer, 4);
+	Ui()->DoLabel(&Free, Localize("Free-view"), 12, TEXTALIGN_MC);
+	Ui()->DoLabel(&Footer, Localize("Classic selector"), 12, TEXTALIGN_MC);
+	TextRender()->TextColor(Old);
+	RenderTools()->RenderCursor(Mouse, 22);
+	if(m_Click && Free.Inside(Mouse))
+		Target = SPEC_FREEVIEW;
+	if(m_Click && Footer.Inside(Mouse))
+	{
+		m_Classic = true;
+		m_Query.Deactivate();
+		Target = NO_SELECTION;
+	}
+	m_Click = m_Enter = false;
+	if(Target != NO_SELECTION)
+	{
+		CloseSelector();
+		if(GameClient()->m_MultiViewActivated)
+			GameClient()->ResetMultiView();
+		Spectate(Target);
+	}
 }
 
 void CSpectator::OnRender()
 {
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+	{
+		if(m_WasActive || m_Observing)
+			OnReset();
 		return;
+	}
+
+	const auto &Spec = GameClient()->m_Snap.m_SpecInfo;
+	const bool Watching = Client()->State() == IClient::STATE_ONLINE && Spec.m_Active;
+	m_Observing = Watching;
+	if(Watching && Spec.m_SpectatorId != m_LastTarget)
+	{
+		m_LastTarget = Spec.m_SpectatorId;
+		Remember(m_LastTarget);
+	}
+	if(!Watching)
+		m_LastTarget = -1;
+	if(m_Active && (!GameClient()->WindowFocused() || GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive() || GameClient()->m_Scoreboard.IsActive()))
+		CloseSelector();
 
 	if(!GameClient()->m_MultiViewActivated && m_MultiViewActivateDelay != 0.0f)
 	{
@@ -222,6 +398,12 @@ void CSpectator::OnRender()
 
 	if(!m_Active)
 	{
+		if(m_WasActive && !m_Classic && g_Config.m_EroSpectatorPlus)
+		{
+			CloseSelector();
+			return;
+		}
+		m_Classic = false;
 		// closing the spectator menu
 		if(m_WasActive)
 		{
@@ -249,14 +431,28 @@ void CSpectator::OnRender()
 
 	if(!GameClient()->m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
-		m_Active = false;
-		m_WasActive = false;
+		CloseSelector();
 		return;
 	}
 
+	if(m_Classic && (Input()->KeyPress(KEY_MOUSE_1) || Input()->KeyPress(KEY_RETURN)))
+	{
+		m_Active = false;
+		return;
+	}
+	if(!m_WasActive)
+	{
+		m_Opened = EroMotion::Now();
+		m_SelectorMouse = vec2(0, 0);
+	}
 	m_WasActive = true;
 	m_SelectedSpectatorId = NO_SELECTION;
 
+	if(g_Config.m_EroSpectatorPlus && !m_Classic)
+	{
+		RenderSearch();
+		return;
+	}
 	// draw background
 	float Width = 400 * 3.0f * Graphics()->ScreenAspect();
 	float Height = 400 * 3.0f;
@@ -606,6 +802,33 @@ void CSpectator::OnRender()
 
 void CSpectator::OnReset()
 {
+	CloseSelector();
+	m_Observing = false;
+	m_LastTarget = -1;
+	for(auto &Recent : m_aRecent)
+		Recent = {};
+}
+
+void CSpectator::Remember(int Id)
+{
+	if(Id < 0 || Id >= MAX_CLIENTS || !GameClient()->m_Snap.m_apPlayerInfos[Id])
+		return;
+	int Slot = 0;
+	while(Slot < 3 && m_aRecent[Slot].m_Id != Id)
+		++Slot;
+	for(; Slot > 0; --Slot)
+		m_aRecent[Slot] = m_aRecent[Slot - 1];
+	m_aRecent[0].m_Id = Id;
+	str_copy(m_aRecent[0].m_aName, GameClient()->m_aClients[Id].m_aName);
+}
+
+void CSpectator::CloseSelector()
+{
+	if(m_Query.IsActive())
+		m_Query.Deactivate();
+	m_Query.Clear();
+	m_First = m_Cursor = 0;
+	m_Classic = m_Click = m_Enter = false;
 	m_WasActive = false;
 	m_Active = false;
 	m_SelectedSpectatorId = NO_SELECTION;
