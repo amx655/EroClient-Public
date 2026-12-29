@@ -54,12 +54,28 @@ namespace EroMarketAssets
 		A.m_Height = Number(V, "height");
 		A.m_Name = Field(V, "name");
 		A.m_Author = Field(V["author"], "name");
+		A.m_Tags = Field(V, "tags");
+		if(!Plain(A.m_Tags, 256))
+			A.m_Tags.clear();
+		const auto &Tags = V["tags"];
+		if(Tags.type == json_array)
+		{
+			for(unsigned i = 0; i < std::min(16u, Tags.u.array.length); ++i)
+			{
+				const auto &Tag = Tags[i];
+				const std::string Name = Tag.type == json_string ? std::string(Tag.u.string.ptr, Tag.u.string.length) : Field(Tag, "name");
+				if(Plain(Name, 48) && A.m_Tags.size() + Name.size() < 256)
+					A.m_Tags += " " + Name;
+			}
+		}
 		A.m_Hash = Field(V, "checksum");
 		A.m_File = Field(V, "file_path");
 		A.m_Thumb = Field(V, "thumbnail_path");
+		if(!SafeRemote(A.m_Thumb, Kind))
+			A.m_Thumb.clear();
 		MD5_DIGEST Hash;
 		return A.m_Id > 0 && A.m_Size > 0 && A.m_Size <= int(MAX_FILE) && Plain(A.m_Name, 100) && (A.m_Author.empty() || Plain(A.m_Author, 127)) &&
-		       A.m_Hash.size() == 32 && md5_from_str(&Hash, A.m_Hash.c_str()) == 0 && SafeRemote(A.m_File, Kind) && SafeRemote(A.m_Thumb, Kind) &&
+		       A.m_Hash.size() == 32 && md5_from_str(&Hash, A.m_Hash.c_str()) == 0 && SafeRemote(A.m_File, Kind) &&
 		       Compatible(Kind, A.m_Width, A.m_Height);
 	}
 	std::string Serialize(const CAsset &A)
@@ -74,6 +90,8 @@ namespace EroMarketAssets
 		Int("width", A.m_Width);
 		Int("height", A.m_Height);
 		Str("name", A.m_Name);
+		if(!A.m_Tags.empty())
+			Str("tags", A.m_Tags);
 		Str("status", "accepted");
 		Str("checksum", A.m_Hash);
 		Str("file_path", A.m_File);
@@ -129,7 +147,7 @@ namespace EroMarketAssets
 	}
 	bool CacheName(const std::string &Name)
 	{
-		const bool Image = Name.size() == 41 && Name.starts_with("orig-") && Name.ends_with(".png");
+		const bool Image = Name.size() == 41 && (Name.starts_with("orig-") || Name.starts_with("card-")) && Name.ends_with(".png");
 		if(!Image && !(Name.size() == 37 && Name.ends_with(".json")))
 			return false;
 		const size_t Start = Image ? 5 : 0;
@@ -182,6 +200,8 @@ namespace EroMarketAssets
 				if(Job.State() == STATE_ABORTED || Job.m_Assets.size() >= 4096 || Ctx.m_Left <= 0)
 					return 1;
 				if(Dir || !str_endswith(pName, ".png") || !str_valid_filename(pName))
+					return 0;
+				if((Ctx.m_Kind == GAME || Ctx.m_Kind == PARTICLES || Ctx.m_Kind == SKIN) && str_startswith_nocase(pName, "mix_"))
 					return 0;
 				--Ctx.m_Left;
 				CAsset A;
@@ -249,7 +269,40 @@ namespace EroMarketAssets
 
 	void CAssetValidation::Run()
 	{
-		m_Valid = Decode(m_Bytes, m_Image, &m_Asset);
+		if(m_pStorage && m_Card && m_Asset.m_Local && !m_Asset.m_MixPath.empty())
+		{
+			m_Bytes = ReadFrom(m_pStorage, m_Asset.m_MixPath, MAX_FILE, IStorage::TYPE_ALL);
+			m_Valid = Decode(m_Bytes, m_Image, nullptr) && m_Image.m_Format == CImageInfo::FORMAT_RGBA &&
+				m_Asset.m_GridX > 0 && m_Asset.m_GridY > 0 &&
+				m_Image.m_Width % m_Asset.m_GridX == 0 && m_Image.m_Height % m_Asset.m_GridY == 0;
+		}
+		else
+		{
+			// Only the gallery may use a derivative. Installation always validates the original.
+			if(m_pStorage)
+			{
+				if(m_Card && !m_Asset.m_Local)
+				{
+					m_Bytes = Read(m_pStorage, "ero-market/cache/card-" + m_Asset.m_Hash + ".png", 1024 * 1024);
+					m_Thumbnail = !m_Bytes.empty();
+				}
+				if(!m_Thumbnail)
+				{
+					m_Bytes = ReadAsset(m_pStorage, m_Asset);
+					if(m_Bytes.empty() && !m_Asset.m_Local)
+						m_Bytes = Read(m_pStorage, "ero-market/cache/orig-" + m_Asset.m_Hash + ".png", MAX_FILE);
+				}
+			}
+			if(m_Card && m_Thumbnail)
+			{
+				int W, H;
+				m_Valid = PngHeader(reinterpret_cast<const uint8_t *>(m_Bytes.data()), m_Bytes.size(), m_Asset.m_Kind, W, H) &&
+					W <= 1024 && H <= 1024 && W * m_Asset.m_Height == H * m_Asset.m_Width &&
+					Decode(m_Bytes, m_Image, nullptr) && (m_Image.m_Format == CImageInfo::FORMAT_RGBA || m_Asset.m_Kind == MAPART);
+			}
+			else
+				m_Valid = Decode(m_Bytes, m_Image, &m_Asset);
+		}
 		if(m_Card && m_Valid && std::max(m_Image.m_Width, m_Image.m_Height) > 512)
 		{
 			float Scale = 512.f / std::max(m_Image.m_Width, m_Image.m_Height);

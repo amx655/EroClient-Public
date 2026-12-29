@@ -1722,6 +1722,15 @@ set(EXPECTED_DATA
   ero_bg_sakura.png
   ero_flow.png
   ero_scenes.png
+  ero_view0.png
+  ero_view1.png
+  ero_view2.png
+  ero_view3.png
+  ero_view4.png
+  ero_view5.png
+  ero_view6.png
+  ero_view7.png
+  ero_views.png
   extras.png
   fonts/DejaVuSans.ttf
   fonts/Font_Awesome_6_Free-Solid-900.otf
@@ -2196,10 +2205,17 @@ set(EXPECTED_DATA
   # tidy-alphabetical-end
 )
 
-foreach(pack sakura flow competitive midnight crystal)
-  foreach(event RANGE 0 39)
+foreach(pack ceramic magnetic competitive softbody softtap)
+  if(pack STREQUAL "competitive")
+    set(last_sound 39)
+    set(last_variant 2)
+  else()
+    set(last_sound 40)
+    set(last_variant 3)
+  endif()
+  foreach(event RANGE 0 ${last_sound})
     if(event LESS 32 OR event GREATER 34)
-      foreach(variation RANGE 0 2)
+      foreach(variation RANGE 0 ${last_variant})
         list(APPEND EXPECTED_DATA audio/studio/${pack}/${event}_${variation}.opus)
       endforeach()
     endif()
@@ -2833,10 +2849,12 @@ if(CLIENT)
     components/ero_backgrounds.h
     components/ero_browser_style.h
     components/ero_chat_layout.h
+    components/ero_credits.h
     components/ero_experience.cpp
     components/ero_experience.h
     components/ero_settings_memory.h
     components/ero_friends.cpp
+    components/ero_freeze.h
     components/ero_friends.h
     components/ero_player_search.h
     components/ero_storage.cpp
@@ -2847,12 +2865,17 @@ if(CLIENT)
     components/ero_input.h
     components/ero_market.cpp
     components/ero_market.h
+    components/ero_home_layout.h
     components/ero_market_assets.cpp
     components/ero_market_assets.h
     components/ero_migration.cpp
     components/ero_migration.h
+    components/ero_mix_search.h
     components/ero_pack.h
     components/ero_menu_style.h
+    components/ero_motion.h
+    components/ero_widgets.h
+    components/ero_progress.h
     components/ero_performance.h
     components/ero_sakura.h
     components/ero_review.h

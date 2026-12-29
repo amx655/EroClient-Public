@@ -38,9 +38,11 @@ namespace EroMarketAssets
 	struct CAsset
 	{
 		int m_Kind = 0, m_Id = 0, m_Size = 0, m_Width = 0, m_Height = 0;
-		std::string m_Name, m_Author, m_Hash, m_File, m_Thumb;
+		std::string m_Name, m_Author, m_Hash, m_File, m_Thumb, m_Tags;
+		std::string m_MixPath; // Runtime-only local atlas path, never read from remote metadata.
+		int m_GridX = 0, m_GridY = 0;
 		bool m_Local = false;
-		std::string Key() const { return m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
+		std::string Key() const { return !m_MixPath.empty() ? "mixview_" + m_Hash + "_" + std::to_string(m_Id) : m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
 		std::string LocalName() const { return m_Local ? m_Name : "ero_" + m_Hash.substr(0, 18); }
 		std::string Path() const { return std::string(CATEGORIES[m_Kind].m_pDir) + "/" + LocalName() + ".png"; }
 	};
@@ -91,10 +93,12 @@ namespace EroMarketAssets
 	{
 		CAsset m_Asset;
 		bool m_Card;
+		IStorage *m_pStorage = nullptr;
+		bool m_Thumbnail = false;
 		void Run() override;
 
 	public:
-		CAssetValidation(const CAsset &Asset, std::string Bytes, bool Card = false) : m_Asset(Asset), m_Card(Card), m_Bytes(std::move(Bytes)) { Abortable(true); }
+		CAssetValidation(const CAsset &Asset, std::string Bytes, bool Card = false, IStorage *pStorage = nullptr, bool Thumbnail = false) : m_Asset(Asset), m_Card(Card), m_pStorage(pStorage), m_Thumbnail(Thumbnail), m_Bytes(std::move(Bytes)) { Abortable(true); }
 		std::string m_Bytes;
 		CImageInfo m_Image;
 		bool m_Valid = false;

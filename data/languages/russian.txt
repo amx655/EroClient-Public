@@ -2891,80 +2891,8 @@ Large
 Restore default
 == Вернуть стандартную текстуру
 
-Try in Ero Studio
-== Примерить в Ero Studio
-
-Hook Preview
-== Режим крюка
-
-Test arena
-== Полигон
-
-Loading studio asset
-== Загрузка ассета для примерки
-
-Mouse aim · Wheel weapon · LMB fire · RMB hook
-== Мышь — прицел · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
-
-A / D move · Space jump · Wheel weapon · LMB fire · RMB hook
-== A / D — движение · Пробел — прыжок · Колесо — оружие · ЛКМ — выстрел · ПКМ — крюк
-
-Choose skin
-== Выбрать скин
-
-Choose weapon pack
-== Выбрать оружие
-
-Compare
-== Сравнить
-
-Player eyes
-== Глаза игрока
-
-Trying on
-== Примерка
-
-Back to studio
-== В студию
-
-Try on
-== Примерить
-
-Switch category to try on
-== Выберите категорию
-
-Personal customization studio
-== Персональная студия оформления
-
-Catalog
-== Каталог
-
-Selected resource
-== Выбранный ресурс
-
-Player colors
-== Цвета персонажа
-
-Night scene
-== Ночная сцена
-
-Neutral scene
-== Нейтральный фон
-
-Environment
-== Окружение
-
 Backgrounds
 == Фоны
-
-Animations
-== Анимации
-
-Run
-== Бег
-
-Idle
-== Покой
 
 Effects
 == Эффекты
@@ -2972,57 +2900,9 @@ Effects
 Back
 == Назад
 
-Test Lab
-== Полигон
-
-On map
-== На карте
-
-Atlas
-== Атлас
-
-Open floor
-== Платформы
-
-Stone terraces
-== Каменные уступы
-
-Corners
-== Углы
-
-Narrow corridor
-== Коридор
-
-Decorated sector
-== Декор
-
-Reset camera
-== Сброс камеры
-
-Select an atlas from the library
-== Выберите атлас в библиотеке
-
-Unknown tile layout. Use Atlas or Backgrounds.
-== Раскладка неизвестна. Откройте атлас или фон.
-
-Light environment
-== Светлая сцена
-
-Dark environment
-== Тёмная сцена
-
 Brightness
 == Яркость
 
-
-Fall
-== Падение
-
-Saturation
-== Насыщенность
-
-Middle mouse: pan · Wheel: zoom
-== СКМ — сдвиг · Колесо — масштаб
 
 Recent
 == Недавние
@@ -4773,17 +4653,14 @@ Only cached previews and pages are removed. Installed files stay.
 Download history
 == История загрузок
 
-Try in Studio
-== В Studio
-
 Retry
 == Повторить
 
 Library searches local PNGs by name or author, even offline.
 == Библиотека ищет локальные PNG по имени или автору даже без сети.
 
-Refresh after adding files. Open a card to try it in Studio.
-== Обновите список после добавления файлов. Примерка в Studio доступна в карточке.
+Refresh after adding files. Open a card to preview a resource.
+== Обновите список после добавления файлов. Для предпросмотра откройте карточку ресурса.
 
 Downloads: retry, clear cache or cycle its limit. Zero disables caching.
 == В загрузках можно повторить скачивание, очистить кэш и менять лимит. Ноль отключает кэш.
@@ -5969,3 +5846,1252 @@ Restarting client
 
 Update failed
 == Ошибка обновления
+
+Themes
+== Темы
+
+Input and Fast Input
+== Ввод и Fast Input
+
+AntiPing and Auto Margin
+== AntiPing и автозапас
+
+Snap Tap and debounce
+== Snap Tap и фильтр повторов
+
+Chat interaction
+== Взаимодействие с чатом
+
+Monitoring HUD
+== Мониторинг HUD
+
+Diagnostics and BlackBox
+== Диагностика и BlackBox
+
+Benchmark and profiler
+== Тест и профайлер
+
+Network Monitor
+== Мониторинг сети
+
+Notifications
+== Уведомления
+
+Statistics
+== Статистика
+
+Profiles
+== Профили
+
+Import settings
+== Импорт настроек
+
+Backups
+== Резервные копии
+
+Volume
+== Громкость
+
+
+Background music
+== Фоновая музыка
+
+HUD elements
+== Элементы HUD
+
+Recovery
+== Восстановление
+
+Error diagnostics
+== Диагностика ошибок
+
+Feature guides
+== Руководства по функциям
+
+Performance
+== Производительность
+
+Market
+== Маркет
+
+Chat cursor · Controls
+== Курсор чата · Управление
+
+Cycle built-in, favorite and imported backgrounds.
+== Переключение встроенных, избранных и импортированных фонов.
+
+Search guides
+== Поиск по руководствам
+
+Open Performance → Network Monitor to see existing measurements.
+== Замеры доступны в разделе «Производительность → Мониторинг сети».
+
+Not bound
+== Не назначено
+
+December 2026
+== Декабрь 2026
+
+Click the tee
+== Нажмите на персонажа
+
+EroClient’s first tester. Thank you for your support, feedback and contribution to the project.
+== Первый тестировщик EroClient. Спасибо за поддержку, обратную связь и вклад в развитие проекта.
+
+Check for updates
+== Проверить обновления
+
+Checking for updates…
+== Проверка обновлений…
+
+Network error. Retrying…
+== Ошибка сети. Повтор проверки…
+
+EroUpdater.exe missing
+== Не найден EroUpdater.exe
+
+Cannot start updater
+== Не удалось запустить обновлятор
+
+Update network error
+== Ошибка сети при обновлении
+
+GitHub access denied
+== GitHub отказал в доступе
+
+Update signature invalid or missing
+== Подпись неверна или отсутствует
+
+Invalid release data
+== Ошибка данных релиза
+
+Ready to check again
+== Можно повторить проверку
+
+GitHub limit · retry in %lld s
+== Лимит GitHub · повтор через %lld с
+
+Update available in main menu
+== Обновление в главном меню
+
+Downloading update
+== Загрузка обновления
+
+More
+== Ещё
+
+Color palette
+== Цветовая палитра
+
+Season
+== Сезон
+
+Wait for a slot
+== Ждать место
+
+Server full · retry in %d s
+== Сервер заполнен · повтор через %d с
+
+Nameplate logo
+== Логотип у ника
+
+Ero Presence unavailable
+== Ero Presence недоступен
+
+Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds.
+== По желанию. Каждые 20 с отправляет временный ID сессии, слот и хеши сервера и данных игрока.
+
+BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
+== BestClient вдохновил идею Ero Presence. Код и графика EroClient разработаны самостоятельно.
+
+Standard
+== Стандартный
+
+Expressive
+== Выразительный
+
+Motion speed
+== Скорость анимаций
+
+Standard at 100% is recommended and enabled by default.
+== Рекомендуем стандартный режим и скорость 100%. Это настройки по умолчанию.
+
+Off is instant. Minimal is quick. Expressive staggers menu buttons.
+== Без анимаций переходы мгновенные. В минимальном режиме они быстрые, в выразительном кнопки появляются по очереди.
+
+Higher speed shortens UI transitions. FPS impact is unknown.
+== Чем выше скорость, тем короче переходы. Влияние на FPS не измерено.
+
+Update download failed
+== Не удалось скачать обновление
+
+Update check · retry in %lld s
+== Проверка обновлений · повтор через %lld с
+
+Coordinates
+== Координаты
+
+Estimated finish
+== Прогноз финиша
+
+Timer
+== Таймер
+
+Prediction
+== Предсказание
+
+HUD widgets
+== Виджеты HUD
+
+Ero Notifications
+== Уведомления Ero
+
+Mention banner
+== Баннер упоминания
+
+Show ! above my Tee
+== Знак ! над моим Tee
+
+System notifications
+== Системные уведомления
+
+Windows alerts when minimized
+== Оповещения Windows при свёрнутой игре
+
+Notify on confirmed timeout
+== Сообщать о подтверждённом тайм-ауте
+
+Desktop alerts require system notifications. Chat text stays private.
+== Включите системные уведомления. Текст чата скрыт.
+
+Show selected widget
+== Показывать выбранный виджет
+
+Drag the selected preview. Changes are saved automatically.
+== Перетащите виджет. Изменения сохраняются автоматически.
+
+Finish estimate uses your best time and a recent checkpoint delta.
+== Прогноз основан на личном рекорде и разнице на недавней контрольной точке.
+
+Main menu logo
+== Логотип главного меню
+
+Menu music player
+== Музыкальный плеер меню
+
+Local time on scoreboard
+== Местное время при открытой таблице счёта
+
+You were mentioned
+== Вас упомянули
+
+Connection timed out
+== Время ожидания соединения истекло
+
+Accent line
+== Полоса
+
+Rounded
+== Скругление
+
+Mint
+== Мятный
+
+Gold
+== Золотой
+
+Accent
+== Акцент
+
+White
+== Белый
+
+Blue
+== Синий
+
+Recent searches
+== Недавние запросы
+
+Configure HUD
+== Настроить HUD
+
+Join a game to configure the HUD.
+== Для настройки HUD войдите в игру.
+
+Select a widget or panel in a live game.
+== Выберите виджет или панель во время игры.
+
+Drag to snap to edges or the centre.
+== Перетащите элемент к краю или центру для привязки.
+
+Hidden items use previews. Reset affects the selection.
+== Скрытые элементы показаны в предпросмотре. Сброс действует на выбранный элемент.
+
+Save to apply or press Esc to cancel.
+== Сохраните изменения или нажмите Esc для отмены.
+
+Move panel
+== Переместить панель
+
+Snap
+== Привязка
+
+Visible
+== Видимость
+
+Style
+== Стиль
+
+Color
+== Цвет
+
+Visual design
+== Оформление
+
+Communication
+== Общение
+
+System
+== Система
+
+Basic settings
+== Основные
+
+Advanced
+== Дополнительно
+
+Classic visuals
+== Классический вид
+
+Tee profiles
+== Профили Tee
+
+Chat style
+== Стиль чата
+
+Team alerts
+== Оповещения команды
+
+Search settings   ·   Ctrl+K
+== Поиск настроек   ·   Ctrl+K
+
+Sound device
+== Устройство звука
+
+Configs
+== Конфигурации
+
+Credits
+== Авторы
+
+Subtick Aiming
+== Субтиковое прицеливание
+
+Ero Credits
+== Авторы Ero
+
+Indicators
+== Индикаторы
+
+Mentions
+== Упоминания
+
+Widget appearance
+== Оформление виджета
+
+Star a palette to keep it in Favorites.
+== Звёздочка добавляет палитру в избранное.
+
+Choose a scene or adjust how a local image fits.
+== Выберите сцену или подгоните локальное изображение.
+
+Compare aspect ratios before changing the game view.
+== Сравните пропорции до изменения вида игры.
+
+Tune menu density and motion without changing gameplay.
+== Настройте компоновку и анимации меню без изменения игры.
+
+Use the offline tester to check key responses.
+== Проверьте отклик клавиш в автономном тестере.
+
+Extra prediction margin may add latency.
+== Дополнительный запас предсказания может увеличить задержку.
+
+Check aim timing on a practice map first.
+== Сначала проверьте момент прицеливания на тренировочной карте.
+
+Check server rules before using optional input modes.
+== Проверьте правила сервера перед включением режимов ввода.
+
+Debounce filters repeated presses. Releases still pass through.
+== Фильтр подавляет повторные нажатия, но пропускает отпускания.
+
+Drag the preview to position Ero Chat.
+== Перетащите окно предпросмотра, чтобы разместить Ero Chat.
+
+Translation sends text to the selected service. Use a trusted endpoint.
+== Текст передаётся выбранному сервису. Используйте доверенный адрес.
+
+Review the binding used for chat actions.
+== Проверьте клавишу для действий с сообщениями.
+
+Prediction time and server ping are different measurements.
+== Время предсказания и пинг сервера измеряются отдельно.
+
+Inspect recent spikes before changing graphics settings.
+== Проверьте недавние скачки перед изменением графики.
+
+Compare proposed changes with current values before applying.
+== Сравните предложенные значения с текущими до применения.
+
+Use the same map, resolution and renderer for repeatable comparisons.
+== Сравнивайте на одной карте с одинаковым разрешением и рендерером.
+
+Sample age indicates when the last measurement arrived.
+== Возраст показывает, как давно получен последний замер.
+
+Use the HUD editor to move the team panel.
+== Переместите панель команды в редакторе HUD.
+
+Choose when to show team alerts.
+== Выберите условия для командных уведомлений.
+
+Review activity from the current session.
+== Просмотрите статистику текущей сессии.
+
+Select a map to inspect previous sessions.
+== Выберите карту для просмотра прошлых сессий.
+
+Review a run using available session data.
+== Разберите забег по доступным данным сессии.
+
+Preview player labels before applying changes.
+== Проверьте подписи игроков до применения.
+
+Preview map details with the current palette.
+== Оцените детали карты с текущей палитрой.
+
+Compare effects before applying changes.
+== Сравните эффекты перед применением.
+
+Choose how the scoreboard appears while TAB is held.
+== Настройте вид таблицы при удержании TAB.
+
+Select a profile to inspect differences before applying.
+== Выберите профиль для сравнения до применения.
+
+Review supported settings before importing.
+== Проверьте список поддерживаемых настроек до импорта.
+
+Back up the current layout before restoring another one.
+== Сохраните текущую компоновку перед восстановлением другой.
+
+Master volume affects both game and interface sounds.
+== Общая громкость влияет и на игру, и на интерфейс.
+
+Preview a sound before assigning it to an event.
+== Прослушайте звук до назначения событию.
+
+Change the menu music level independently.
+== Настройте громкость музыки меню отдельно.
+
+Test interface cues and mute individual categories.
+== Проверьте звуки интерфейса и отключите лишние категории.
+
+Select a widget to resize it. Connect to edit positions in game.
+== Выберите виджет для изменения размера. Для перемещения подключитесь к игре.
+
+Desktop alerts require system notifications.
+== Для оповещений рабочего стола нужны системные уведомления.
+
+Inspect differences before confirming a module reset.
+== Проверьте изменения до подтверждения сброса модуля.
+
+Check local files and settings for problems.
+== Проверьте локальные файлы и настройки на ошибки.
+
+Search guides by feature name.
+== Ищите инструкции по названию функции.
+
+Review friend features and privacy options.
+== Просмотрите возможности списка друзей и настройки приватности.
+
+Learn how to interpret frame and network samples.
+== Узнайте, как читать показатели кадров и сети.
+
+Review asset installation and recovery steps.
+== Изучите установку и восстановление ресурсов.
+
+Review what gets sent to the translation service.
+== Проверьте, что передаётся сервису перевода.
+
+Learn how to read network variation.
+== Узнайте, что означают колебания задержки.
+
+Compare smoothing and prediction options.
+== Сравните параметры сглаживания и предсказания.
+
+Review input settings and the offline tester.
+== Изучите настройки ввода и автономный тестер.
+
+Details
+== Подробности
+
+Choose a module to review changes.
+== Выберите модуль для сравнения.
+
+Nothing changes until you confirm.
+== Изменения требуют подтверждения.
+
+Settings search
+== Поиск настроек
+
+Manage pins
+== Закрепить настройки
+
+Reset section
+== Сбросить раздел
+
+More settings
+== Дополнительные настройки
+
+Ero Guide
+== Справка Ero
+
+Fast Input · local prediction
+== Fast Input · локальное предсказание
+
+Subtick Aiming 2.0 · aim timing
+== Subtick Aiming 2.0 · момент прицеливания
+
+Auto Margin · prediction margin
+== Автозапас предсказания
+
+Sakura Lo-Fi
+== Сакура · лоу-фай
+
+Obsidian
+== Обсидиан
+
+Ember
+== Уголёк
+
+Orbit
+== Орбита
+
+Lotus
+== Лотос
+
+Glacier
+== Ледник
+
+Verdant
+== Зелень
+
+Midnight
+== Полночь
+
+Crimson
+== Багрянец
+
+Abyss
+== Бездна
+
+Neon
+== Неон
+
+Sakura
+== Сакура
+
+Royal
+== Королевская
+
+Emerald
+== Изумруд
+
+Summer
+== Лето
+
+Autumn
+== Осень
+
+Winter
+== Зима
+
+Network Monitor 2.0  /  Latency Benchmark
+== Мониторинг сети · тест задержки
+
+Gameplay  /  AntiPing
+== Игра · компенсация задержки
+
+Gameplay  /  Input
+== Игра · ввод
+
+Market 3.0
+== Магазин 3.0
+
+Ero Friends
+== Друзья Ero
+
+Ero Motion 2.0
+== Анимации Ero Motion 2.0
+
+Audio
+== Звук
+
+HUD Studio
+== Редактор HUD
+
+Stability
+== Стабильность
+
+Sakura: Ready?
+== Сакура: Готовы?
+
+You: Let's go!
+== Вы: Вперёд!
+
+KoG: Checkpoint reached.
+== KoG: Контрольная точка пройдена.
+
+Ero: Have a good run!
+== Ero: Удачного забега!
+
+Search by nickname
+== Поиск по нику
+
+Free-view
+== Свободная камера
+
+Classic selector
+== Обычный список
+
+Map progress
+== Прохождение карты
+
+Aim angle
+== Угол прицеливания
+
+Dummy position
+== Позиция дамми
+
+Local time
+== Местное время
+
+Ero Chat
+== Чат Ero
+
+Ero Spectator+
+== Наблюдение Ero+
+
+Mark duration
+== Длительность
+
+Mark size
+== Размер знака
+
+Bright red
+== Ярко-красный
+
+ s
+==  с
+
+Show progress
+== Показывать прогресс
+
+Estimates use checkpoints or a completed route. A dash means unknown.
+== Оценка по точкам или пройденному маршруту. Прочерк — нет данных.
+
+Exact unique names switch the camera. Enter selects the first result.
+== Точное уникальное имя переключает камеру. Enter выбирает первый результат.
+
+Dummy speed
+== Скорость дамми
+
+Dummy angle
+== Угол дамми
+
+Mark only
+== Только знак
+
+Compact notice
+== Уведомление
+
+Both
+== Оба
+
+Lock
+== Блокировка
+
+Unlock
+== Разблок.
+
+Lock this position against dragging.
+== Зафиксировать положение элемента.
+
+Wheel opens the list. Use arrows and Enter to choose a player.
+== Колесо открывает список. Выберите игрока стрелками и нажмите Enter.
+
+Changed settings
+== Изменённые настройки
+
+Favorite settings
+== Избранные настройки
+
+Use Manage pins and select a star.
+== Нажмите «Закрепить настройки» и выберите звезду.
+
+No changed quick settings.
+== Изменённых быстрых настроек нет.
+
+Default value: %d
+== По умолчанию: %d
+
+Accessibility
+== Доступность
+
+Colors
+== Цвета
+
+Confirm overwrite
+== Заменить набор?
+
+Cool
+== Холодный
+
+Filters affect UI colors only. Reduced flashes disable pulses and fades.
+== Фильтры меняют цвета интерфейса. Снижение вспышек отключает пульсацию и затемнения.
+
+Grayscale
+== Оттенки серого
+
+History
+== История
+
+Map transitions
+== Переходы между картами
+
+Reduce decoration
+== Снизить визуальный шум
+
+Reduce flashes
+== Снизить вспышки
+
+UI contrast
+== Контраст интерфейса
+
+Warm
+== Тёплый
+
+Customize main menu
+== Настроить главное меню
+
+Buttons overlap
+== Кнопки пересекаются
+
+Snap enabled
+== Привязка включена
+
+Snap disabled
+== Привязка выключена
+
+Reset layout
+== Сбросить раскладку
+
+Visual appearance
+== Внешний вид
+
+Open player list
+== Открыть список игроков
+
+Press once to open or close. Use arrows and Enter to select.
+== Нажатие открывает или закрывает список. Для выбора используйте стрелки и Enter.
+
+Reply to player
+== Ответить игроку
+
+Latest
+== К последним
+
+Nickname or clan
+== Ник или клан
+
+Muted players
+== Заглушённые
+
+No other players found
+== Других игроков не найдено
+
+Friends only
+== Только друзья
+
+Mute player
+== Заглушить игрока
+
+Unmute player
+== Снять заглушение
+
+Show emoticons
+== Показывать эмоции
+
+Copy address
+== Скопировать адрес
+
+Server message
+== Сообщение сервера
+
+No server message
+== Нет сообщения от сервера
+
+Lead Developer
+== Главный разработчик
+
+Thank you for leading development and shaping EroClient.
+== Спасибо за руководство разработкой и вклад в развитие EroClient.
+
+Switch to gun
+== Выбор пистолета
+
+Double click
+== Двойной клик
+
+Triple click
+== Тройной клик
+
+Click again to fire. Select the hammer to return.
+== Следующий клик — выстрел. Для возврата выберите молоток.
+
+Optional double or triple click selects the gun. Fire manually.
+== Двойной или тройной клик выбирает пистолет. Стрельба вручную.
+
+Search skins
+== Поиск скинов
+
+Background effects disabled by Accessibility
+== Эффекты отключены в разделе «Доступность»
+
+All: Ready?
+== Все: Готовы?
+
+Let's go!
+== Вперёд!
+
+Iris, nice save!
+== Iris, отлично!
+
+Ready?
+== Готовы?
+
+All widgets
+== Все виджеты
+
+Minimalism
+== Минимализм
+
+Text opacity
+== Текст
+
+Input field
+== Поле ввода
+
+Rounding
+== Скругление
+
+Message gap
+== Интервал
+
+Outline width
+== Толщина обводки
+
+Display (s)
+== Показ (с)
+
+Fade (0.1 s)
+== Затухание (0,1 с)
+
+Nicknames
+== Ники
+
+Outline
+== Обводка
+
+Click to cycle
+== Клик для смены
+
+Key bindings
+== Назначение клавиш
+
+Guide
+== Справка
+
+Sound packs
+== Звуковые наборы
+
+Overview
+== Обзор
+
+Quick messages and bindings
+== Быстрые сообщения и клавиши
+
+Monitoring sounds
+== Звуки мониторинга
+
+Anchor
+== Привязка
+
+Check key conflicts before assigning a shortcut.
+== Перед назначением клавиши проверьте конфликты.
+
+Preview failed · Retry
+== Ошибка · Повторить
+
+Loading
+== Загрузка
+
+Installing
+== Установка
+
+Success
+== Готово
+
+Keep this resolution?
+== Сохранить это разрешение?
+
+Keep
+== Оставить
+
+Revert
+== Вернуть
+
+Reverting in %d seconds
+== Возврат прежнего разрешения через %d с
+
+Resume unsaved HUD edits
+== Продолжить редактирование черновика HUD
+
+Auto-hide inactive chat
+== Автоматически скрывать неактивный чат
+
+Visual offset only. Requires server zoom permission.
+== Только смещение обзора. Сервер должен разрешать масштабирование.
+
+Velocity Camera
+== Смещение по скорости
+
+Camera Stabilizer
+== Стабилизация
+
+Freeze Camera
+== Отключать при заморозке
+
+Smart Recenter
+== Автоцентрирование
+
+Camera Lock (hold)
+== Фиксация (удерживать)
+
+Edit camera in game
+== Настроить камеру в игре
+
+Join a compatible server to preview
+== Для просмотра нужен совместимый сервер
+
+Ero Cursor
+== Курсор Ero
+
+Default
+== Обычный
+
+Ring
+== Кольцо
+
+Diamond
+== Ромб
+
+Ingame cursor scale
+== Размер игрового курсора
+
+Cursor tint
+== Цвет курсора
+
+World visuals
+== Визуал
+
+Pixel
+== Пиксельная
+
+Original
+== Исходная
+
+Stripes
+== Полосы
+
+Dots
+== Точки
+
+Solid fill
+== Заливка
+
+Reset group
+== Сбросить группу
+
+Map colors
+== Цвета карты
+
+Contrast
+== Контраст
+
+Map saturation
+== Насыщенность карты
+
+Map layers
+== Слои карты
+
+Decorative background
+== Декоративный фон
+
+Visual layers
+== Визуальные слои
+
+Soft background
+== Размытие фона
+
+Texture sampling
+== Фильтрация текстур
+
+Tile opacity
+== Прозрачность тайлов
+
+Freeze
+== Заморозка
+
+Hookable
+== Зацепляемые
+
+Unhookable
+== Незацепляемые
+
+Teleport
+== Телепорт
+
+Other tiles
+== Остальные тайлы
+
+Tile patterns
+== Узоры тайлов
+
+Block pattern
+== Рисунок блоков
+
+Adaptive outline
+== Адаптивная обводка
+
+Player visibility
+== Видимость игроков
+
+Contrast outline
+== Контрастный контур
+
+Smart nameplates
+== Разводить ники
+
+Color separation
+== Насыщенность
+
+Tee saturation
+== Насыщенность Tee
+
+Weapon saturation
+== Насыщенность оружия
+
+Particle saturation
+== Насыщенность частиц
+
+Particle density
+== Плотность частиц
+
+Reduce decoration in crowds
+== Меньше частиц в толпе
+
+Entity textures
+== Текстуры Entities
+
+Saturation
+== Насыщенность
+
+Entity brightness
+== Яркость тайлов
+
+Entity contrast
+== Контраст тайлов
+
+Entity saturation
+== Насыщенность тайлов
+
+Entity texture sampling
+== Фильтрация тайлов
+
+Entity background blur
+== Размытие фона Entities
+
+Gun
+== Пистолет
+
+Ninja
+== Ниндзя
+
+Hook head
+== Головка крюка
+
+Hook chain
+== Цепь крюка
+
+Gun projectile
+== Пуля пистолета
+
+Shotgun projectile
+== Дробь
+
+Grenade projectile
+== Граната
+
+Laser projectile
+== Луч лазера
+
+Hammer cursor
+== Прицел молота
+
+Gun cursor
+== Прицел пистолета
+
+Shotgun cursor
+== Прицел дробовика
+
+Grenade cursor
+== Прицел гранатомёта
+
+Laser cursor
+== Прицел лазера
+
+Ninja cursor
+== Прицел ниндзя
+
+Gun flash
+== Вспышка пистолета
+
+Shotgun flash
+== Вспышка дробовика
+
+Ninja flash
+== Вспышка ниндзя
+
+Smoke
+== Дым
+
+Shine
+== Блеск
+
+Explosion
+== Взрыв
+
+Projectile trail
+== След снаряда
+
+Death splashes
+== Эффект смерти
+
+Shell
+== Гильза
+
+Air jump
+== Двойной прыжок
+
+Impact
+== Попадание
+
+Sparks (Extras)
+== Искры (Extras)
+
+My GameSkin
+== Мой GameSkin
+
+My particles
+== Мои частицы
+
+Save and apply
+== Сохранить и применить
+
+Set
+== Набор
+
+Empty set
+== Пустой набор
+
+Set selected
+== Набор выбран
+
+Tee (0 = inherit)
+== Тии (0 = общая)
+
+Dummy (0 = inherit)
+== Дамми (0 = общая)
+
+Spectator (0 = inherit)
+== Наблюдатель (0 = общая)
+
+Group by map
+== По картам
+
+Filmstrip
+== Лента
+
+Set name
+== Название набора
+
+Save failed
+== Ошибка сохранения
+
+Missing resource
+== Ресурс не найден
+
+My sound
+== Мой звук
+
+Game volume
+== Громкость игры
+
+Interface volume
+== Громкость интерфейса
+
+Buttons and keys
+== Кнопки и клавиши
+
+Gameplay key sounds
+== Звуки клавиш в игре
+
+Off by default. Plays on key presses outside chat and menus.
+== По умолчанию выключено. Клавиши звучат в игре вне чата и меню.
+
+My Tee
+== Мой Tee
+
+Emotion
+== Эмоция
+
+Export PNG
+== Экспорт PNG
+
+Freeze effects
+== Эффекты заморозки
+
+Frost
+== Иней
+
+Crystals
+== Кристаллы
+
+Ice glow
+== Ледяное свечение
+
+Intensity
+== Интенсивность
