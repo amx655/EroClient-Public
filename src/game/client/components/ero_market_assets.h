@@ -41,8 +41,9 @@ namespace EroMarketAssets
 		std::string m_Name, m_Author, m_Hash, m_File, m_Thumb, m_Tags;
 		std::string m_MixPath; // Runtime-only local atlas path, never read from remote metadata.
 		int m_GridX = 0, m_GridY = 0;
+		int m_CropX = 0, m_CropY = 0, m_CropW = 0, m_CropH = 0, m_SpriteId = -1;
 		bool m_Local = false;
-		std::string Key() const { return !m_MixPath.empty() ? "mixview_" + m_Hash + "_" + std::to_string(m_Id) : m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
+		std::string Key() const { return !m_MixPath.empty() ? "mixview_" + m_Hash + "_" + std::to_string(m_Id) + "_" + std::to_string(m_SpriteId) : m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
 		std::string LocalName() const { return m_Local ? m_Name : "ero_" + m_Hash.substr(0, 18); }
 		std::string Path() const { return std::string(CATEGORIES[m_Kind].m_pDir) + "/" + LocalName() + ".png"; }
 	};
@@ -102,6 +103,7 @@ namespace EroMarketAssets
 		std::string m_Bytes;
 		CImageInfo m_Image;
 		bool m_Valid = false;
+		bool m_Pixel = false;
 	};
 
 	struct CTeeDataProvider

@@ -43,7 +43,7 @@ unsigned CSound::AdvanceVoice(CVoice &Voice, unsigned Frames)
 	{
 		if(Voice.m_Flags & ISound::FLAG_LOOP)
 		{
-			Voice.m_Tick = Voice.m_pSample->m_LoopStart;
+			Voice.m_Tick = std::clamp(Voice.m_pSample->m_LoopStart, 0, std::max(0, Voice.m_pSample->m_NumFrames - 1));
 		}
 		else
 		{
@@ -55,10 +55,48 @@ unsigned CSound::AdvanceVoice(CVoice &Voice, unsigned Frames)
 	return Advanced;
 }
 
+// Keep just the last stereo value when a voice is stopped or unloaded.
+// The sample and its slot can be released immediately.
+void CSound::Retire(CVoice &Voice)
+{
+	if(!Voice.m_pSample)
+		return;
+	if(m_Clean.load(std::memory_order_relaxed))
+	{
+		auto &aTail = (Voice.m_Flags & (FLAG_WORLD | FLAG_LOCAL_ACTION)) == FLAG_WORLD ? m_aWorldTail : m_aTail;
+		for(unsigned i = 0; i < TAIL; ++i)
+		{
+			auto &F = aTail[(m_TailPos + i) % TAIL];
+			F.m_Left += Voice.m_Last.m_Left * (TAIL - i) / TAIL;
+			F.m_Right += Voice.m_Last.m_Right * (TAIL - i) / TAIL;
+		}
+	}
+	Voice.m_Last = {};
+	Voice.m_pSample = nullptr;
+	Voice.m_Age++;
+}
+
 void CSound::Mix(short *pFinalOut, unsigned Frames)
 {
-	Frames = std::min(Frames, m_MaxFrames);
-	mem_zero(m_pMixBuffer, Frames * 2 * sizeof(int));
+	if(!m_MaxFrames)
+	{
+		mem_zero(pFinalOut, Frames * 2 * sizeof(short));
+		return;
+	}
+	while(Frames > m_MaxFrames)
+	{
+		Mix(pFinalOut, m_MaxFrames);
+		pFinalOut += 2 * m_MaxFrames;
+		Frames -= m_MaxFrames;
+	}
+	const bool Balance = m_Balance.load(std::memory_order_relaxed);
+	const bool Clean = m_Clean.load(std::memory_order_relaxed);
+	const int Mode = m_Spatial.load(std::memory_order_relaxed);
+	const int Range = m_Range.load(std::memory_order_relaxed);
+	const int Strength = m_Strength.load(std::memory_order_relaxed);
+	mem_zero(m_pMixBuffer, Frames * sizeof(SoundMix::CFrame));
+	if(Balance)
+		mem_zero(m_pCrowd, Frames * sizeof(SoundMix::CFrame));
 
 	// acquire lock while we are mixing
 	m_SoundLock.lock();
@@ -70,22 +108,13 @@ void CSound::Mix(short *pFinalOut, unsigned Frames)
 		if(!Voice.m_pSample)
 			continue;
 
-		// mix voice
-		int *pOut = m_pMixBuffer;
-
+		const bool World = Voice.m_Flags & FLAG_WORLD;
+		const bool Background = World && !(Voice.m_Flags & FLAG_LOCAL_ACTION);
+		auto *pOut = Balance && Background ? m_pCrowd : m_pMixBuffer;
 		const CSample *pSample = Voice.m_pSample;
-		const int Step = pSample->m_Channels; // setup input sources
-		short *pInL = &pSample->m_pData[Voice.m_Tick * Step];
-		short *pInR = &pSample->m_pData[Voice.m_Tick * Step + 1];
-
-		const unsigned End = AdvanceVoice(Voice, Frames);
-
+		const int Step = pSample->m_Channels;
 		int VolumeR = round_truncate(Voice.m_pChannel->m_Vol * (Voice.m_Vol / 255.0f));
 		int VolumeL = VolumeR;
-
-		// check if we have a mono sound
-		if(pSample->m_Channels == 1)
-			pInR = pInL;
 
 		// volume calculation
 		if(Voice.m_Flags & ISound::FLAG_POS && Voice.m_pChannel->m_Pan)
@@ -101,7 +130,7 @@ void CSound::Mix(short *pFinalOut, unsigned Frames)
 			{
 			case ISound::SHAPE_CIRCLE:
 			{
-				const float Radius = Voice.m_Circle.m_Radius;
+				const float Radius = Voice.m_Circle.m_Radius * (World && Mode ? Range / 100.f : 1.f);
 				RangeX = Radius;
 
 				const float Dist = length(Delta);
@@ -141,7 +170,12 @@ void CSound::Mix(short *pFinalOut, unsigned Frames)
 				// panning
 				if(!(Voice.m_Flags & ISound::FLAG_NO_PANNING))
 				{
-					if(Delta.x > 0)
+					if(World && Mode)
+					{
+						int &FarEar = Delta.x > 0 ? VolumeL : VolumeR;
+						FarEar = round_truncate(FarEar * (1.f - SoundMix::Pan(absolute(Delta.x) / RangeX, Mode, Strength)));
+					}
+					else if(Delta.x > 0)
 						VolumeL = ((RangeX - absolute(Delta.x)) * VolumeL) / RangeX;
 					else
 						VolumeR = ((RangeX - absolute(Delta.x)) * VolumeR) / RangeX;
@@ -159,21 +193,92 @@ void CSound::Mix(short *pFinalOut, unsigned Frames)
 			}
 		}
 
-		// process all frames
-		for(unsigned s = 0; s < End; s++)
+		const int Ramp = std::max(1, m_MixingRate / 1000);
+		const bool Loop = Voice.m_Flags & FLAG_LOOP;
+		unsigned Done = 0;
+		while(Done < Frames && Voice.m_pSample)
 		{
-			*pOut++ += (*pInL) * VolumeL;
-			*pOut++ += (*pInR) * VolumeR;
-			pInL += Step;
-			pInR += Step;
+			Voice.m_Tick = std::clamp(Voice.m_Tick, 0, pSample->m_NumFrames);
+			if(Loop && Voice.m_Tick == pSample->m_NumFrames)
+				Voice.m_Tick = std::clamp(pSample->m_LoopStart, 0, std::max(0, pSample->m_NumFrames - 1));
+			const int Start = Voice.m_Tick;
+			const unsigned End = AdvanceVoice(Voice, Frames - Done);
+			if(!End)
+				break;
+			const short *pIn = pSample->m_pData + Start * Step;
+			for(unsigned i = 0; i < End; ++i, ++Done, pIn += Step)
+			{
+				int L = VolumeL, R = VolumeR;
+				if(Clean)
+				{
+					const int Smooth = std::min<int>(Ramp, Frames);
+					if(Voice.m_PreviousL >= 0 && Done < (unsigned)Smooth)
+					{
+						L = Voice.m_PreviousL + (VolumeL - Voice.m_PreviousL) * int(Done + 1) / Smooth;
+						R = Voice.m_PreviousR + (VolumeR - Voice.m_PreviousR) * int(Done + 1) / Smooth;
+					}
+					if(!Loop)
+					{
+						const int Tick = Start + i;
+						const int Edge = std::min({Ramp, Tick + 1, pSample->m_NumFrames - Tick});
+						L = L * Edge / Ramp;
+						R = R * Edge / Ramp;
+					}
+				}
+				Voice.m_Last = {int64_t(pIn[0]) * L, int64_t(pIn[Step - 1]) * R};
+				pOut[Done].m_Left += Voice.m_Last.m_Left;
+				pOut[Done].m_Right += Voice.m_Last.m_Right;
+			}
 		}
+		Voice.m_PreviousL = VolumeL;
+		Voice.m_PreviousR = VolumeR;
 	}
 
+	if(!Clean)
+	{
+		mem_zero(m_aTail, sizeof(m_aTail));
+		mem_zero(m_aWorldTail, sizeof(m_aWorldTail));
+	}
+	if(!Balance)
+		m_CrowdPeak.Reset();
+	if(!Balance && !Clean)
+		m_OutputPeak.Reset();
+	const float Release = 1.f / (.08f * m_MixingRate);
+	const float Scale = MasterVol / (101.f * 256.f);
+	for(unsigned i = 0; i < Frames; ++i)
+	{
+		auto Frame = m_pMixBuffer[i];
+		if(Clean)
+		{
+			auto &Tail = m_aTail[m_TailPos];
+			Frame.m_Left += Tail.m_Left;
+			Frame.m_Right += Tail.m_Right;
+			Tail = {};
+			auto &WorldTail = m_aWorldTail[m_TailPos];
+			auto &Bus = Balance ? m_pCrowd[i] : Frame;
+			Bus.m_Left += WorldTail.m_Left;
+			Bus.m_Right += WorldTail.m_Right;
+			WorldTail = {};
+			m_TailPos = (m_TailPos + 1) % TAIL;
+		}
+		if(Balance || Clean)
+		{
+			const auto Crowd = Balance ? m_pCrowd[i] : SoundMix::CFrame{};
+			const float CL = Crowd.m_Left * Scale, CR = Crowd.m_Right * Scale;
+			const float Gain = m_CrowdPeak.Gain(CL, CR, 14000.f, 21500.f, Release);
+			const float L = Frame.m_Left * Scale + Gain * CL;
+			const float R = Frame.m_Right * Scale + Gain * CR;
+			const float Out = m_OutputPeak.Gain(L, R, 26000.f, 32500.f, Release);
+			pFinalOut[2 * i] = SoundMix::Clamp(std::lround(L * Out));
+			pFinalOut[2 * i + 1] = SoundMix::Clamp(std::lround(R * Out));
+		}
+		else
+		{
+			pFinalOut[2 * i] = SoundMix::Clamp((Frame.m_Left * MasterVol / 101) >> 8);
+			pFinalOut[2 * i + 1] = SoundMix::Clamp((Frame.m_Right * MasterVol / 101) >> 8);
+		}
+	}
 	m_SoundLock.unlock();
-
-	// clamp accumulated values
-	for(unsigned i = 0; i < Frames * 2; i++)
-		pFinalOut[i] = std::clamp<int>(((m_pMixBuffer[i] * MasterVol) / 101) >> 8, std::numeric_limits<short>::min(), std::numeric_limits<short>::max());
 
 #if defined(CONF_ARCH_ENDIAN_BIG)
 	swap_endian(pFinalOut, sizeof(short), Frames * 2);
@@ -238,7 +343,16 @@ int CSound::Init()
 #if defined(CONF_VIDEORECORDER)
 	m_MaxFrames = std::max(m_MaxFrames, 1024u * 2u); // make the buffer bigger just in case
 #endif
-	m_pMixBuffer = (int *)calloc(m_MaxFrames * 2, sizeof(int));
+	m_pMixBuffer = static_cast<SoundMix::CFrame *>(calloc(m_MaxFrames, sizeof(SoundMix::CFrame)));
+	m_pCrowd = static_cast<SoundMix::CFrame *>(calloc(m_MaxFrames, sizeof(SoundMix::CFrame)));
+	if(!m_pMixBuffer || !m_pCrowd)
+	{
+		free(m_pMixBuffer);
+		free(m_pCrowd);
+		m_pMixBuffer = m_pCrowd = nullptr;
+		SDL_QuitSubSystem(SDL_INIT_AUDIO);
+		return -1;
+	}
 
 	m_SoundEnabled = true;
 	UpdateVolume();
@@ -363,21 +477,26 @@ void CSound::AdvancePlayback()
 	m_PlaybackTime += (Frames * time_freq()) / m_MixingRate;
 
 	const CLockScope LockScope(m_SoundLock);
-	while(Frames > 0)
+	// Skip complete repetitions without iterating over every short loop.
+	for(auto &Voice : m_aVoices)
 	{
-		// Advance in the same chunks as the mixer, so voices loop at the same points
-		const unsigned ChunkFrames = std::min<unsigned>(Frames, m_MaxFrames);
-		for(auto &Voice : m_aVoices)
-		{
-			if(Voice.m_pSample)
-				AdvanceVoice(Voice, ChunkFrames);
-		}
-		Frames -= ChunkFrames;
+		if(!Voice.m_pSample)
+			continue;
+		const int Length = Voice.m_pSample->m_NumFrames;
+		Voice.m_Tick = std::clamp(Voice.m_Tick, 0, Length);
+		const int64_t Remaining = Frames - AdvanceVoice(Voice, Frames);
+		if(Voice.m_pSample && Remaining && Length > Voice.m_Tick)
+			Voice.m_Tick += Remaining % (Length - Voice.m_Tick);
 	}
 }
 
 void CSound::UpdateVolume()
 {
+	m_Spatial.store(g_Config.m_EroSpatial, std::memory_order_relaxed);
+	m_Range.store(g_Config.m_EroAudioRange, std::memory_order_relaxed);
+	m_Strength.store(g_Config.m_EroAudioPan, std::memory_order_relaxed);
+	m_Balance.store(g_Config.m_EroBalance, std::memory_order_relaxed);
+	m_Clean.store(g_Config.m_EroClean, std::memory_order_relaxed);
 	int WantedVolume = g_Config.m_SndVolume;
 	if(!m_pGraphics->WindowActive() && g_Config.m_SndNonactiveMute)
 		WantedVolume = 0;
@@ -401,7 +520,13 @@ void CSound::Shutdown()
 	}
 
 	free(m_pMixBuffer);
-	m_pMixBuffer = nullptr;
+	free(m_pCrowd);
+	m_pMixBuffer = m_pCrowd = nullptr;
+	m_MaxFrames = 0;
+	mem_zero(m_aTail, sizeof(m_aTail));
+	mem_zero(m_aWorldTail, sizeof(m_aWorldTail));
+	m_CrowdPeak.Reset();
+	m_OutputPeak.Reset();
 	m_SoundEnabled = false;
 }
 
@@ -817,7 +942,7 @@ void CSound::UnloadSample(int SampleId)
 		{
 			if(Voice.m_pSample == &Sample)
 			{
-				Voice.m_pSample = nullptr;
+				Retire(Voice);
 			}
 		}
 
@@ -1042,12 +1167,27 @@ ISound::CVoiceHandle CSound::Play(int ChannelId, int SampleId, int Flags, float 
 			break;
 		}
 	}
+	if(VoiceId == -1 && (Flags & FLAG_LOCAL_ACTION) && m_Balance.load(std::memory_order_relaxed))
+	{
+		// Only replace a remote one-shot. Never steal music, UI, a loop or another local action.
+		for(int i = 0; i < NUM_VOICES; ++i)
+		{
+			const auto &V = m_aVoices[i];
+			if((V.m_Flags & (FLAG_WORLD | FLAG_LOCAL_ACTION | FLAG_LOOP)) == FLAG_WORLD &&
+				(VoiceId < 0 || V.m_Tick > m_aVoices[VoiceId].m_Tick))
+				VoiceId = i;
+		}
+		if(VoiceId >= 0)
+			Retire(m_aVoices[VoiceId]);
+	}
 	if(VoiceId == -1)
 	{
 		return CreateVoiceHandle(-1, -1);
 	}
 
 	// voice found, use it
+	m_aVoices[VoiceId].m_Last = {};
+	m_aVoices[VoiceId].m_PreviousL = m_aVoices[VoiceId].m_PreviousR = -1;
 	m_aVoices[VoiceId].m_pSample = &m_aSamples[SampleId];
 	m_aVoices[VoiceId].m_pChannel = &m_aChannels[ChannelId];
 	if(Flags & FLAG_LOOP)
@@ -1063,7 +1203,7 @@ ISound::CVoiceHandle CSound::Play(int ChannelId, int SampleId, int Flags, float 
 	{
 		m_aVoices[VoiceId].m_Tick = 0;
 	}
-	m_aVoices[VoiceId].m_Vol = (int)(std::clamp(Volume, 0.0f, 1.0f) * 255.0f);
+	m_aVoices[VoiceId].m_Vol = (int)(Volume * 255.0f);
 	m_aVoices[VoiceId].m_Flags = Flags;
 	m_aVoices[VoiceId].m_Position = Position;
 	m_aVoices[VoiceId].m_Falloff = 0.0f;
@@ -1086,7 +1226,6 @@ void CSound::Pause(int SampleId)
 {
 	dbg_assert(SampleId >= 0 && SampleId < NUM_SAMPLES, "SampleId invalid: %d", SampleId);
 
-	// TODO: a nice fade out
 	const CLockScope LockScope(m_SoundLock);
 	CSample *pSample = &m_aSamples[SampleId];
 	dbg_assert(m_aSamples[SampleId].IsLoaded(), "Sample not loaded: %d", SampleId);
@@ -1095,7 +1234,7 @@ void CSound::Pause(int SampleId)
 		if(Voice.m_pSample == pSample)
 		{
 			Voice.m_pSample->m_PausedAt = Voice.m_Tick;
-			Voice.m_pSample = nullptr;
+			Retire(Voice);
 		}
 	}
 }
@@ -1104,7 +1243,6 @@ void CSound::Stop(int SampleId)
 {
 	dbg_assert(SampleId >= 0 && SampleId < NUM_SAMPLES, "SampleId invalid: %d", SampleId);
 
-	// TODO: a nice fade out
 	const CLockScope LockScope(m_SoundLock);
 	CSample *pSample = &m_aSamples[SampleId];
 	dbg_assert(m_aSamples[SampleId].IsLoaded(), "Sample not loaded: %d", SampleId);
@@ -1116,14 +1254,13 @@ void CSound::Stop(int SampleId)
 				Voice.m_pSample->m_PausedAt = Voice.m_Tick;
 			else
 				Voice.m_pSample->m_PausedAt = 0;
-			Voice.m_pSample = nullptr;
+			Retire(Voice);
 		}
 	}
 }
 
 void CSound::StopAll()
 {
-	// TODO: a nice fade out
 	const CLockScope LockScope(m_SoundLock);
 	for(auto &Voice : m_aVoices)
 	{
@@ -1134,7 +1271,7 @@ void CSound::StopAll()
 			else
 				Voice.m_pSample->m_PausedAt = 0;
 		}
-		Voice.m_pSample = nullptr;
+		Retire(Voice);
 	}
 }
 
@@ -1149,8 +1286,7 @@ void CSound::StopVoice(CVoiceHandle Voice)
 	if(m_aVoices[VoiceId].m_Age != Voice.Age())
 		return;
 
-	m_aVoices[VoiceId].m_pSample = nullptr;
-	m_aVoices[VoiceId].m_Age++;
+	Retire(m_aVoices[VoiceId]);
 }
 
 bool CSound::IsPlaying(int SampleId)

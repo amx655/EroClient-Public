@@ -823,6 +823,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 		SUPPORTED_SAMPLER_TYPE_CLAMP_TO_EDGE,
 		SUPPORTED_SAMPLER_TYPE_2D_TEXTURE_ARRAY,
 
+		SUPPORTED_SAMPLER_TYPE_PIXEL,
 		SUPPORTED_SAMPLER_TYPE_COUNT,
 	};
 
@@ -2638,8 +2639,8 @@ protected:
 			const size_t OldHeight = Height;
 			do
 			{
-				Width >>= 1;
-				Height >>= 1;
+				Width = std::max(1, Width / 2);
+				Height = std::max(1, Height / 2);
 				++RescaleCount;
 			} while((size_t)Width > m_MaxTextureSize || (size_t)Height > m_MaxTextureSize);
 
@@ -2674,9 +2675,9 @@ protected:
 			VkFormat ImgFormat = Format;
 			VkImageView ImgView = CreateTextureImageView(Texture.m_Img, ImgFormat, VK_IMAGE_VIEW_TYPE_2D, 1, MipMapLevelCount);
 			Texture.m_ImgView = ImgView;
-			VkSampler ImgSampler = GetTextureSampler(SUPPORTED_SAMPLER_TYPE_REPEAT);
+			VkSampler ImgSampler = GetTextureSampler((Flags & TextureFlag::PIXEL) ? SUPPORTED_SAMPLER_TYPE_PIXEL : SUPPORTED_SAMPLER_TYPE_REPEAT);
 			Texture.m_aSamplers[0] = ImgSampler;
-			ImgSampler = GetTextureSampler(SUPPORTED_SAMPLER_TYPE_CLAMP_TO_EDGE);
+			ImgSampler = GetTextureSampler((Flags & TextureFlag::PIXEL) ? SUPPORTED_SAMPLER_TYPE_PIXEL : SUPPORTED_SAMPLER_TYPE_CLAMP_TO_EDGE);
 			Texture.m_aSamplers[1] = ImgSampler;
 
 			if(!CreateNewTexturedStandardDescriptorSets(ImageIndex, 0))
@@ -2857,12 +2858,12 @@ protected:
 		return CreateImageView(TexImage, ImgFormat, ViewType, Depth, MipMapLevelCount);
 	}
 
-	[[nodiscard]] bool CreateTextureSamplersImpl(VkSampler &CreatedSampler, VkSamplerAddressMode AddrModeU, VkSamplerAddressMode AddrModeV, VkSamplerAddressMode AddrModeW)
+	[[nodiscard]] bool CreateTextureSamplersImpl(VkSampler &CreatedSampler, VkSamplerAddressMode AddrModeU, VkSamplerAddressMode AddrModeV, VkSamplerAddressMode AddrModeW, bool Pixel = false)
 	{
 		VkSamplerCreateInfo SamplerInfo{};
 		SamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		SamplerInfo.magFilter = VK_FILTER_LINEAR;
-		SamplerInfo.minFilter = VK_FILTER_LINEAR;
+		SamplerInfo.magFilter = Pixel ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+		SamplerInfo.minFilter = Pixel ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
 		SamplerInfo.addressModeU = AddrModeU;
 		SamplerInfo.addressModeV = AddrModeV;
 		SamplerInfo.addressModeW = AddrModeW;
@@ -2872,7 +2873,7 @@ protected:
 		SamplerInfo.unnormalizedCoordinates = VK_FALSE;
 		SamplerInfo.compareEnable = VK_FALSE;
 		SamplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
-		SamplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+		SamplerInfo.mipmapMode = Pixel ? VK_SAMPLER_MIPMAP_MODE_NEAREST : VK_SAMPLER_MIPMAP_MODE_LINEAR;
 		SamplerInfo.mipLodBias = (m_GlobalTextureLodBIAS / 1000.0f);
 		SamplerInfo.minLod = -1000;
 		SamplerInfo.maxLod = 1000;
@@ -2888,6 +2889,7 @@ protected:
 	[[nodiscard]] bool CreateTextureSamplers()
 	{
 		bool Ret = true;
+		Ret &= CreateTextureSamplersImpl(m_aSamplers[SUPPORTED_SAMPLER_TYPE_PIXEL], VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, true);
 		Ret &= CreateTextureSamplersImpl(m_aSamplers[SUPPORTED_SAMPLER_TYPE_REPEAT], VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_REPEAT, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_REPEAT, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_REPEAT);
 		Ret &= CreateTextureSamplersImpl(m_aSamplers[SUPPORTED_SAMPLER_TYPE_CLAMP_TO_EDGE], VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
 		Ret &= CreateTextureSamplersImpl(m_aSamplers[SUPPORTED_SAMPLER_TYPE_2D_TEXTURE_ARRAY], VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT);
@@ -2896,6 +2898,7 @@ protected:
 
 	void DestroyTextureSamplers()
 	{
+		vkDestroySampler(m_VKDevice, m_aSamplers[SUPPORTED_SAMPLER_TYPE_PIXEL], nullptr);
 		vkDestroySampler(m_VKDevice, m_aSamplers[SUPPORTED_SAMPLER_TYPE_REPEAT], nullptr);
 		vkDestroySampler(m_VKDevice, m_aSamplers[SUPPORTED_SAMPLER_TYPE_CLAMP_TO_EDGE], nullptr);
 		vkDestroySampler(m_VKDevice, m_aSamplers[SUPPORTED_SAMPLER_TYPE_2D_TEXTURE_ARRAY], nullptr);

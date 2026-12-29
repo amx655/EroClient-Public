@@ -799,10 +799,13 @@ void CPlayers::RenderPlayer(
 	}
 
 	const float HammerAnimationTimeScale = 5.0f;
-	if(Player.m_Weapon == WEAPON_HAMMER)
-		State.Add(&g_pData->m_aAnimations[ANIM_HAMMER_SWING], std::clamp(LastAttackTime * HammerAnimationTimeScale, 0.0f, 1.0f), 1.0f);
-	if(Player.m_Weapon == WEAPON_NINJA)
-		State.Add(&g_pData->m_aAnimations[ANIM_NINJA_SWING], std::clamp(LastAttackTime * 2.0f, 0.0f, 1.0f), 1.0f);
+	if(Player.m_Weapon == WEAPON_HAMMER || Player.m_Weapon == WEAPON_NINJA)
+	{
+		const bool Hammer = Player.m_Weapon == WEAPON_HAMMER;
+		const auto &Swing = g_pData->m_aAnimations[Hammer ? ANIM_HAMMER_SWING : ANIM_NINJA_SWING];
+		const float Phase = std::clamp(LastAttackTime * (Hammer ? HammerAnimationTimeScale : 2.f), 0.f, 1.f);
+		State.Add(&Swing, EroWeaponMotion::Swing(Swing.m_Attach, Phase, g_Config.m_EroSmoothRotation ? g_Config.m_EroRotationPower : 0), 1.f);
+	}
 
 	// do skidding
 	if(!InAir && WantOtherDir && length(Vel * 50) > 500.0f)
@@ -840,6 +843,15 @@ void CPlayers::RenderPlayer(
 			Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeapons[CurrentWeapon]);
 			int QuadOffset = CurrentWeapon * 2 + (Direction.x < 0.0f ? 1 : 0);
 
+			float WeaponScale = 1.f;
+			if(g_Config.m_EroSmoothWeapon && ClientId >= 0 && !RenderGhost)
+			{
+				const int Tick = PredictLocalWeapons ? Client()->PredGameTick(g_Config.m_ClDummy) - 1 : Client()->PrevGameTick(g_Config.m_ClDummy);
+				const double Now = double(Tick) / Client()->GameTickSpeed() + (PredictLocalWeapons ? s_LastPredIntraTick / Client()->GameTickSpeed() : s_LastGameTickTime);
+				WeaponScale = m_aSwitch[ClientId].Scale(CurrentWeapon, Player.m_AttackTick, Now, Position.x, Position.y, g_Config.m_EroWeaponPower);
+				if(AttackTicksPassed >= 0 && AttackTicksPassed < 5)
+					WeaponScale = 1.f;
+			}
 			float Recoil = 0.0f;
 			vec2 WeaponPosition;
 			bool IsSit = Inactive && !InAir && Stationary;
@@ -870,7 +882,7 @@ void CPlayers::RenderPlayer(
 					else
 						Graphics()->QuadsSetRotation(Direction.x < 0.0f ? 100.0f : 500.0f);
 
-					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y);
+					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y, WeaponScale, WeaponScale);
 					break;
 				}
 				case 1:
@@ -890,7 +902,7 @@ void CPlayers::RenderPlayer(
 						QuadsRotation += pi;
 
 					Graphics()->QuadsSetRotation(QuadsRotation);
-					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y);
+					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y, WeaponScale, WeaponScale);
 					break;
 				}
 				case 2:
@@ -898,14 +910,14 @@ void CPlayers::RenderPlayer(
 					// TODO: should be an animation
 					Recoil = 0;
 					float a = AttackTicksPassed / 5.0f;
-					if(a < 1)
+					if(a > 0 && a < 1)
 						Recoil = std::sin(a * pi);
 					WeaponPosition = Position - Direction * (Recoil * 10.0f - 5.0f);
 					if(IsSit)
 						WeaponPosition.y += 3.0f;
 
 					Graphics()->QuadsSetRotation(Angle + 2 * pi);
-					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y);
+					Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y, WeaponScale, WeaponScale);
 					RenderHand(&RenderInfo,
 						Position + Direction * g_pData->m_Weapons.m_aId[WEAPON_GUN].m_Offsetx - Direction * Recoil * 10.0f + vec2(0.0f, g_pData->m_Weapons.m_aId[WEAPON_GUN].m_Offsety),
 						Direction, -3 * pi / 4, vec2(-15, 4), Alpha);
@@ -932,21 +944,12 @@ void CPlayers::RenderPlayer(
 					Graphics()->QuadsSetRotation(-pi / 2 + State.GetAttach()->m_Angle * pi * 2.0f);
 					GameClient()->m_Effects.PowerupShine(WeaponPosition - vec2(32.0f, 0.0f), vec2(32.0f, 12.0f), Alpha);
 				}
-				Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y);
+				Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y, WeaponScale, WeaponScale);
 
 				// HADOKEN
 				if(AttackTime <= 1.0f / 6.0f && g_pData->m_Weapons.m_aId[CurrentWeapon].m_NumSpriteMuzzles)
 				{
-					int IteX = rand() % g_pData->m_Weapons.m_aId[CurrentWeapon].m_NumSpriteMuzzles;
-					static int s_LastIteX = IteX;
-					if(Paused)
-					{
-						IteX = s_LastIteX;
-					}
-					else
-					{
-						s_LastIteX = IteX;
-					}
+					const int IteX = EroWeaponMotion::Flash(Player.m_AttackTick, ClientId, LastAttackTime * Client()->GameTickSpeed(), g_pData->m_Weapons.m_aId[CurrentWeapon].m_NumSpriteMuzzles);
 					if(g_pData->m_Weapons.m_aId[CurrentWeapon].m_aSpriteMuzzles[IteX])
 					{
 						vec2 HadokenDirection;
@@ -979,7 +982,7 @@ void CPlayers::RenderPlayer(
 				// TODO: should be an animation
 				Recoil = 0.0f;
 				float a = AttackTicksPassed / 5.0f;
-				if(a < 1.0f)
+				if(a > 0 && a < 1.0f)
 					Recoil = std::sin(a * pi);
 				WeaponPosition = Position + Direction * g_pData->m_Weapons.m_aId[CurrentWeapon].m_Offsetx - Direction * Recoil * 10.0f;
 				WeaponPosition.y += g_pData->m_Weapons.m_aId[CurrentWeapon].m_Offsety;
@@ -988,7 +991,7 @@ void CPlayers::RenderPlayer(
 				if(Player.m_Weapon == WEAPON_GUN && g_Config.m_ClOldGunPosition)
 					WeaponPosition.y -= 8.0f;
 				Graphics()->QuadsSetRotation(State.GetAttach()->m_Angle * pi * 2.0f + Angle);
-				Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y);
+				Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, WeaponPosition.x, WeaponPosition.y, WeaponScale, WeaponScale);
 			}
 
 			if(Player.m_Weapon == WEAPON_GUN || Player.m_Weapon == WEAPON_SHOTGUN)
@@ -1003,16 +1006,7 @@ void CPlayers::RenderPlayer(
 						AlphaMuzzle = mix(2.0f, 0.0f, std::clamp(t, 0.0f, 1.0f));
 					}
 
-					int IteX = rand() % g_pData->m_Weapons.m_aId[CurrentWeapon].m_NumSpriteMuzzles;
-					static int s_LastIteX = IteX;
-					if(Paused)
-					{
-						IteX = s_LastIteX;
-					}
-					else
-					{
-						s_LastIteX = IteX;
-					}
+					const int IteX = EroWeaponMotion::Flash(Player.m_AttackTick, ClientId, LastAttackTime * Client()->GameTickSpeed(), g_pData->m_Weapons.m_aId[CurrentWeapon].m_NumSpriteMuzzles);
 					if(AlphaMuzzle > 0.0f && g_pData->m_Weapons.m_aId[CurrentWeapon].m_aSpriteMuzzles[IteX])
 					{
 						float OffsetY = -g_pData->m_Weapons.m_aId[CurrentWeapon].m_Muzzleoffsety;
@@ -1169,6 +1163,8 @@ void CPlayers::OnRender()
 	const bool IsTeamPlay = GameClient()->IsTeamPlay();
 	for(int i = 0; i < MAX_CLIENTS; ++i)
 	{
+		if(!IsPlayerInfoAvailable(i) || !g_Config.m_EroSmoothWeapon)
+			m_aSwitch[i] = {};
 		if(!IsPlayerInfoAvailable(i))
 			continue;
 		aRenderInfo[i] = GameClient()->m_aClients[i].m_RenderInfo;

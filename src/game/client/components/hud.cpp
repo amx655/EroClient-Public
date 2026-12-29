@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "ero_progress.h"
 #include "ero_widgets.h"
 #include "ero_session.h"
@@ -432,6 +433,7 @@ namespace EroPerf
 										  i == 4         ? round_to_int(D.m_Low) :
 												   D.m_Spikes);
 			Label(X, Y, 61, 9.5f, Labels[i], Muted);
+			const EroType::CScope MetricFont(i == 0 ? EroType::FPS : i == 1 ? EroType::PING : EroType::HUD);
 			Label(X, Y + 11, 61, 13, Value, i == 0 ? Accent : i == 5 && D.m_Spikes ? Alert :
 												 Ink);
 			++Index;
@@ -573,8 +575,33 @@ void CHud::OnInit()
 	Graphics()->QuadContainerUpload(m_HudQuadContainerIndex);
 }
 
+// Cache recurring HUD measurements until the text, font or viewport changes.
+namespace
+{
+struct CMetricWidth
+{
+	unsigned m_Revision = 0;
+	float m_Width = 0;
+	int m_Height = 0;
+	char m_aText[64] = {};
+
+	float Measure(ITextRender *pText, int Height, float Size, const char *pValue)
+	{
+		if(m_Revision != EroType::Revision || Height != m_Height || str_comp(m_aText, pValue) != 0)
+		{
+			m_Revision = EroType::Revision;
+			m_Height = Height;
+			str_copy(m_aText, pValue);
+			m_Width = pText->TextWidth(Size, pValue);
+		}
+		return m_Width;
+	}
+};
+}
+
 void CHud::RenderGameTimer()
 {
+	const EroType::CScope FontScope(EroType::TIMER);
 	float Half = m_Width / 2.0f;
 
 	if(!(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_SUDDENDEATH))
@@ -625,12 +652,10 @@ void CHud::RenderGameTimer()
 		if(!g_Config.m_ClShowhudTimer)
 			return;
 		float FontSize = 10.0f;
-		static float s_TextWidthM = TextRender()->TextWidth(FontSize, "00:00", -1, -1.0f);
-		static float s_TextWidthH = TextRender()->TextWidth(FontSize, "00:00:00", -1, -1.0f);
-		static float s_TextWidth0D = TextRender()->TextWidth(FontSize, "0d 00:00:00", -1, -1.0f);
-		static float s_TextWidth00D = TextRender()->TextWidth(FontSize, "00d 00:00:00", -1, -1.0f);
-		static float s_TextWidth000D = TextRender()->TextWidth(FontSize, "000d 00:00:00", -1, -1.0f);
-		float w = Time >= 3600 * 24 * 100 ? s_TextWidth000D : (Time >= 3600 * 24 * 10 ? s_TextWidth00D : (Time >= 3600 * 24 ? s_TextWidth0D : (Time >= 3600 ? s_TextWidthH : s_TextWidthM)));
+		static CMetricWidth s_TimerWidth;
+		const char *pTemplate = Time >= 3600 * 24 * 100 ? "000d 00:00:00" : Time >= 3600 * 24 * 10 ? "00d 00:00:00" :
+			Time >= 3600 * 24 ? "0d 00:00:00" : Time >= 3600 ? "00:00:00" : "00:00";
+		const float w = s_TimerWidth.Measure(TextRender(), Graphics()->ScreenHeight(), FontSize, EroType::Revision ? aBuf : pTemplate);
 		// last 60 sec red, last 10 sec blink
 		if(GameClient()->m_Snap.m_pGameInfoObj->m_TimeLimit && Time <= 60 && (GameClient()->m_Snap.m_pGameInfoObj->m_WarmupTimer <= 0))
 		{
@@ -701,8 +726,8 @@ void CHud::RenderScoreHud()
 				}
 			}
 
-			static float s_TextWidth100 = TextRender()->TextWidth(14.0f, "100", -1, -1.0f);
-			float ScoreWidthMax = std::max({m_aScoreInfo[0].m_ScoreTextWidth, m_aScoreInfo[1].m_ScoreTextWidth, s_TextWidth100});
+			static CMetricWidth s_ScoreWidth;
+			float ScoreWidthMax = std::max({m_aScoreInfo[0].m_ScoreTextWidth, m_aScoreInfo[1].m_ScoreTextWidth, s_ScoreWidth.Measure(TextRender(), Graphics()->ScreenHeight(), 14.f, "100")});
 			float Split = 3.0f;
 			float ImageSize = (GameClient()->m_Snap.m_pGameInfoObj->m_GameFlags & GAMEFLAG_FLAGS) ? 16.0f : Split;
 			for(int t = 0; t < 2; t++)
@@ -893,8 +918,8 @@ void CHud::RenderScoreHud()
 					RecreateRect = true;
 			}
 
-			static float s_TextWidth10 = TextRender()->TextWidth(14.0f, "10", -1, -1.0f);
-			float ScoreWidthMax = std::max({m_aScoreInfo[0].m_ScoreTextWidth, m_aScoreInfo[1].m_ScoreTextWidth, s_TextWidth10});
+			static CMetricWidth s_ScoreWidth;
+			float ScoreWidthMax = std::max({m_aScoreInfo[0].m_ScoreTextWidth, m_aScoreInfo[1].m_ScoreTextWidth, s_ScoreWidth.Measure(TextRender(), Graphics()->ScreenHeight(), 14.f, "10")});
 			float Split = 3.0f, ImageSize = 16.0f, PosSize = 16.0f;
 
 			for(int t = 0; t < 2; t++)
@@ -1033,21 +1058,15 @@ void CHud::RenderTextInfo()
 #endif
 	if(Showfps)
 	{
+		const EroType::CScope FontScope(EroType::FPS);
 		char aBuf[16];
 		const int FramesPerSecond = round_to_int(1.0f / Client()->FrameTimeAverage());
 		str_format(aBuf, sizeof(aBuf), "%d", FramesPerSecond);
 
-		static float s_TextWidth0 = TextRender()->TextWidth(12.f, "0", -1, -1.0f);
-		static float s_TextWidth00 = TextRender()->TextWidth(12.f, "00", -1, -1.0f);
-		static float s_TextWidth000 = TextRender()->TextWidth(12.f, "000", -1, -1.0f);
-		static float s_TextWidth0000 = TextRender()->TextWidth(12.f, "0000", -1, -1.0f);
-		static float s_TextWidth00000 = TextRender()->TextWidth(12.f, "00000", -1, -1.0f);
-		static const float s_aTextWidth[5] = {s_TextWidth0, s_TextWidth00, s_TextWidth000, s_TextWidth0000, s_TextWidth00000};
-
-		int DigitIndex = GetDigitsIndex(FramesPerSecond, 4);
-
+		static CMetricWidth s_FpsWidth;
+		const float Width = s_FpsWidth.Measure(TextRender(), Graphics()->ScreenHeight(), 12.f, EroType::Revision ? aBuf : "00000" + (4 - GetDigitsIndex(FramesPerSecond, 4)));
 		CTextCursor Cursor;
-		Cursor.SetPosition(vec2(m_Width - 10 - s_aTextWidth[DigitIndex], 5));
+		Cursor.SetPosition(vec2(m_Width - 10 - Width, 5));
 		Cursor.m_FontSize = 12.0f;
 		auto OldFlags = TextRender()->GetRenderFlags();
 		TextRender()->SetRenderFlags(OldFlags | TEXT_RENDER_FLAG_ONE_TIME_USE);
@@ -2329,6 +2348,7 @@ void CHud::RenderMovementInformation()
 
 	if((g_Config.m_ClShowhudPlayerSpeed && !EroWidgets::Enabled(9)))
 	{
+		const EroType::CScope FontScope(EroType::SPEED);
 		TextRender()->Text(LeftX, y, Fontsize, Localize("Speed:"), -1.0f);
 		y += MOVEMENT_INFORMATION_LINE_HEIGHT;
 
@@ -2523,6 +2543,7 @@ void CHud::OnNewSnapshot()
 
 void CHud::OnRender()
 {
+	const EroType::CScope FontScope(EroType::HUD);
 	EroTeam::Update(GameClient());
 	if(Client()->State() == IClient::STATE_ONLINE && GameClient()->m_Snap.m_pGameInfoObj)
 		EroPerf::Sample(GameClient());
@@ -2644,6 +2665,7 @@ void CHud::OnRender()
 				str_format(aValue, sizeof(aValue), "%.2f / %.2f", GameClient()->m_LocalCharacterPos.x / 32, GameClient()->m_LocalCharacterPos.y / 32);
 			else
 				continue;
+			const EroType::CScope MetricFont(i == 0 ? EroType::FPS : i == 2 ? EroType::PING : EroType::HUD);
 			EroWidgets::Draw(TextRender(), Area, i, aValue);
 		}
 		const int Local = GameClient()->m_Snap.m_LocalClientId;
@@ -2663,6 +2685,7 @@ void CHud::OnRender()
 			if(EroWidgets::Enabled(9))
 			{
 				str_format(aValue, sizeof(aValue), "%s %.2f / %.2f", Localize("Speed"), Info.m_Speed.x, Info.m_Speed.y);
+				const EroType::CScope MetricFont(EroType::SPEED);
 				EroWidgets::Draw(TextRender(), Area, 9, aValue);
 			}
 			if(EroWidgets::Enabled(10))
@@ -2687,6 +2710,7 @@ void CHud::OnRender()
 				if(EroWidgets::Enabled(14))
 				{
 					str_format(aValue, sizeof(aValue), "%s %.2f / %.2f", Localize("Dummy speed"), Info.m_Speed.x, Info.m_Speed.y);
+					const EroType::CScope MetricFont(EroType::SPEED);
 					EroWidgets::Draw(TextRender(), Area, 14, aValue);
 				}
 				if(EroWidgets::Enabled(15))

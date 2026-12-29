@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "ero_widgets.h"
 #include "ero_backgrounds.h"
 #include "ero_friends.h"
@@ -1044,6 +1045,7 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 
 void CNamePlates::RenderNamePlatePreview(vec2 Position, int Dummy)
 {
+	const EroType::CScope FontScope(EroType::NAMES);
 	const float FontSize = 18.0f + 20.0f * g_Config.m_ClNamePlatesSize / 100.0f;
 	const float FontSizeClan = 18.0f + 20.0f * g_Config.m_ClNamePlatesClanSize / 100.0f;
 
@@ -1134,6 +1136,7 @@ void CNamePlates::ResetNamePlates()
 
 void CNamePlates::OnRender()
 {
+	const EroType::CScope FontScope(EroType::NAMES);
 	m_pData->m_Count = 0;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;

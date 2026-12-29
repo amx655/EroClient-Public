@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "ero_friends.h"
 #include "ero_performance.h"
 #include "ero_team.h"
@@ -2811,6 +2812,7 @@ void CMenus::OnWindowResize()
 // The menu retains its input context, but the game remains the background.
 static void DrawChatSample(CGameClient *pGame, CUIRect Box, const EroWidgets::CLayout &D)
 {
+	const EroType::CScope FontScope(EroType::CHAT);
 	using namespace EroWidgets;
 	const auto &P = EroChat::Preview;
 	const auto Theme = EroThemes::Current();

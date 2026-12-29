@@ -6,6 +6,7 @@
 #include <base/str.h>
 
 #include <engine/gfx/image_manipulation.h>
+#include <engine/gfx/sprite_quality.h>
 #include <engine/shared/jsonwriter.h>
 #include <engine/storage.h>
 
@@ -275,6 +276,29 @@ namespace EroMarketAssets
 			m_Valid = Decode(m_Bytes, m_Image, nullptr) && m_Image.m_Format == CImageInfo::FORMAT_RGBA &&
 				m_Asset.m_GridX > 0 && m_Asset.m_GridY > 0 &&
 				m_Image.m_Width % m_Asset.m_GridX == 0 && m_Image.m_Height % m_Asset.m_GridY == 0;
+			if(!m_Valid)
+				return;
+			const auto &A = m_Asset;
+			if(A.m_CropX < 0 || A.m_CropY < 0 || A.m_CropW <= 0 || A.m_CropH <= 0 ||
+				A.m_CropX + A.m_CropW > A.m_GridX || A.m_CropY + A.m_CropH > A.m_GridY)
+			{
+				m_Valid = false;
+				return;
+			}
+			const int X = m_Image.m_Width / A.m_GridX, Y = m_Image.m_Height / A.m_GridY;
+			CImageInfo Crop;
+			Crop.m_Format = CImageInfo::FORMAT_RGBA;
+			Crop.m_Width = A.m_CropW * X;
+			Crop.m_Height = A.m_CropH * Y;
+			Crop.Allocate();
+			Crop.CopyRectFrom(m_Image, A.m_CropX * X, A.m_CropY * Y, Crop.m_Width, Crop.m_Height, 0, 0);
+			m_Image.Free();
+			m_Image = std::move(Crop);
+			const float Scale = 256.f / std::max(m_Image.m_Width, m_Image.m_Height);
+			if(Scale < 1.f)
+				SpriteQuality::Resize(m_Image, std::max(1, int(m_Image.m_Width * Scale)), std::max(1, int(m_Image.m_Height * Scale)), SpriteQuality::PixelArt(m_Image));
+			m_Pixel = SpriteQuality::Prepare(m_Image);
+			return;
 		}
 		else
 		{

@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.35 — Asset, Audio, Typography & Animation Quality
+
+## Русский
+- **Ресурсы.** Сборка GameSkin, Particles и Tee сохраняет больше деталей. Улучшена обработка прозрачных краёв и соседних спрайтов. Исходные PNG остаются без изменений.
+- **Звук.** Добавлены направленный и мягкий режимы, баланс громкости и сглаживание резких обрывов.
+- **Оформление → Шрифты.** Раздельные шрифты интерфейса, чата, ников, HUD и показателей, интервалы, тени и предпросмотр.
+- **Визуал → Игроки.** Плавная смена оружия и вращение при взмахах молота и ниндзя. Кадры вспышек привязаны к игровому времени. Прицел и выстрелы остаются мгновенными.
+- Новые режимы выключены по умолчанию. Сохраняются настройки и рецепты Alpha.34. Тестовая версия Windows x64. Проверки на физических GPU и заполненном сервере не завершены.
+
+## English
+- **Assets.** GameSkin, Particles and Tee mixes preserve more detail and improve transparent edges and sprite isolation. Original PNGs stay intact.
+- **Audio.** Directional and soft positioning, crowd balancing and smoother sample stops.
+- **Visual design → Fonts.** Separate faces for UI, chat, nameplates, HUD and metrics, with spacing, shadows and live previews.
+- **World visuals → Players.** Optional weapon switch animation and smoother hammer and ninja swings. Muzzle frames follow game time. Aim and firing remain immediate.
+- New modes default to off. Alpha.34 settings and recipes are retained. Windows x64 test build. Physical GPU and full-server testing remain outstanding.
+
 # EroClient 11.6.0-alpha.34 — My Tee & Freeze Effects
 
 ## Русский

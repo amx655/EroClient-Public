@@ -7101,3 +7101,75 @@ Hands
 
 Eyes
 == Глаза
+
+Spatial audio
+== Пространственный звук
+
+Directional
+== Направленный
+
+Soft
+== Мягкий
+
+Hearing range
+== Дальность слышимости
+
+Positioning strength
+== Сила позиционирования
+
+Audio balance
+== Баланс звука
+
+Clean audio
+== Чистый звук
+
+Keep your own actions audible in crowds.
+== Выделяет звуки ваших действий среди других игроков.
+
+Smooth abrupt stops and loud peaks.
+== Смягчает резкие обрывы и пики громкости.
+
+Fonts
+== Шрифты
+
+Numeric indicators
+== Числовые показатели
+
+Text spacing
+== Интервалы текста
+
+Text shadow
+== Тень текста
+
+Name plates
+== Ники
+
+Use HUD font
+== Шрифт HUD
+
+Letter spacing
+== Межбуквенный интервал
+
+Line spacing
+== Межстрочный интервал
+
+Round font size to nearest pixel
+== Округлять размер до пикселя
+
+Shadow color
+== Цвет тени
+
+Softness
+== Мягкость
+
+Smooth weapon switch
+== Плавная смена оружия
+
+Switch intensity
+== Интенсивность смены
+
+Smooth rotation
+== Плавное вращение
+
+Hammer and ninja swing
+== Взмах молота и ниндзя

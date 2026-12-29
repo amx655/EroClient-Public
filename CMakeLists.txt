@@ -2501,6 +2501,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   config_includes.h
   config_variables.h
   config_variables_tclient.h
+  ero_typography.h
   console.cpp
   console.h
   csv.cpp
@@ -2606,6 +2607,7 @@ set_src(ENGINE_GFX GLOB src/engine/gfx
   image_loader.h
   image_manipulation.cpp
   image_manipulation.h
+  sprite_quality.h
   # tidy-alphabetical-end
 )
 set_src(GAME_SHARED GLOB src/game
@@ -2799,6 +2801,7 @@ if(CLIENT)
     smooth_time.h
     sound.cpp
     sound.h
+    sound_mix.h
     sqlite.cpp
     steam.cpp
     text.cpp
@@ -2939,6 +2942,7 @@ if(CLIENT)
     components/particles.h
     components/players.cpp
     components/players.h
+    components/ero_weapon_motion.h
     components/race_demo.cpp
     components/race_demo.h
     components/scoreboard.cpp

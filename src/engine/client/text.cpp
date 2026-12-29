@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <engine/shared/ero_typography.h>
 #include <base/dbg.h>
 #include <base/log.h>
 #include <base/math.h>
@@ -342,6 +343,8 @@ private:
 	FT_Face m_IconFace = nullptr;
 	FT_Face m_VariantFace = nullptr;
 	FT_Face m_SelectedFace = nullptr;
+	FT_Face m_aRoleFaces[EroType::COUNT] = {};
+	unsigned m_FontRevision = 0;
 	std::vector<FT_Face> m_vFallbackFaces;
 	std::vector<FT_Face> m_vFtFaces;
 
@@ -432,7 +435,7 @@ private:
 		if(Chr == 0xe0073)
 			Chr = REPLACEMENT_CHARACTER;
 
-		for(FT_Face Face : {m_SelectedFace, m_DefaultFace, m_VariantFace})
+		for(FT_Face Face : {m_SelectedFace, m_aRoleFaces[EroType::Role], m_DefaultFace, m_VariantFace})
 		{
 			if(Face && Face->charmap)
 			{
@@ -708,6 +711,21 @@ public:
 			}
 		}
 		return true;
+	}
+
+	bool PrepareTypography()
+	{
+		if(m_FontRevision != EroType::Revision)
+		{
+			for(int i = 0; i < EroType::COUNT; ++i)
+			{
+				m_aRoleFaces[i] = GetFaceByName(EroType::Face(i));
+				if(!m_aRoleFaces[i] && i > EroType::HUD)
+					m_aRoleFaces[i] = m_aRoleFaces[EroType::HUD];
+			}
+			m_FontRevision = EroType::Revision;
+		}
+		return !m_SelectedFace;
 	}
 
 	void SetFontPreset(EFontPreset FontPreset)
@@ -1637,9 +1655,13 @@ public:
 		const vec2 FakeToScreen = Graphics()->ScreenSize() / ScreenRect.Size();
 		const float CursorX = round_to_int(pCursor->m_X * FakeToScreen.x) / FakeToScreen.x;
 		const float CursorY = round_to_int(pCursor->m_Y * FakeToScreen.y) / FakeToScreen.y;
-		const int ActualSize = round_truncate(pCursor->m_FontSize * FakeToScreen.y);
+		const bool Typography = m_pGlyphMap->PrepareTypography();
+		const float Pixels = pCursor->m_FontSize * FakeToScreen.y;
+		const int ActualSize = Typography && g_Config.m_EroFontSnap ? std::max(1, round_to_int(Pixels)) : round_truncate(Pixels);
+		const float Tracking = Typography && g_Config.m_EroTracking ? g_Config.m_EroTracking * .01f * ActualSize / FakeToScreen.x : 0.f;
+		const float Leading = Typography && g_Config.m_EroLeading ? round_to_int(g_Config.m_EroLeading * .01f * ActualSize) / FakeToScreen.y : 0.f;
 		pCursor->m_AlignedFontSize = ActualSize / FakeToScreen.y;
-		pCursor->m_AlignedLineSpacing = round_truncate(pCursor->m_LineSpacing * FakeToScreen.y) / FakeToScreen.y;
+		pCursor->m_AlignedLineSpacing = round_truncate(pCursor->m_LineSpacing * FakeToScreen.y) / FakeToScreen.y + Leading;
 
 		// string length
 		if(Length < 0)
@@ -1850,7 +1872,7 @@ public:
 					const float Scale = 1.0f / pGlyph->m_FontSize;
 
 					const bool ApplyBearingX = !(((RenderFlags & TEXT_RENDER_FLAG_NO_X_BEARING) != 0) || (pCursor->m_GlyphCount == 0 && (RenderFlags & TEXT_RENDER_FLAG_NO_FIRST_CHARACTER_X_BEARING) != 0));
-					const float Advance = (((RenderFlags & TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH) != 0) ? (pGlyph->m_Width) : (pGlyph->m_AdvanceX + ((!ApplyBearingX) ? (-pGlyph->m_OffsetX) : 0.f))) * Scale * pCursor->m_AlignedFontSize;
+					const float Advance = Tracking + (((RenderFlags & TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH) != 0) ? (pGlyph->m_Width) : (pGlyph->m_AdvanceX + ((!ApplyBearingX) ? (-pGlyph->m_OffsetX) : 0.f))) * Scale * pCursor->m_AlignedFontSize;
 
 					const float OutLineRealDiff = (pGlyph->m_Width - pGlyph->m_CharWidth) * Scale * pCursor->m_AlignedFontSize;
 
@@ -1874,7 +1896,7 @@ public:
 						}
 						if(pEllipsisGlyph != nullptr)
 						{
-							float AdvanceEllipsis = (((RenderFlags & TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH) != 0) ? (pEllipsisGlyph->m_Width) : (pEllipsisGlyph->m_AdvanceX + ((!ApplyBearingX) ? (-pEllipsisGlyph->m_OffsetX) : 0.f))) * Scale * pCursor->m_AlignedFontSize;
+							float AdvanceEllipsis = Tracking + (((RenderFlags & TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH) != 0) ? (pEllipsisGlyph->m_Width) : (pEllipsisGlyph->m_AdvanceX + ((!ApplyBearingX) ? (-pEllipsisGlyph->m_OffsetX) : 0.f))) * Scale * pCursor->m_AlignedFontSize;
 							float CharKerningEllipsis = 0.0f;
 							if((RenderFlags & TEXT_RENDER_FLAG_KERNING) != 0)
 							{
@@ -2262,6 +2284,23 @@ public:
 
 	void RenderTextContainer(STextContainerIndex TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor) override
 	{
+		if(g_Config.m_EroShadowAlpha && TextColor.a > 0.f && !GetTextContainer(TextContainerIndex).m_StringInfo.m_vCharacterQuads.empty())
+		{
+			const auto Screen = Graphics()->GetScreen();
+			const vec2 Pixel = Screen.Size() / Graphics()->ScreenSize();
+			const vec2 Offset(g_Config.m_EroShadowX * Pixel.x, g_Config.m_EroShadowY * Pixel.y);
+			const auto Tint = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_EroShadowColor));
+			const float Alpha = TextColor.a * g_Config.m_EroShadowAlpha * .01f;
+			const float Soft = g_Config.m_EroShadowSoft * .01f;
+			Graphics()->MapScreen(Screen.Move(-Offset));
+			DrawGlyphs(TextContainerIndex, Tint.WithAlpha(Alpha * (1.f - .5f * Soft)), Tint.WithAlpha(Alpha * Soft), true);
+			Graphics()->MapScreen(Screen);
+		}
+		DrawGlyphs(TextContainerIndex, TextColor, TextOutlineColor);
+	}
+
+	void DrawGlyphs(STextContainerIndex TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor, bool Shadow = false)
+	{
 		const STextContainer &TextContainer = GetTextContainer(TextContainerIndex);
 
 		if(!TextContainer.m_StringInfo.m_vCharacterQuads.empty())
@@ -2318,6 +2357,8 @@ public:
 				Graphics()->SetColor(1.f, 1.f, 1.f, 1.f);
 			}
 		}
+		if(Shadow)
+			return;
 
 		if(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex != -1)
 		{

@@ -2,6 +2,7 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #ifndef GAME_CLIENT_COMPONENTS_PLAYERS_H
 #define GAME_CLIENT_COMPONENTS_PLAYERS_H
+#include "ero_weapon_motion.h"
 #include <generated/protocol.h>
 
 #include <game/client/component.h>
@@ -10,6 +11,7 @@
 class CPlayers : public CComponent
 {
 	friend class CGhost;
+	EroWeaponMotion::CSwitch m_aSwitch[MAX_CLIENTS];
 
 	void RenderHookSprites(const CTeeRenderInfo &Info, vec2 Pos, vec2 HookPos, float Alpha, bool Local);
 	void RenderHand6(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
@@ -57,6 +59,11 @@ public:
 
 	int Sizeof() const override { return sizeof(*this); }
 	void OnInit() override;
+	void OnReset() override
+	{
+		for(auto &Motion : m_aSwitch)
+			Motion = {};
+	}
 	void OnRender() override;
 
 	const std::shared_ptr<CManagedTeeRenderInfo> &NinjaTeeRenderInfo() const { return m_pNinjaTeeRenderInfo; }

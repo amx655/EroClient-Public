@@ -42,7 +42,7 @@ class CMixJob final : public IJob
 	bool m_Particles;
 	std::string m_ExtrasBase;
 
-	public:
+public:
 	bool Load(const std::string &Path, CImageInfo &Img, int GridX, int GridY)
 	{
 		IOHANDLE File = m_pStorage->OpenFile(Path.c_str(), IOFLAG_READ, IStorage::TYPE_ALL);
@@ -77,6 +77,27 @@ class CMixJob final : public IJob
 				for(int j = 0; j < pParts[i].m_Count; ++j)
 					Sources[Path].push_back(pParts[i].m_Id + j);
 		}
+		// Inspect headers first. Keep only one source decoded at a time.
+		int Width = Output.m_Width, Height = Output.m_Height;
+		for(const auto &Entry : Sources)
+		{
+			if(State() == STATE_ABORTED)
+				return false;
+			auto File = m_pStorage->OpenFile(Entry.first.c_str(), IOFLAG_READ, IStorage::TYPE_ALL);
+			if(!File)
+				return false;
+			uint8_t aHeader[33];
+			const auto Size = io_length(File);
+			const bool ReadOk = Size >= 33 && Size <= MAX_FILE && io_read(File, aHeader, sizeof(aHeader)) == sizeof(aHeader);
+			io_close(File);
+			int W, H;
+			if(!ReadOk || !PngHeader(aHeader, Size, MAPART, W, H) || W % Cols || H % Rows || (m_Tee && W != 2 * H))
+				return false;
+			Width = std::max(Width, W);
+			Height = std::max(Height, H);
+		}
+		// Nearest keeps unselected atlas cells isolated, even at non-integer scales.
+		SpriteQuality::Resize(Output, Width, Height, true);
 		for(const auto &[Path, Ids] : Sources)
 		{
 			if(State() == STATE_ABORTED)
@@ -84,6 +105,8 @@ class CMixJob final : public IJob
 			CImageInfo Source;
 			if(!Load(Path, Source, Cols, Rows) || (m_Tee && Source.m_Width != 2 * Source.m_Height))
 				return false;
+			if(Source.m_Width > Output.m_Width || Source.m_Height > Output.m_Height)
+				return false; // The file changed after the header pass.
 			const int SX = Source.m_Width / Cols, SY = Source.m_Height / Rows;
 			const int DX = Output.m_Width / Cols, DY = Output.m_Height / Rows;
 			for(int Id : Ids)
@@ -99,7 +122,8 @@ class CMixJob final : public IJob
 				Crop.Allocate();
 				Crop.CopyRectFrom(Source, S.m_X * SX, S.m_Y * SY, Crop.m_Width, Crop.m_Height, 0, 0);
 				if(SX != DX || SY != DY)
-					ResizeImage(Crop, S.m_W * DX, S.m_H * DY);
+					SpriteQuality::Resize(Crop, S.m_W * DX, S.m_H * DY, SpriteQuality::PixelArt(Crop));
+				SpriteQuality::ProtectEdges(Crop);
 				Output.CopyRectFrom(Crop, 0, 0, Crop.m_Width, Crop.m_Height, S.m_X * DX, S.m_Y * DY);
 			}
 		}
@@ -555,10 +579,30 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 	}
 
 	std::set<std::string> Visible;
+	// Cache the isolated crop, not a filtered copy of the entire sheet.
+	auto Preview = [](const CMixSource &Source, int Id) {
+		auto Atlas = Source.m_Atlas;
+		const auto &A = g_pData->m_aSprites[Id];
+		Atlas.m_CropX = A.m_X;
+		Atlas.m_CropY = A.m_Y;
+		Atlas.m_CropW = A.m_W;
+		Atlas.m_CropH = A.m_H;
+		Atlas.m_SpriteId = Id;
+		return Atlas;
+	};
+	const int Frame = Tee ? (M.m_Part == 3 ? M.m_Emotion : 0) : g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash && Part.m_Count > 1 ?
+		int(std::fmod(EroMotion::Now() * 3, double(Part.m_Count))) : 0;
+	const int SpriteId = Part.m_Id + Frame;
 	auto Sprite = [&](const CMixSource &Source, CUIRect Box) {
-		const auto &Atlas = Source.m_Atlas;
+		const auto &A = g_pData->m_aSprites[SpriteId];
+		const auto Atlas = Preview(Source, SpriteId);
 		const auto Key = Atlas.Key();
 		Visible.insert(Key);
+		// Retain other animation frames while their card is visible.
+		if(!Tee && Part.m_Count > 1 && g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash)
+			for(int i = 0; i < Part.m_Count; ++i)
+				if(i != Frame)
+					Visible.insert(Preview(Source, Part.m_Id + i).Key());
 		Market.RequestPreview(G, Atlas, false);
 		auto It = Market.m_Textures.find(Key);
 		if(It == Market.m_Textures.end())
@@ -566,17 +610,13 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 			Text(G, Box, Market.m_Failed.count(Key) ? "!" : "…", 14, TEXTALIGN_MC);
 			return;
 		}
-		const int Frame = Tee ? (M.m_Part == 3 ? M.m_Emotion : 0) : g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash && Part.m_Count > 1 ?
-			int(std::fmod(EroMotion::Now() * 3, double(Part.m_Count))) : 0;
-		const auto &A = g_pData->m_aSprites[Part.m_Id + Frame];
-		const float W = A.m_pSet->m_Gridx, H = A.m_pSet->m_Gridy;
 		const float Scale = std::min(Box.w / A.m_W, Box.h / A.m_H) * .82f;
 		auto *Gr = G->Graphics();
 		Gr->TextureSet(It->second);
 		Gr->QuadsBegin();
 		const float Fade = g_Config.m_EroQuiet || g_Config.m_EroReduceFlash ? 1.f : EroMotion::Enter(EroMotion::Now() - Market.m_Arrived.at(Key), .18f);
 		Gr->SetColor(1, 1, 1, Fade);
-		Gr->QuadsSetSubset(A.m_X / W, A.m_Y / H, (A.m_X + A.m_W) / W, (A.m_Y + A.m_H) / H);
+		Gr->QuadsSetSubset(0, 0, 1, 1);
 		IGraphics::CQuadItem Q(Box.Center().x, Box.Center().y, A.m_W * Scale, A.m_H * Scale);
 		Gr->QuadsDraw(&Q, 1);
 		Gr->QuadsEnd();
@@ -658,7 +698,7 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 		Caption(Label, Source.m_Title.c_str());
 		if(!G->Ui()->MouseHovered(&Star) && G->Ui()->DoButtonLogic(&Source, Active, &Card, BUTTONFLAG_LEFT) && !M.m_Job)
 		{
-			Market.m_Failed.erase(Source.m_Atlas.Key());
+			Market.m_Failed.erase(Preview(Source, SpriteId).Key());
 			Chosen = Source.m_Path;
 		}
 	}
@@ -677,18 +717,17 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 		auto DrawPart = [&](int Id, int Slot, float X, float Y, float W, float H, bool Mirror = false) {
 			auto It = std::find_if(Sources.begin(), Sources.end(), [&](const auto &Item){ return Item.m_Path == M.m_Selected[Slot]; });
 			if(It == Sources.end()) return;
-			const auto &Atlas = It->m_Atlas;
+			const auto Atlas = Preview(*It, Id);
 			Visible.insert(Atlas.Key());
 			Market.RequestPreview(G, Atlas, false);
 			auto Tex = Market.m_Textures.find(Atlas.Key());
 			if(Tex == Market.m_Textures.end()) return;
-			const auto &A = g_pData->m_aSprites[Id];
 			auto *Gr = G->Graphics();
 			Gr->TextureSet(Tex->second);
 			Gr->QuadsBegin();
 			const auto &Tint = MIX_COLORS[Slot == 3 || Id != s_aTeeParts[Slot].m_Id ? 0 : M.m_Tints[Slot]];
 			Gr->SetColor(Tint[0]/255.f, Tint[1]/255.f, Tint[2]/255.f, 1);
-			Gr->QuadsSetSubset((A.m_X+(Mirror ? A.m_W : 0))/8.f, A.m_Y/4.f, (A.m_X+(Mirror ? 0 : A.m_W))/8.f, (A.m_Y+A.m_H)/4.f);
+			Gr->QuadsSetSubset(Mirror ? 1.f : 0.f, 0, Mirror ? 0.f : 1.f, 1);
 			IGraphics::CQuadItem Q(Center.x+D*X, Center.y+D*Y, D*W, D*H);
 			Gr->QuadsDraw(&Q,1);
 			Gr->QuadsEnd();

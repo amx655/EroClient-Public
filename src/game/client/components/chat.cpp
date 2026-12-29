@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "ero_settings_memory.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -1536,6 +1537,7 @@ void CChat::OnPrepareLines(float y, float EroTop)
 
 void CChat::OnRender()
 {
+	const EroType::CScope FontScope(EroType::CHAT);
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 

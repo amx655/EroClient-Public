@@ -1278,6 +1278,22 @@ namespace EroExperience
 				Pair(62, 62, Left, Right);
 				Slider(8, Left, *Fields[8].Ptr, 0, 100, Localize(Fields[8].Title), Hints[8]);
 				Slider(9, Right, *Fields[9].Ptr, 0, 100, Localize(Fields[9].Title), Hints[9]);
+
+				Label(Line(Body, 18), Localize("Spatial audio"), 12, Accent);
+				const char *apModes[] = {Localize("Standard"), Localize("Directional"), Localize("Soft")};
+				const auto Modes = Line(Body, 25);
+				for(int i = 0; i < 3; ++i)
+					if(Button(230 + i, Cell(Modes, i, 3), apModes[i], g_Config.m_EroSpatial == i))
+						g_Config.m_EroSpatial = i;
+				if(g_Config.m_EroSpatial)
+				{
+					Pair(49, 49, Left, Right);
+					Slider(233, Left, g_Config.m_EroAudioRange, 10, 100, Localize("Hearing range"), nullptr);
+					Slider(234, Right, g_Config.m_EroAudioPan, 0, 100, Localize("Positioning strength"), nullptr);
+				}
+				Pair(30, 30, Left, Right);
+				Switch(235, Left, g_Config.m_EroBalance, Localize("Audio balance"), "Keep your own actions audible in crowds.");
+				Switch(236, Right, g_Config.m_EroClean, Localize("Clean audio"), "Smooth abrupt stops and loud peaks.");
 			}
 			if(Part == 1)
 			{

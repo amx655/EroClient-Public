@@ -3,6 +3,8 @@
 #ifndef ENGINE_CLIENT_SOUND_H
 #define ENGINE_CLIENT_SOUND_H
 
+#include "sound_mix.h"
+
 #include <base/lock.h>
 
 #include <engine/sound.h>
@@ -52,6 +54,8 @@ struct CVoice
 	vec2 m_Position;
 	float m_Falloff; // [0.0, 1.0]
 
+	SoundMix::CFrame m_Last;
+	int m_PreviousL, m_PreviousR;
 	int m_Shape;
 	union
 	{
@@ -94,7 +98,16 @@ class CSound : public IEngineSound
 	class IEngineGraphics *m_pGraphics = nullptr;
 	IStorage *m_pStorage = nullptr;
 
-	int *m_pMixBuffer = nullptr;
+	SoundMix::CFrame *m_pMixBuffer = nullptr;
+	SoundMix::CFrame *m_pCrowd = nullptr;
+	SoundMix::CPeak m_CrowdPeak, m_OutputPeak;
+	std::atomic<int> m_Spatial{0}, m_Range{100}, m_Strength{100};
+	std::atomic<bool> m_Balance{false}, m_Clean{false};
+	static constexpr unsigned TAIL = 96;
+	SoundMix::CFrame m_aTail[TAIL] GUARDED_BY(m_SoundLock) = {};
+	SoundMix::CFrame m_aWorldTail[TAIL] GUARDED_BY(m_SoundLock) = {};
+	unsigned m_TailPos GUARDED_BY(m_SoundLock) = 0;
+	void Retire(CVoice &Voice) REQUIRES(m_SoundLock);
 	int64_t m_PlaybackTime = 0;
 
 	CSample *AllocSample() REQUIRES(!m_SoundLock);

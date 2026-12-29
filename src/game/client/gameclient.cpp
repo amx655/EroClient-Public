@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "components/ero_hud_draft.h"
 #include "components/ero_widgets.h"
 #include <game/client/components/ero_settings_memory.h>
@@ -1068,6 +1069,14 @@ bool CGameClient::WindowFocused() const
 
 void CGameClient::OnRender()
 {
+	if(EroType::Sync())
+	{
+		// Reflow cached labels before drawing. A font change must not release touch input.
+		for(auto *pComponent : m_vpAll)
+			if(pComponent != &m_TouchControls)
+				pComponent->OnWindowResize();
+		Ui()->OnWindowResize();
+	}
 	if(!EroInput::g_Tester.m_Visible && EroInput::g_Tester.m_Last != EroInput::COUNT)
 		EroInput::g_Tester = {};
 	EroInput::g_Tester.m_Visible = false;
@@ -4771,7 +4780,13 @@ void CGameClient::HandlePredictedEvents(const int Tick)
 					EventsIterator = m_PredictedWorld.m_PredictedEvents.erase(EventsIterator);
 					continue;
 				}
-				m_Sounds.PlayAt(CSounds::CHN_WORLD, EventsIterator->m_ExtraInfo, 1.0f, EventsIterator->m_Pos);
+				// Only character action events use a client id. Impact ids may be ticks or entity ids.
+				const int SoundId = EventsIterator->m_ExtraInfo;
+				const bool LocalAction = m_Snap.m_LocalClientId >= 0 && EventsIterator->m_Id == m_Snap.m_LocalClientId &&
+					(SoundId == SOUND_WEAPON_SWITCH || SoundId == SOUND_HOOK_ATTACH_PLAYER || SoundId == SOUND_HAMMER_FIRE ||
+						SoundId == SOUND_GUN_FIRE || SoundId == SOUND_SHOTGUN_FIRE || SoundId == SOUND_GRENADE_FIRE ||
+						SoundId == SOUND_LASER_FIRE || SoundId == SOUND_NINJA_FIRE);
+				m_Sounds.PlayAt(CSounds::CHN_WORLD, SoundId, 1.0f, EventsIterator->m_Pos, LocalAction);
 			}
 			else if(EventsIterator->m_EventId == NETEVENTTYPE_EXPLOSION)
 			{

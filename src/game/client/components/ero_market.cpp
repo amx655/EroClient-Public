@@ -20,6 +20,7 @@
 #include <engine/http.h>
 #include <engine/image.h>
 #include <engine/gfx/image_manipulation.h>
+#include <engine/gfx/sprite_quality.h>
 #include <sstream>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -525,9 +526,10 @@ namespace
 			m_Download = CTeeDataProvider::Fetch(m_Http, "https://teedata.net/databasev2" + A.m_File, MAX_FILE);
 			m_Status = "Downloading";
 		}
-		bool Texture(CGameClient *G, const CAsset &A, CImageInfo &Img)
+		bool Texture(CGameClient *G, const CAsset &A, CImageInfo &Img, bool Pixel)
 		{
-			auto T = G->Graphics()->LoadTextureRawMove(Img, 0, A.m_Name.c_str());
+			const int Flags = Pixel ? IGraphics::TEXLOAD_PIXEL : 0;
+			auto T = G->Graphics()->LoadTextureRawMove(Img, Flags, A.m_Name.c_str());
 			if(!T.IsValid() || T.IsNullTexture())
 				return false;
 			auto It = m_Textures.find(A.Key());
@@ -592,7 +594,7 @@ namespace
 					continue;
 				}
 				auto Job = std::move(P.m_Job);
-				if(Job && Job->State() == IJob::STATE_DONE && Job->m_Valid && Texture(G, A, Job->m_Image))
+				if(Job && Job->State() == IJob::STATE_DONE && Job->m_Valid && Texture(G, A, Job->m_Image, Job->m_Pixel))
 				{
 					if(P.m_Source != CPreview::DISK)
 						Cache(G, std::string("ero-market/cache/") + (P.m_Source == CPreview::THUMB ? "card-" : "orig-") + A.m_Hash + ".png", Job->m_Bytes);

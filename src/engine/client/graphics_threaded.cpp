@@ -14,6 +14,7 @@
 #include <engine/engine.h>
 #include <engine/gfx/image_loader.h>
 #include <engine/gfx/image_manipulation.h>
+#include <engine/gfx/sprite_quality.h>
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 #include <engine/shared/jobs.h>
@@ -342,7 +343,8 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadSpriteTexture(const CImageInfo
 	SpriteInfo.m_Format = FromImageInfo.m_Format;
 	SpriteInfo.Allocate();
 	SpriteInfo.CopyRectFrom(FromImageInfo, x, y, w, h, 0, 0);
-	return LoadTextureRawMove(SpriteInfo, 0, pSprite->m_pName);
+	const int Flags = SpriteQuality::Prepare(SpriteInfo) ? IGraphics::TEXLOAD_PIXEL : 0;
+	return LoadTextureRawMove(SpriteInfo, Flags, pSprite->m_pName);
 }
 
 bool CGraphics_Threaded::IsImageSubFullyTransparent(const CImageInfo &FromImageInfo, int x, int y, int w, int h)
@@ -400,6 +402,8 @@ static CCommandBuffer::SCommand_Texture_Create LoadTextureCreateCommand(int Text
 	Cmd.m_Height = Height;
 
 	Cmd.m_Flags = 0;
+	if(Flags & IGraphics::TEXLOAD_PIXEL)
+		Cmd.m_Flags |= TextureFlag::PIXEL | TextureFlag::NO_MIPMAPS;
 	if((Flags & IGraphics::TEXLOAD_TO_2D_ARRAY_TEXTURE) != 0)
 		Cmd.m_Flags |= TextureFlag::TO_2D_ARRAY_TEXTURE;
 	if((Flags & IGraphics::TEXLOAD_TO_3D_TEXTURE) != 0)

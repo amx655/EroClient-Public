@@ -1,3 +1,4 @@
+#include <engine/shared/ero_typography.h>
 #include "ero_widgets.h"
 #include "ero_hud_draft.h"
 #include "ero_friends.h"
@@ -96,7 +97,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Credits"), "EroClient", Localize("Ero Credits")};
 	// Folder keys are independent of localized labels and navigation order.
 	static const char *const apFolders[12][8] = {
-		{"Themes", "Backgrounds", "Screen", "Interface", "Accessibility"},
+		{"Themes", "Backgrounds", "Screen", "Interface", "Accessibility", "Fonts"},
 		{"Input and Fast Input", "AntiPing and Auto Margin", "Subtick Aiming", "Ero Gores Mode", "Snap Tap and debounce", "Better Spectator", "Camera"},
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
@@ -118,7 +119,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		int m_aAdvanced[14];
 	};
 	static constexpr CCategory s_aCategories[] = {
-		{"Visual design", "\uF53F", {1, 2, 4, 3, 5}, {61, 62, 63}},
+		{"Visual design", "\uF53F", {1, 2, 4, 3, 5, 6}, {61, 62, 63}},
 		{"Game", "\uF11B", {11, 14, 16, 17}, {12, 13, 15}},
 		{"HUD", "\uF0B2", {91, 64, 93}, {}},
 		{"Performance", "\uF201", {31, 32}, {33, 34}},
@@ -1085,6 +1086,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 						std::fill(EroMemory::Values.begin() + EroMemory::TAB_CLASSIC, EroMemory::Values.begin() + EroMemory::TAB_OPEN, 0);
 						break;
 					case 81: g_Config.m_SndVolume = g_Config.m_SndGameVolume = 30;
+						g_Config.m_EroSpatial = g_Config.m_EroBalance = g_Config.m_EroClean = 0;
+						g_Config.m_EroAudioRange = g_Config.m_EroAudioPan = 100;
 						g_Config.m_EroUiCategories = 127;
 						g_Config.m_SndMusic = 0;
 						g_Config.m_SndBackgroundMusicVolume = 15;
@@ -2417,7 +2420,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		else if(ActiveGroup == 8)
 		{
 			auto VisualSwitch = [&](CUIRect &R, int Index, const char *pLabel, int &Value) {
-				static EroMotion::CTrack s_aTracks[4];
+				static EroMotion::CTrack s_aTracks[6];
 				auto Row = Line(R);
 				auto *pTrack = &s_aTracks[Index];
 				if(Ui()->DoButtonLogic(pTrack, 0, &Row, BUTTONFLAG_LEFT))
@@ -2435,7 +2438,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			CUIRect Left, Right;
 			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
 			static int s_aReset[10];
-			constexpr float aHeights[] = {160, 216, 236, 160, 112, 124, 88, 88, 250, 284};
+			constexpr float aHeights[] = {160, 216, 236, 160, 250, 124, 88, 88, 250, 284};
 			float Height = 0;
 			const int aEntityCards[] = {8, 2, 3};
 			for(int CardIndex = 0; CardIndex < (Folder == 44 || Folder == 45 ? 3 : 2); ++CardIndex)
@@ -2547,9 +2550,18 @@ void CMenus::RenderSettings(CUIRect MainView)
 					{
 						g_Config.m_EroSelfBorder = 0;
 						g_Config.m_EroSmartNames = 0;
+						g_Config.m_EroSmoothWeapon = g_Config.m_EroSmoothRotation = 0;
+						g_Config.m_EroWeaponPower = 60;
+						g_Config.m_EroRotationPower = 50;
 					}
 					VisualSwitch(R, 1, Localize("Contrast outline"), g_Config.m_EroSelfBorder);
 					VisualSwitch(R, 2, Localize("Smart nameplates"), g_Config.m_EroSmartNames);
+					VisualSwitch(R, 4, Localize("Smooth weapon switch"), g_Config.m_EroSmoothWeapon);
+					if(g_Config.m_EroSmoothWeapon)
+						Control(R, Localize("Switch intensity"), g_Config.m_EroWeaponPower, 0, 100, "%");
+					VisualSwitch(R, 5, Localize("Smooth rotation"), g_Config.m_EroSmoothRotation);
+					if(g_Config.m_EroSmoothRotation)
+						Control(R, Localize("Hammer and ninja swing"), g_Config.m_EroRotationPower, 0, 100, "%");
 					break;
 				}
 				case 5:
@@ -2653,6 +2665,98 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Client()->State() == IClient::STATE_ONLINE)
 					m_GamePage = PAGE_NETWORK;
 			}
+		}
+		else if(s_Section == 0 && Subpage == 6)
+		{
+			static CScrollRegion s_FontScroll;
+			static CButtonContainer s_aPrevious[EroType::COUNT], s_aNext[EroType::COUNT], s_Snap, s_Tint;
+			static int s_aReset[4];
+			const auto Style = EroBrowserStyle::ScrollStyle();
+			s_FontScroll.Begin(&MainView, &Style);
+			CUIRect Left, Right;
+			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
+			const char *apTitles[] = {Localize("Fonts"), Localize("Numeric indicators"), Localize("Text spacing"), Localize("Text shadow")};
+			const char *apRoles[] = {Localize("Interface"), Localize("Chat"), Localize("Name plates"), "HUD", "FPS", Localize("Ping"), Localize("Speed"), Localize("Timer")};
+			const char *apSamples[] = {"Меню · Play", "Привет! Hello!", "Игрок_Tee", "Раунд 2", "240 FPS", "32 ms", "18.42", "01:24.36"};
+			const auto &Faces = *TextRender()->GetCustomFaces();
+			auto FaceName = [&](int Index) -> const char * {
+				if(Index == 0)
+					return "";
+				if(Index == 1)
+					return "Source Han Sans";
+				if(Index == 2)
+					return "Glow Sans J Compressed Book";
+				return Faces[Index - 3].c_str();
+			};
+			float Height = 0;
+			for(int Index = 0; Index < 4; ++Index)
+			{
+				CUIRect Box = Wide ? (Index % 2 ? Right : Left) : MainView;
+				Box.y += Wide ? (Index >= 2 ? 242.f : 0.f) : Height;
+				Box.h = Index < 2 ? 236.f : Index == 2 ? 194.f : 232.f;
+				Height = std::max(Height, Box.y - MainView.y + Box.h + 6);
+				auto R = Group(Box, apTitles[Index]);
+				CUIRect Reset = Box;
+				Reset.Margin(6, &Reset);
+				Reset.h = 20;
+				if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+				{
+					if(Index < 2)
+						for(int i = 4 * Index; i < 4 * Index + 4; ++i)
+							EroType::Face(i)[0] = 0;
+					else if(Index == 2)
+						g_Config.m_EroTracking = g_Config.m_EroLeading = g_Config.m_EroFontSnap = 0;
+					else
+					{
+						g_Config.m_EroShadowColor = g_Config.m_EroShadowAlpha = 0;
+						g_Config.m_EroShadowX = g_Config.m_EroShadowY = 1;
+						g_Config.m_EroShadowSoft = 40;
+					}
+				}
+				if(Index < 2)
+				{
+					for(int i = 4 * Index; i < 4 * Index + 4; ++i)
+					{
+						CUIRect Row = Line(R, 21), Label, Prev, Next;
+						Row.VSplitLeft(Row.w * .32f, &Label, &Row);
+						FitLabel(Label, apRoles[i], 11, TEXTALIGN_ML);
+						Row.VSplitLeft(22, &Prev, &Row);
+						Row.VSplitRight(22, &Row, &Next);
+						char *pName = EroType::Face(i);
+						const int Delta = int(Tab(&s_aNext[i], Next, "›", false)) - int(Tab(&s_aPrevious[i], Prev, "‹", false));
+						if(Delta)
+						{
+							const int Count = int(Faces.size()) + 3;
+							int Selected = 0;
+							for(int j = 1; j < Count; ++j)
+								if(str_comp(FaceName(j), pName) == 0)
+									Selected = j;
+							str_copy(pName, FaceName((Selected + Delta + Count) % Count), sizeof(g_Config.m_EroFontUi));
+						}
+						FitLabel(Row, *pName ? pName : Index ? Localize("Use HUD font") : Localize("Default"), 11, TEXTALIGN_MC);
+						const EroType::CScope Preview(static_cast<EroType::ERole>(i));
+						FitLabel(Line(R, 17), apSamples[i], 12, TEXTALIGN_MC);
+					}
+				}
+				else if(Index == 2)
+				{
+					Control(R, Localize("Letter spacing"), g_Config.m_EroTracking, 0, 12, "%");
+					Control(R, Localize("Line spacing"), g_Config.m_EroLeading, 0, 30, "%");
+					if(Tab(&s_Snap, Line(R), Localize("Round font size to nearest pixel"), g_Config.m_EroFontSnap))
+						g_Config.m_EroFontSnap ^= 1;
+					FitLabel(Line(R, 40), "Аа Бб · EroClient\n1234567890", 12, TEXTALIGN_MC);
+				}
+				else
+				{
+					DoLine_ColorPicker(&s_Tint, 22, 11, 4, &R, Localize("Shadow color"), &g_Config.m_EroShadowColor, ColorRGBA(0, 0, 0, 1), false, nullptr, false);
+					Control(R, Localize("Opacity"), g_Config.m_EroShadowAlpha, 0, 100, "%");
+					Control(R, Localize("Horizontal offset"), g_Config.m_EroShadowX, -4, 4, " px");
+					Control(R, Localize("Vertical offset"), g_Config.m_EroShadowY, -4, 4, " px");
+					Control(R, Localize("Softness"), g_Config.m_EroShadowSoft, 0, 100, "%");
+				}
+			}
+			s_FontScroll.AddRect(CUIRect{MainView.x, MainView.y, MainView.w, Height});
+			s_FontScroll.End();
 		}
 		else if(s_Section == 0 && Subpage == 5)
 		{

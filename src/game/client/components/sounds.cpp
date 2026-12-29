@@ -576,7 +576,7 @@ void CSounds::PlayAndRecord(int Channel, int SetId, float Volume, vec2 Position)
 	Msg.m_SoundId = SetId;
 	Client()->SendPackMsgActive(&Msg, MSGFLAG_NOSEND | MSGFLAG_RECORD);
 
-	PlayAt(Channel, SetId, Volume, Position);
+	PlayAt(Channel, SetId, Volume, Position, true);
 }
 
 void CSounds::Play(int Channel, int SetId, float Volume)
@@ -584,9 +584,10 @@ void CSounds::Play(int Channel, int SetId, float Volume)
 	PlaySample(Channel, GetSampleId(SetId), 0, Volume);
 }
 
-void CSounds::PlayAt(int Channel, int SetId, float Volume, vec2 Position)
+void CSounds::PlayAt(int Channel, int SetId, float Volume, vec2 Position, bool LocalAction)
 {
-	PlaySampleAt(Channel, GetSampleId(SetId), 0, Volume, Position);
+	const int Flags = Channel == CHN_WORLD ? ISound::FLAG_WORLD | (LocalAction ? ISound::FLAG_LOCAL_ACTION : 0) : 0;
+	PlaySampleAt(Channel, GetSampleId(SetId), Flags, Volume, Position);
 }
 
 void CSounds::Stop(int SetId)
