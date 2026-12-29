@@ -7095,3 +7095,9 @@ Ice glow
 
 Intensity
 == Интенсивность
+
+Hands
+== Руки
+
+Eyes
+== Глаза
