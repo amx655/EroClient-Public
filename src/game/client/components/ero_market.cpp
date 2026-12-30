@@ -264,7 +264,7 @@ namespace
 				Preview.Cancel();
 			m_Pending.clear();
 			m_Arrived.clear();
-			m_DetailBytes.clear();
+			std::string{}.swap(m_DetailBytes);
 			m_DetailHash.clear();
 			for(auto &It : m_Textures)
 				G->Graphics()->UnloadTexture(&It.second);

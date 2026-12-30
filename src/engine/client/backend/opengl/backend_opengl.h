@@ -70,6 +70,16 @@ protected:
 	bool m_HasMipMaps;
 	bool m_HasNPOTTextures;
 
+	struct CCompatProgram
+	{
+		TWGLuint m_Id = 0;
+		int m_Adjust = -1;
+		int m_Size = -1;
+	};
+	CCompatProgram m_aCompat[3]{};
+	bool BindCompat(const CCommandBuffer::SState &State, bool Volume);
+	void InitCompat();
+
 	bool m_HasShaders;
 	EBlendMode m_LastBlendMode; // avoid all possible opengl state changes
 	bool m_LastClipEnable;

@@ -32,6 +32,7 @@ public:
 	void OnInit() override;
 	void OnRender() override;
 	void OnMapLoad() override;
+	void ReleaseMap() { m_MapRenderer.Clear(); }
 
 	virtual CCamera *GetCurCamera();
 

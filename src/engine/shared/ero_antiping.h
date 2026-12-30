@@ -133,10 +133,10 @@ namespace EroAntiPing
 			}
 			if(Sq < .01f)
 				return;
-			// Damp unfinished corrections so repeated same-sign errors cannot integrate.
-			const float Left = .5f * Weight(Now);
-			X += m_X * Left;
-			Y += m_Y * Left;
+			// Keep continuity on reversals. Damp repeated same-sign errors to prevent drift.
+			const float Left = Weight(Now);
+			X += m_X * Left * (X * m_X < 0.f ? 1.f : .5f);
+			Y += m_Y * Left * (Y * m_Y < 0.f ? 1.f : .5f);
 			const bool Fast = Profile == RESPONSIVE;
 			const float Limit = Fast ? 16.f : 20.f;
 			const float Scale = Limit / std::max(Limit, std::sqrt(X * X + Y * Y));

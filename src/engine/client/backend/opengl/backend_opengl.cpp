@@ -985,10 +985,106 @@ void CCommandProcessorFragment_OpenGL::Cmd_Clear(const CCommandBuffer::SCommand_
 	}
 }
 
+// Compatibility contexts use fixed-function vertices. Keep the original
+// fragment path for neutral draws and never sample across atlas slices.
+void CCommandProcessorFragment_OpenGL::InitCompat()
+{
+#if !defined(BACKEND_GL_MODERN_API) && !defined(BACKEND_AS_OPENGL_ES)
+	if(!GLEW_VERSION_2_1)
+	{
+		log_warn("gfx/opengl", "Clarity requires OpenGL 2.1 or newer");
+		return;
+	}
+	for(int Kind = 0; Kind < 3; ++Kind)
+	{
+		if(Kind == 2 && m_HasShaders)
+			continue;
+		const char *apCode[] = {"#version 120\n", Kind == 2 ? "#define VOLUME\n" : Kind == 1 ? "#define IMAGE\n" : "", R"(
+uniform vec4 adjust;
+uniform vec2 sizePx;
+#ifdef VOLUME
+uniform sampler3D atlas;
+vec4 sampleAt(vec2 uv, float bias) { return texture3D(atlas, vec3(uv, gl_TexCoord[0].z), bias); }
+#elif defined(IMAGE)
+uniform sampler2D image;
+vec4 sampleAt(vec2 uv, float bias) { return texture2D(image, uv, bias); }
+#endif
+void main()
+{
+	vec4 color = gl_Color;
+#if defined(VOLUME) || defined(IMAGE)
+	vec2 uv = gl_TexCoord[0].xy;
+	if(adjust.w == 1.0)
+		color *= sampleAt((floor(uv * sizePx) + 0.5) / sizePx, -12.0);
+	else if(adjust.w >= 4.0)
+	{
+		vec2 d = 0.25 * adjust.w / sizePx;
+		color *= 0.25 * (sampleAt(uv+d, 1.0) + sampleAt(uv-d, 1.0) +
+			sampleAt(uv+vec2(d.x,-d.y), 1.0) + sampleAt(uv+vec2(-d.x,d.y), 1.0));
+	}
+	else
+		color *= sampleAt(uv, adjust.w == 2.0 ? 0.75 : 0.0);
+#endif
+	float light = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
+	vec3 rgb = mix(vec3(light), color.rgb, 1.0 + adjust.z);
+	gl_FragColor = vec4(clamp((rgb - 0.5) * (1.0 + adjust.y) + 0.5 + adjust.x, 0.0, 1.0), color.a);
+}
+)"};
+		const GLuint Shader = glCreateShader(GL_FRAGMENT_SHADER);
+		glShaderSource(Shader, 3, apCode, nullptr);
+		glCompileShader(Shader);
+		GLint Ok = 0;
+		glGetShaderiv(Shader, GL_COMPILE_STATUS, &Ok);
+		auto &Program = m_aCompat[Kind];
+		if(Ok)
+		{
+			Program.m_Id = glCreateProgram();
+			glAttachShader(Program.m_Id, Shader);
+			glLinkProgram(Program.m_Id);
+			glGetProgramiv(Program.m_Id, GL_LINK_STATUS, &Ok);
+		}
+		glDeleteShader(Shader);
+		if(!Ok)
+		{
+			if(Program.m_Id)
+				glDeleteProgram(Program.m_Id);
+			Program = {};
+			log_warn("gfx/opengl", "Clarity unavailable for compatibility pass %d", Kind);
+			continue;
+		}
+		Program.m_Adjust = glGetUniformLocation(Program.m_Id, "adjust");
+		Program.m_Size = glGetUniformLocation(Program.m_Id, "sizePx");
+	}
+#endif
+}
+
+bool CCommandProcessorFragment_OpenGL::BindCompat(const CCommandBuffer::SState &State, bool Volume)
+{
+#if !defined(BACKEND_GL_MODERN_API) && !defined(BACKEND_AS_OPENGL_ES)
+	if(State.m_Clarity == vec4{} || State.m_Clarity.w < 0)
+		return false;
+	const auto &Program = m_aCompat[IsTexturedState(State) ? (Volume ? 2 : 1) : 0];
+	if(!Program.m_Id)
+		return false;
+	glUseProgram(Program.m_Id);
+	glUniform4fv(Program.m_Adjust, 1, &State.m_Clarity.x);
+	if(Program.m_Size >= 0)
+	{
+		const auto &Texture = m_vTextures[State.m_Texture];
+		const int Grid = Volume ? 16 : 1;
+		glUniform2f(Program.m_Size, std::max(1, Texture.m_Width / Grid), std::max(1, Texture.m_Height / Grid));
+	}
+	return true;
+#else
+	return false;
+#endif
+}
+
 void CCommandProcessorFragment_OpenGL::Cmd_Render(const CCommandBuffer::SCommand_Render *pCommand)
 {
 #ifndef BACKEND_GL_MODERN_API
 	SetState(pCommand->m_State);
+	const bool Compat = BindCompat(pCommand->m_State, false);
 
 	glVertexPointer(2, GL_FLOAT, sizeof(CCommandBuffer::SVertex), (char *)pCommand->m_pVertices);
 	glTexCoordPointer(2, GL_FLOAT, sizeof(CCommandBuffer::SVertex), (char *)pCommand->m_pVertices + sizeof(float) * 2);
@@ -1013,6 +1109,8 @@ void CCommandProcessorFragment_OpenGL::Cmd_Render(const CCommandBuffer::SCommand
 	default:
 		dbg_assert_failed("Invalid primitive type: %d", (int)pCommand->m_PrimType);
 	};
+	if(Compat)
+		glUseProgram(0);
 #endif
 }
 
@@ -1706,8 +1804,10 @@ bool CCommandProcessorFragment_OpenGL2::Cmd_Init(const SCommand_Init *pCommand)
 				CGLSL VertexShader;
 				CGLSL FragmentShader;
 				VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
+				ShaderCompiler.AddDefine("ERO_VARIANT", "1");
 				FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
 
+				ShaderCompiler.ClearDefines();
 				m_pTileProgram->CreateProgram();
 				m_pTileProgram->AddShader(&VertexShader);
 				m_pTileProgram->AddShader(&FragmentShader);
@@ -1729,6 +1829,7 @@ bool CCommandProcessorFragment_OpenGL2::Cmd_Init(const SCommand_Init *pCommand)
 				if(!pCommand->m_pCapabilities->m_2DArrayTextures)
 					ShaderCompiler.AddDefine("TW_TILE_3D_TEXTURED", "");
 				VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.vert", GL_VERTEX_SHADER);
+				ShaderCompiler.AddDefine("ERO_VARIANT", "1");
 				FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile.frag", GL_FRAGMENT_SHADER);
 				ShaderCompiler.ClearDefines();
 
@@ -1752,6 +1853,7 @@ bool CCommandProcessorFragment_OpenGL2::Cmd_Init(const SCommand_Init *pCommand)
 				CGLSL VertexShader;
 				CGLSL FragmentShader;
 				VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
+				ShaderCompiler.AddDefine("ERO_VARIANT", "1");
 				FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
 				ShaderCompiler.ClearDefines();
 
@@ -1778,6 +1880,7 @@ bool CCommandProcessorFragment_OpenGL2::Cmd_Init(const SCommand_Init *pCommand)
 				if(!pCommand->m_pCapabilities->m_2DArrayTextures)
 					ShaderCompiler.AddDefine("TW_TILE_3D_TEXTURED", "");
 				VertexShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.vert", GL_VERTEX_SHADER);
+				ShaderCompiler.AddDefine("ERO_VARIANT", "1");
 				FragmentShader.LoadShader(&ShaderCompiler, pCommand->m_pStorage, "shader/tile_border.frag", GL_FRAGMENT_SHADER);
 				ShaderCompiler.ClearDefines();
 
@@ -1825,11 +1928,18 @@ bool CCommandProcessorFragment_OpenGL2::Cmd_Init(const SCommand_Init *pCommand)
 		return false;
 	}
 
+	InitCompat();
 	return true;
 }
 
 void CCommandProcessorFragment_OpenGL2::Cmd_Shutdown(const SCommand_Shutdown *pCommand)
 {
+	for(auto &Program : m_aCompat)
+	{
+		if(Program.m_Id)
+			glDeleteProgram(Program.m_Id);
+		Program = {};
+	}
 	if(m_HasShaders)
 	{
 		glUseProgram(0);
@@ -1884,6 +1994,7 @@ void CCommandProcessorFragment_OpenGL2::Cmd_RenderTex3D(const CCommandBuffer::SC
 		CCommandProcessorFragment_OpenGL::SetState(pCommand->m_State, true);
 	}
 
+	const bool Compat = !m_HasShaders && BindCompat(pCommand->m_State, true);
 	glEnableClientState(GL_VERTEX_ARRAY);
 	glEnableClientState(GL_COLOR_ARRAY);
 	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
@@ -1908,7 +2019,7 @@ void CCommandProcessorFragment_OpenGL2::Cmd_RenderTex3D(const CCommandBuffer::SC
 	glDisableClientState(GL_COLOR_ARRAY);
 	glDisableClientState(GL_TEXTURE_COORD_ARRAY);
 
-	if(m_HasShaders)
+	if(m_HasShaders || Compat)
 	{
 		glUseProgram(0);
 	}

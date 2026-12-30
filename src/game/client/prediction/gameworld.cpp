@@ -14,6 +14,8 @@
 
 #include <engine/shared/config.h>
 
+#include <generated/client_data.h>
+
 #include <game/client/laser_data.h>
 #include <game/client/pickup_data.h>
 #include <game/client/projectile_data.h>
@@ -876,14 +878,19 @@ void CGameWorld::CreatePredictedEvent(const CPredictedEvent &NewEvent)
 		m_PredictedEvents.begin(),
 		m_PredictedEvents.end(),
 		[NewEvent](const CPredictedEvent &Event) {
+			// A correction can move the same action. Hammer hit ids also include the target.
+			const bool Action = NewEvent.m_Id >= 0 && (NewEvent.m_EventId == NETEVENTTYPE_HAMMERHIT ||
+				(NewEvent.m_EventId == NETEVENTTYPE_SOUNDWORLD && (NewEvent.m_ExtraInfo == SOUND_HAMMER_FIRE || NewEvent.m_ExtraInfo == SOUND_HOOK_ATTACH_PLAYER)));
 			return Event.m_EventId == NewEvent.m_EventId && Event.m_ExtraInfo == NewEvent.m_ExtraInfo &&
-			       Event.m_Pos == NewEvent.m_Pos && Event.m_Id == NewEvent.m_Id && Event.m_Tick == NewEvent.m_Tick;
+			       (Action || Event.m_Pos == NewEvent.m_Pos) && Event.m_Id == NewEvent.m_Id && Event.m_Tick == NewEvent.m_Tick;
 		});
 
 	if(It == m_PredictedEvents.end())
 	{
 		m_PredictedEvents.push_back(NewEvent);
 	}
+	else
+		It->m_Pos = NewEvent.m_Pos;
 }
 
 bool CGameWorld::CheckPredictedEventHandled(const CPredictedEvent &CheckEvent)

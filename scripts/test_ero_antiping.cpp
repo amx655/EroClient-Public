@@ -165,4 +165,15 @@ int main()
 	for(int T = 0; T <= 1000; T += 10)
 		C.Correct(T, 2, 0, 1);
 	assert(C.m_X <= 4 && C.Weight(1065) == 0);
+	// A second correction reverses the first before it finishes. The
+	// visible position must be continuous, including after a missed tick.
+	for(int Delay : {10, 20, 40})
+	{
+		C = {};
+		C.Correct(0, -8, 0, 1);
+		const float Visible = 8 + C.m_X * C.Weight(Delay);
+		C.Correct(Delay, 8, 0, 1);
+		assert(std::abs(C.m_X * C.Weight(Delay) - Visible) < .0001f);
+		assert(C.Weight(Delay + 65) == 0);
+	}
 }

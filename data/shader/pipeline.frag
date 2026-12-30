@@ -14,6 +14,10 @@ noperspective in vec4 oVertColor;
 out vec4 FragClr;
 #endif
 
+#ifndef TW_MODERN_GL
+uniform vec4 gClarity;
+#endif
+
 void main()
 {
 #ifdef TW_MODERN_GL
@@ -30,6 +34,12 @@ void main()
 #else
 	gl_FragColor = gl_Color.rgba;
 #endif
+	if(any(notEqual(gClarity.xyz, vec3(0.0))))
+	{
+		float light = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+		vec3 rgb = mix(vec3(light), gl_FragColor.rgb, 1.0 + gClarity.z);
+		gl_FragColor.rgb = clamp((rgb - 0.5) * (1.0 + gClarity.y) + 0.5 + gClarity.x, 0.0, 1.0);
+	}
 #endif
 }
 

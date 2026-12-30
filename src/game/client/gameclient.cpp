@@ -1704,6 +1704,12 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 
 void CGameClient::OnStateChange(int NewState, int OldState)
 {
+	if(NewState == IClient::STATE_OFFLINE)
+	{
+		m_MapLayersBackground.ReleaseMap();
+		m_MapLayersForeground.ReleaseMap();
+		m_MapImages.Unload();
+	}
 	if(NewState != IClient::STATE_ONLINE)
 		EroNetwork::g_Live.Reset();
 	auto &Box = EroLab::Box;
@@ -3369,7 +3375,7 @@ void CGameClient::OnPredict()
 		}
 
 		// check if we want to trigger predicted airjump for dummy
-		if(AntiPingPlayers() && pDummyChar && Tick > m_aLastNewPredictedTick[!Dummy])
+		if(AntiPingPlayers() && pDummyChar && Tick <= FinalTickRegular && Tick > m_aLastNewPredictedTick[!Dummy])
 		{
 			m_aLastNewPredictedTick[!Dummy] = Tick;
 			vec2 Pos = pDummyChar->Core()->m_Pos;

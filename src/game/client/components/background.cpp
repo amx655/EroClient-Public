@@ -40,8 +40,12 @@ void CBackground::OnInit()
 
 void CBackground::LoadBackground()
 {
+	ReleaseMap();
 	if(m_Loaded && m_pMap == m_pBackgroundMap.get())
+	{
+		m_pBackgroundImages->Unload();
 		m_pMap->Unload();
+	}
 
 	m_Loaded = false;
 	m_pMap = m_pBackgroundMap.get();

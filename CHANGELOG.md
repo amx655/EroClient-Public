@@ -1,3 +1,17 @@
+# EroClient 11.6.0-alpha.37 — Long Session & Graphics Compatibility
+
+## Русский
+- При отключении освобождаются текстуры и слои карты. После закрытия Market освобождается память предпросмотра.
+- На OpenGL 2.1 и 3.0 исправлена цветокоррекция карты и Entities. Размытие декоративного фона больше не переносится на соседние слои.
+- Скрытые части ников и пустые названия кланов больше не требуют обновления текста каждый кадр.
+- Снижено число повторных эффектов удара молота и зацепа крюка при коррекции позиции. Исправлен преждевременный показ прыжка дамми. Сглажены встречные коррекции других игроков.
+
+## English
+- Disconnecting releases map textures and layers. Closing Market frees preview storage.
+- Fixed map and Entities color adjustments on OpenGL 2.1 and 3.0. Background blur no longer spills onto adjacent layers.
+- Hidden nameplate elements and empty clans no longer trigger text updates every frame.
+- Reduced duplicate hammer and hook effects after position corrections. Fixed premature dummy jump effects and smoothed reversals in remote player corrections.
+
 # EroClient 11.6.0-alpha.36 — Performance, Network & Gores Quality
 
 ## Русский
