@@ -1,7 +1,9 @@
 #include <base/io.h>
 #include <base/time.h>
 
+#include <engine/engine.h>
 #include <engine/graphics.h>
+#include <engine/shared/jobs.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
 #include <engine/storage.h>
@@ -419,16 +421,26 @@ void CStatboard::AutoStatCSV()
 		char aDate[20], aFilename[IO_MAX_PATH_LENGTH];
 		str_timestamp(aDate, sizeof(aDate));
 		str_format(aFilename, sizeof(aFilename), "screenshots/auto/stats_%s.csv", aDate);
-		IOHANDLE File = Storage()->OpenFile(aFilename, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-
-		if(File)
+		struct CSaveStats final : public IJob
 		{
-			char aStats[1024 * (VANILLA_MAX_CLIENTS + 1)];
-			FormatStats(aStats, sizeof(aStats));
-			io_write(File, aStats, str_length(aStats));
-			io_close(File);
-		}
+			IStorage *m_pStorage;
+			char m_aFilename[IO_MAX_PATH_LENGTH];
+			char m_aStats[1024 * (VANILLA_MAX_CLIENTS + 1)];
 
+			void Run() override
+			{
+				if(IOHANDLE File = m_pStorage->OpenFile(m_aFilename, IOFLAG_WRITE, IStorage::TYPE_SAVE))
+				{
+					io_write(File, m_aStats, str_length(m_aStats));
+					io_close(File);
+				}
+			}
+		};
+		auto pSave = std::make_shared<CSaveStats>();
+		pSave->m_pStorage = Storage();
+		str_copy(pSave->m_aFilename, aFilename);
+		FormatStats(pSave->m_aStats, sizeof(pSave->m_aStats));
+		Engine()->AddJob(pSave);
 		Client()->AutoCSV_Start();
 	}
 }

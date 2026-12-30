@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.36 — Performance, Network & Gores Quality
+
+## Русский
+- **Gores Mode.** Исправлены потеря клика при возврате к пистолету и сброс выбранного оружия при отпускании другого бинда. Выбор оружия больше не перезаписывает направление крюка в Input+.
+- **Защита прохождения.** В настройках Gores можно включить подтверждение выхода и смены команды при активном таймере забега. По умолчанию выключено.
+- **Камера и прицел.** При заморозке смещение камеры плавно уменьшается. Исправлено отображение крюка при смене цели. Fast Input и отправляемый ввод используют единый расчёт координат.
+- **Сеть.** Ускорена распаковка крупных обновлений снимков. Устаревшие части снимков отбрасываются раньше. Частота отправки ввода не менялась.
+- **Рендеринг.** Объединены совместимые команды отрисовки, ограничена загрузка скинов за кадр. На программном Mesa снизился 1% Low на обоих рендерах, а на Vulkan также снизился средний FPS. На физической видеокарте результаты не проверены.
+
+## English
+- **Gores Mode.** Fixed missed clicks while returning to the gun and direct weapon selection being cleared on release of another bind. Selection taps now preserve pending hook aim in Input+.
+- **Run protection.** Enable confirmation before disconnecting or switching teams during a timed run in Gores settings. Off by default.
+- **Camera and aim.** Camera lead fades on freeze. Hook rendering handles target changes. Fast Input and outgoing input use the same aim coordinate conversion.
+- **Network.** Faster decoding of dense snapshot deltas and earlier rejection of stale snapshot chunks. Input send rate is unchanged.
+- **Rendering.** Compatible draws are batched and skin uploads are limited per frame. Software Mesa tests showed lower 1% lows on both renderers and lower average FPS on Vulkan. Hardware GPU performance remains unverified.
+
 # EroClient 11.6.0-alpha.35 — Asset, Audio, Typography & Animation Quality
 
 ## Русский

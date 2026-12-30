@@ -969,7 +969,8 @@ struct STextContainer
 
 		m_aDebugText[0] = '\0';
 
-		m_ContainerIndex = STextContainerIndex{};
+		m_ContainerIndex.Reset();
+		m_ContainerIndex.m_UseCount.reset();
 	}
 };
 
@@ -1019,6 +1020,9 @@ class CTextRender : public IEngineTextRender
 
 	FT_Library m_FTLibrary;
 
+	// TextEx never exposes its handle. Recursive width measurements need
+	// different slots, but can share the lifetime token of the renderer.
+	const STextContainerIndex m_TransientToken;
 	std::vector<STextContainer *> m_vpTextContainers;
 	std::vector<int> m_vTextContainerIndices;
 	int m_FirstFreeTextContainerIndex;
@@ -1579,7 +1583,7 @@ public:
 	{
 		const unsigned OldRenderFlags = m_RenderFlags;
 		m_RenderFlags |= TEXT_RENDER_FLAG_ONE_TIME_USE;
-		STextContainerIndex TextCont;
+		STextContainerIndex TextCont = m_TransientToken;
 		CreateTextContainer(TextCont, pCursor, pText, Length);
 		m_RenderFlags = OldRenderFlags;
 		if(TextCont.Valid())
@@ -2299,7 +2303,7 @@ public:
 		DrawGlyphs(TextContainerIndex, TextColor, TextOutlineColor);
 	}
 
-	void DrawGlyphs(STextContainerIndex TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor, bool Shadow = false)
+	void DrawGlyphs(const STextContainerIndex &TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor, bool Shadow = false)
 	{
 		const STextContainer &TextContainer = GetTextContainer(TextContainerIndex);
 

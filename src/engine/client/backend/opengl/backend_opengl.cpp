@@ -102,8 +102,11 @@ void CCommandProcessorFragment_OpenGL::SetState(const CCommandBuffer::SState &St
 		// The clip rectangle is relative to the viewport, whereas glScissor is
 		// relative to the drawable area.
 		glScissor(m_ViewportX + State.m_ClipX, m_ViewportY + State.m_ClipY, State.m_ClipW, State.m_ClipH);
-		glEnable(GL_SCISSOR_TEST);
-		m_LastClipEnable = true;
+		if(!m_LastClipEnable)
+		{
+			glEnable(GL_SCISSOR_TEST);
+			m_LastClipEnable = true;
+		}
 	}
 	else if(m_LastClipEnable)
 	{
@@ -1206,8 +1209,11 @@ void CCommandProcessorFragment_OpenGL2::SetState(const CCommandBuffer::SState &S
 		// The clip rectangle is relative to the viewport, whereas glScissor is
 		// relative to the drawable area.
 		glScissor(m_ViewportX + State.m_ClipX, m_ViewportY + State.m_ClipY, State.m_ClipW, State.m_ClipH);
-		glEnable(GL_SCISSOR_TEST);
-		m_LastClipEnable = true;
+		if(!m_LastClipEnable)
+		{
+			glEnable(GL_SCISSOR_TEST);
+			m_LastClipEnable = true;
+		}
 	}
 	else if(m_LastClipEnable)
 	{
@@ -1499,6 +1505,7 @@ bool CCommandProcessorFragment_OpenGL2::IsTileMapAnalysisSucceeded()
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glDisable(GL_SCISSOR_TEST);
+	m_LastClipEnable = false;
 
 	if(!m_HasShaders)
 	{

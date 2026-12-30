@@ -511,7 +511,7 @@ void CPlayers::RenderHook(
 	CTeeRenderInfo RenderInfo = *pRenderInfo;
 
 	// don't render hooks to not active character cores
-	if(pPlayerChar->m_HookedPlayer != -1 && !GameClient()->m_Snap.m_aCharacters[pPlayerChar->m_HookedPlayer].m_Active)
+	if(pPlayerChar->m_HookedPlayer != -1 && (!in_range(pPlayerChar->m_HookedPlayer, MAX_CLIENTS - 1) || !GameClient()->m_Snap.m_aCharacters[pPlayerChar->m_HookedPlayer].m_Active))
 		return;
 
 	if(ClientId >= 0)
@@ -547,8 +547,10 @@ void CPlayers::RenderHook(
 			HookPos = GameClient()->GetSmoothPos(pPlayerChar->m_HookedPlayer);
 		}
 	}
+	else if(Prev.m_HookState <= 0 || Prev.m_HookedPlayer != -1 || Player.m_HookTick < Prev.m_HookTick)
+		HookPos = vec2(Player.m_HookX, Player.m_HookY);
 	else
-		HookPos = mix(vec2(Prev.m_HookX, Prev.m_HookY), vec2(Player.m_HookX, Player.m_HookY), Intra);
+		HookPos = mix(vec2(Prev.m_HookX, Prev.m_HookY), vec2(Player.m_HookX, Player.m_HookY), std::clamp(Intra, 0.f, 1.f));
 
 	if((Pos.x < ScreenRect.m_TopLeft.x && HookPos.x < ScreenRect.m_TopLeft.x) ||
 		(Pos.x > ScreenRect.m_BottomRight.x && HookPos.x > ScreenRect.m_BottomRight.x) ||
@@ -1065,7 +1067,21 @@ void CPlayers::RenderPlayer(
 		const auto &Snap = GameClient()->m_Snap.m_aCharacters[ClientId];
 		if(Snap.m_HasExtendedData && (Snap.m_ExtendedData.m_FreezeEnd == -1 ||
 			Snap.m_ExtendedData.m_FreezeEnd > Client()->GameTick(g_Config.m_ClDummy)))
-			DrawEroFreeze(Graphics(), Position, RenderInfo.m_Size, Alpha);
+		{
+			// Use the snapshot clock so the overlay follows demo speed and pause.
+			const auto &Ext = Snap.m_ExtendedData;
+			const int Conn = g_Config.m_ClDummy;
+			const int Tick = Client()->GameTick(Conn);
+			const double PrevTick = Client()->PrevGameTick(Conn);
+			const double Now = PrevTick + std::clamp(Client()->IntraGameTick(Conn), 0.f, 1.f) * (Tick - PrevTick);
+			const double FadeTicks = Client()->GameTickSpeed() * .08;
+			double Weight = 1.0;
+			if(Snap.m_HasExtendedDisplayInfo && Ext.m_FreezeStart > 0 && Ext.m_FreezeStart <= Tick)
+				Weight = std::min(Weight, (Now - Ext.m_FreezeStart) / FadeTicks);
+			if(Ext.m_FreezeEnd > Tick && !GameClient()->m_aClients[ClientId].m_RegularPredicted.m_IsInFreeze)
+				Weight = std::min(Weight, (Ext.m_FreezeEnd - Now) / FadeTicks);
+			DrawEroFreeze(Graphics(), Position, RenderInfo.m_Size, Alpha * (float)std::clamp(Weight, 0.0, 1.0));
+		}
 	}
 	Graphics()->SetClarity({});
 

@@ -7173,3 +7173,15 @@ Smooth rotation
 
 Hammer and ninja swing
 == Взмах молота и ниндзя
+
+Protect timed runs
+== Защита прохождения
+
+Confirm disconnects and team changes during a timed run.
+== Подтверждать выход и смену команды во время забега.
+
+Change team
+== Смена команды
+
+Leave the current run and change team?
+== Прервать прохождение и сменить команду?

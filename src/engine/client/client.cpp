@@ -437,7 +437,6 @@ const char *CClient::LatestVersion() const
 	return m_aVersionStr;
 }
 
-// TODO: OPT: do this a lot smarter!
 int *CClient::GetInput(int Tick, int IsDummy) const
 {
 	int Best = -1;
@@ -445,7 +444,12 @@ int *CClient::GetInput(int Tick, int IsDummy) const
 	for(int i = 0; i < 200; i++)
 	{
 		if(m_aInputs[d][i].m_Tick != -1 && m_aInputs[d][i].m_Tick <= Tick && (Best == -1 || m_aInputs[d][Best].m_Tick < m_aInputs[d][i].m_Tick))
+		{
 			Best = i;
+			// The first exact match also wins ties in the full scan.
+			if(m_aInputs[d][i].m_Tick == Tick)
+				break;
+		}
 	}
 
 	if(Best != -1)
@@ -2190,8 +2194,12 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 				return;
 			}
 
-			int GameTick = Unpacker.GetInt();
-			int DeltaTick = GameTick - Unpacker.GetInt();
+			const int GameTick = Unpacker.GetInt();
+			// Discard only obsolete snapshot chunks. A retry of an incomplete
+			// tick is still valid, including after a resync request.
+			if(Unpacker.Error() || GameTick < m_aCurrentRecvTick[Conn] || GameTick <= m_aAckGameTick[Conn])
+				return;
+			const int DeltaTick = GameTick - Unpacker.GetInt();
 
 			int NumParts = 1;
 			int Part = 0;
@@ -2215,8 +2223,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 				return;
 			}
 
-			// Check m_aAckGameTick to see if we already got a snapshot for that tick
-			if(GameTick >= m_aCurrentRecvTick[Conn] && GameTick > m_aAckGameTick[Conn])
+			// Assemble the current snapshot before decoding its delta.
 			{
 				if(GameTick != m_aCurrentRecvTick[Conn])
 				{
@@ -2292,10 +2299,11 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 						return;
 					}
 
-					if(Msg != NETMSG_SNAPEMPTY && TmpBuffer3.AsSnapshot()->Crc() != Crc)
+					const unsigned ActualCrc = Msg == NETMSG_SNAPEMPTY ? Crc : TmpBuffer3.AsSnapshot()->Crc();
+					if(ActualCrc != Crc)
 					{
 						log_error("client", "snapshot crc error #%d - tick=%d wantedcrc=%d gotcrc=%d compressed_size=%d delta_tick=%d",
-							m_SnapCrcErrors, GameTick, Crc, TmpBuffer3.AsSnapshot()->Crc(), m_aSnapshotIncomingDataSize[Conn], DeltaTick);
+							m_SnapCrcErrors, GameTick, Crc, ActualCrc, m_aSnapshotIncomingDataSize[Conn], DeltaTick);
 
 						m_SnapCrcErrors++;
 						if(m_SnapCrcErrors > 10)
@@ -2328,7 +2336,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 					if(IsSixup())
 					{
 						CSnapshotBuffer TmpTransSnapBuffer;
-						mem_copy(&TmpTransSnapBuffer, &TmpBuffer3, sizeof(TmpTransSnapBuffer));
+						mem_copy(&TmpTransSnapBuffer, &TmpBuffer3, SnapSize);
 						AltSnapSize = GameClient()->TranslateSnap(&AltSnapBuffer, TmpTransSnapBuffer.AsSnapshot(), Conn, Dummy);
 					}
 					else
@@ -3447,6 +3455,7 @@ void CClient::Run()
 
 	int64_t NextUpdateTime = time_get();
 	int64_t NextRenderTime = time_get();
+	int PreviousUpdateRate = -1, PreviousRenderRate = -1;
 
 	while(true)
 	{
@@ -3553,6 +3562,11 @@ void CClient::Run()
 			// time_get() may have been cached before Update(). Sample after it
 			// for capped frames only, keeping the tick clock for prediction.
 			const int64_t FrameNow = (RefreshRate || g_Config.m_GfxRefreshRate) ? time_get_impl() : Now;
+			if(PreviousUpdateRate != RefreshRate)
+			{
+				NextUpdateTime = FrameNow;
+				PreviousUpdateRate = RefreshRate;
+			}
 			const bool UpdateDue = !RefreshRate || FrameNow >= NextUpdateTime;
 			if(RefreshRate && UpdateDue)
 				NextUpdateTime = AdvanceFrameDeadline(NextUpdateTime, FrameNow, RefreshRate);
@@ -3571,6 +3585,11 @@ void CClient::Run()
 			}
 #endif
 
+			if(PreviousRenderRate != GfxRefreshRate)
+			{
+				NextRenderTime = FrameNow;
+				PreviousRenderRate = GfxRefreshRate;
+			}
 			const bool RenderDue = GfxRefreshRate ? FrameNow >= NextRenderTime : UpdateDue;
 			if(IsRenderActive && RenderDue && (!AsyncRenderOld || m_pGraphics->IsIdle()))
 			{
@@ -3585,6 +3604,8 @@ void CClient::Run()
 					io_write(m_BenchmarkFile, aBuf, str_length(aBuf));
 					if(time_get() > m_BenchmarkStopTime)
 					{
+						log_info("benchmark", "texture=%" PRIu64 " buffer=%" PRIu64 " streamed=%" PRIu64 " staging=%" PRIu64,
+							Graphics()->TextureMemoryUsage(), Graphics()->BufferMemoryUsage(), Graphics()->StreamedMemoryUsage(), Graphics()->StagingMemoryUsage());
 						io_close(m_BenchmarkFile);
 						m_BenchmarkFile = nullptr;
 						Quit();
@@ -3634,8 +3655,20 @@ void CClient::Run()
 			else
 			{
 				// Packets end the wait early. The wait can overshoot by a fraction of its duration, so approach the deadline in halving steps.
-				while(WaitTime > 0ns && net_socket_read_wait(m_aNetClient[CONN_MAIN].m_Socket, WaitTime > 1000us ? WaitTime / 2 : 0ns) == 0)
+				const bool WatchInput = State() == IClient::STATE_ONLINE && !m_EditorActive && m_pGraphics->WindowActive();
+				while(WaitTime > 0ns)
 				{
+					// During long capped sleeps, let pending input wake the normal
+					// Input+ update. Never dispatch from here or move the render deadline.
+					const bool Poll = WatchInput && WaitTime > 4ms;
+					if(net_socket_read_wait(m_aNetClient[CONN_MAIN].m_Socket, Poll ? 2ms : WaitTime > 1000us ? WaitTime / 2 : 0ns))
+						break;
+					if(Poll)
+					{
+						SDL_PumpEvents();
+						if(SDL_HasEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL))
+							break;
+					}
 					WaitTime = Deadline - time_get_nanoseconds();
 				}
 			}
@@ -3850,6 +3883,31 @@ void CClient::AutoStatScreenshot_Start()
 	}
 }
 
+namespace
+{
+class CRecycleJob final : public IJob
+{
+	IStorage *m_pStorage;
+	const char *m_pPath;
+	const char *m_pPrefix;
+	const char *m_pExtension;
+	int m_Max;
+
+	void Run() override
+	{
+		// Serialize overlapping scans on workers, never on the game thread.
+		static std::mutex s_Mutex;
+		const std::lock_guard<std::mutex> Lock(s_Mutex);
+		CFileCollection Files;
+		Files.Init(m_pStorage, m_pPath, m_pPrefix, m_pExtension, m_Max);
+	}
+
+public:
+	CRecycleJob(IStorage *pStorage, const char *pPath, const char *pPrefix, const char *pExtension, int Max) :
+		m_pStorage(pStorage), m_pPath(pPath), m_pPrefix(pPrefix), m_pExtension(pExtension), m_Max(Max) {}
+};
+}
+
 void CClient::AutoScreenshot_Cleanup()
 {
 	if(m_AutoScreenshotRecycle)
@@ -3857,8 +3915,7 @@ void CClient::AutoScreenshot_Cleanup()
 		if(g_Config.m_ClAutoScreenshotMax)
 		{
 			// clean up auto taken screens
-			CFileCollection AutoScreens;
-			AutoScreens.Init(Storage(), "screenshots/auto", "autoscreen", ".png", g_Config.m_ClAutoScreenshotMax);
+			Engine()->AddJob(std::make_shared<CRecycleJob>(Storage(), "screenshots/auto", "autoscreen", ".png", g_Config.m_ClAutoScreenshotMax));
 		}
 		m_AutoScreenshotRecycle = false;
 	}
@@ -3871,8 +3928,7 @@ void CClient::AutoStatScreenshot_Cleanup()
 		if(g_Config.m_ClAutoStatboardScreenshotMax)
 		{
 			// clean up auto taken screens
-			CFileCollection AutoScreens;
-			AutoScreens.Init(Storage(), "screenshots/auto/stats", "autoscreen", ".png", g_Config.m_ClAutoStatboardScreenshotMax);
+			Engine()->AddJob(std::make_shared<CRecycleJob>(Storage(), "screenshots/auto/stats", "autoscreen", ".png", g_Config.m_ClAutoStatboardScreenshotMax));
 		}
 		m_AutoStatScreenshotRecycle = false;
 	}
@@ -3891,8 +3947,7 @@ void CClient::AutoCSV_Cleanup()
 		if(g_Config.m_ClAutoCSVMax)
 		{
 			// clean up auto csvs
-			CFileCollection AutoRecord;
-			AutoRecord.Init(Storage(), "record/csv", "autorecord", ".csv", g_Config.m_ClAutoCSVMax);
+			Engine()->AddJob(std::make_shared<CRecycleJob>(Storage(), "record/csv", "autorecord", ".csv", g_Config.m_ClAutoCSVMax));
 		}
 		m_AutoCSVRecycle = false;
 	}
@@ -4361,8 +4416,7 @@ void CClient::DemoRecorder_HandleAutoStart()
 		if(g_Config.m_ClAutoDemoMax)
 		{
 			// clean up auto recorded demos
-			CFileCollection AutoDemos;
-			AutoDemos.Init(Storage(), "demos/auto", "" /* empty for wild card */, ".demo", g_Config.m_ClAutoDemoMax);
+			Engine()->AddJob(std::make_shared<CRecycleJob>(Storage(), "demos/auto", "" /* empty for wild card */, ".demo", g_Config.m_ClAutoDemoMax));
 		}
 	}
 

@@ -514,6 +514,41 @@ int CSnapshotDelta::DebugDumpDelta(const void *pSrcData, int DataSize)
 	return 0;
 }
 
+// Local to one delta. Keep the first occurrence of each key, including
+// when the original item was deleted and then updated in the same delta.
+class CDeltaLookup
+{
+	struct CEntry
+	{
+		int m_Key;
+		short m_From, m_Current, m_Next;
+	};
+	short m_aHeads[HASHLIST_SIZE];
+	CEntry m_aEntries[2 * CSnapshot::MAX_ITEMS];
+	int m_Count = 0;
+
+public:
+	void Init() { std::fill_n(m_aHeads, HASHLIST_SIZE, -1); }
+
+	CEntry *Find(int Key)
+	{
+		for(int i = m_aHeads[CalcHashId(Key)]; i >= 0; i = m_aEntries[i].m_Next)
+			if(m_aEntries[i].m_Key == Key)
+				return &m_aEntries[i];
+		return nullptr;
+	}
+
+	CEntry &Insert(int Key, int From, int Current)
+	{
+		// Each entry belongs to at least one of the two bounded snapshots.
+		static_assert(2 * CSnapshot::MAX_ITEMS <= std::numeric_limits<short>::max());
+		short &Head = m_aHeads[CalcHashId(Key)];
+		m_aEntries[m_Count] = {Key, (short)From, (short)Current, Head};
+		Head = (short)m_Count++;
+		return m_aEntries[Head];
+	}
+};
+
 int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, const void *pSrcData, int DataSize)
 {
 	CData *pDelta = (CData *)pSrcData;
@@ -531,6 +566,13 @@ int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, co
 		return -101;
 	pData += pDelta->m_NumDeletedItems;
 
+	// Avoid index setup for sparse deltas and small snapshots.
+	const bool Indexed = pDelta->m_NumUpdateItems >= 16 && pFrom->NumItems() + (int64_t)pDelta->m_NumUpdateItems >= 64;
+	CDeltaLookup Lookup;
+	if(Indexed)
+		Lookup.Init();
+	int NumBuilt = 0;
+
 	// copy all non deleted stuff
 	for(int i = 0; i < pFrom->NumItems(); i++)
 	{
@@ -546,6 +588,9 @@ int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, co
 			}
 		}
 
+		if(Indexed && !Lookup.Find(pFromItem->Key()))
+			Lookup.Insert(pFromItem->Key(), i, Keep ? NumBuilt : -1);
+
 		if(Keep)
 		{
 			// keep it
@@ -553,6 +598,7 @@ int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, co
 			{
 				return -301;
 			}
+			++NumBuilt;
 		}
 	}
 
@@ -588,7 +634,12 @@ int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, co
 		const int Key = (Type << 16) | Id;
 
 		// create the item if needed
-		std::optional<int> ExistingIndex = Builder.FindItemIndexByKey(Key);
+		auto *pEntry = Indexed ? Lookup.Find(Key) : nullptr;
+		std::optional<int> ExistingIndex;
+		if(!Indexed)
+			ExistingIndex = Builder.FindItemIndexByKey(Key);
+		else if(pEntry && pEntry->m_Current >= 0)
+			ExistingIndex = pEntry->m_Current;
 		int *pNewData;
 		if(ExistingIndex)
 		{
@@ -606,7 +657,15 @@ int CSnapshotDelta::UnpackDelta(const CSnapshot *pFrom, CSnapshotBuffer *pTo, co
 		if(!pNewData)
 			return -302;
 
-		const int FromIndex = pFrom->GetItemIndex(Key);
+		if(Indexed && !ExistingIndex)
+		{
+			if(pEntry)
+				pEntry->m_Current = (short)NumBuilt;
+			else
+				pEntry = &Lookup.Insert(Key, -1, NumBuilt);
+			++NumBuilt;
+		}
+		const int FromIndex = Indexed ? pEntry->m_From : pFrom->GetItemIndex(Key);
 		if(FromIndex != -1)
 		{
 			if(pFrom->GetItemSize(FromIndex) != ItemSize)

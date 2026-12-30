@@ -510,6 +510,16 @@ protected:
 	STextContainerIndex m_MotdTextContainerIndex;
 	void RenderGame(CUIRect MainView);
 	void PopupConfirmDisconnect();
+	void ConfirmTeamChange();
+	int m_RequestedTeam = 0;
+	int m_RequestClient = -1;
+	int m_RequestStart = -1;
+
+public:
+	bool ProtectRun() const;
+	void RequestTeamChange(int Team, bool FromMenu);
+
+private:
 	void PopupConfirmDisconnectDummy();
 	void PopupConfirmDiscardTouchControlsChanges();
 	void PopupConfirmResetTouchControls();

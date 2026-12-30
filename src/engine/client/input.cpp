@@ -729,6 +729,10 @@ int CInput::Update()
 	}
 	m_LastUpdate = Now;
 
+	// ConsumeEvents only exposes this update. Keep the separate pressed-key
+	// latch until Clear(), even when several input pumps precede one render.
+	m_vInputEvents.clear();
+
 	// keep the counter between 1..0xFFFFFFFF, 0 means not pressed
 	m_InputCounter = (m_InputCounter % std::numeric_limits<decltype(m_InputCounter)>::max()) + 1;
 
@@ -806,6 +810,13 @@ int CInput::Update()
 			break;
 
 		// handle mouse buttons
+		case SDL_MOUSEMOTION:
+			// SDL2 already accumulated every relative delta before queuing
+			// these notifications. Only CursorRelative drains the accumulator.
+			// Leave button, wheel, touch and focus events in their original order.
+			SDL_FlushEvent(SDL_MOUSEMOTION);
+			break;
+
 		case SDL_MOUSEBUTTONDOWN:
 			AddKeyEventChecked(TranslateMouseButtonEventKey(Event.button), IInput::FLAG_PRESS);
 			break;

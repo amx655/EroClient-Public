@@ -155,6 +155,26 @@ bool CBinds::OnInput(const IInput::CEvent &Event)
 					// original bind would clear the direct selection on release.
 					return;
 				}
+				bool Consumed = false;
+				if(EroGores::ClickEnabled && !g_Config.m_ClDummy && Event.m_Key == KEY_MOUSE_1 &&
+					str_comp(pBind, "+fire") == 0 && Client()->State() == IClient::STATE_ONLINE &&
+					!(g_Config.m_ClDummyCopyMoves && Client()->DummyConnected()) &&
+					GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
+					!GameClient()->m_Spectator.IsActive() && !GameClient()->m_Menus.IsActive() &&
+					!GameClient()->m_Chat.IsActive() && !GameClient()->m_GameConsole.IsActive())
+				{
+					auto &InputData = GameClient()->m_Controls.m_aInputData[0];
+					if((Event.m_Flags & IInput::FLAG_REPEAT) || (InputData.m_Fire & 1))
+						return;
+					const bool Pending = EroGores::Click.Pending();
+					if(EroGores::Click.HandlePress(time_get_nanoseconds(), g_Config.m_EroGoresGun, GameClient()->m_Snap.m_pLocalCharacter->m_Weapon + 1, InputData.m_WantedWeapon))
+					{
+						// A selection-only tap must not overwrite a pending hook aim.
+						if(Pending || !EroGores::Click.Pending())
+							return;
+						Consumed = true;
+					}
+				}
 				if((EroInput::g_Options.m_Debounce || EroInput::g_Options.m_Subtick || EroInput::g_Options.m_Snap) && Client()->State() == IClient::STATE_ONLINE &&
 					GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
 					!GameClient()->m_Spectator.IsActive() && !GameClient()->m_Menus.IsActive() &&
@@ -179,19 +199,8 @@ bool CBinds::OnInput(const IInput::CEvent &Event)
 						m_MouseOnAction = true;
 					}
 				}
-				if(EroGores::ClickEnabled && !g_Config.m_ClDummy && Event.m_Key == KEY_MOUSE_1 &&
-					str_comp(pBind, "+fire") == 0 && Client()->State() == IClient::STATE_ONLINE &&
-					!(g_Config.m_ClDummyCopyMoves && Client()->DummyConnected()) &&
-					GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
-					!GameClient()->m_Spectator.IsActive() && !GameClient()->m_Menus.IsActive() &&
-					!GameClient()->m_Chat.IsActive() && !GameClient()->m_GameConsole.IsActive())
-				{
-					auto &InputData = GameClient()->m_Controls.m_aInputData[0];
-					if((Event.m_Flags & IInput::FLAG_REPEAT) || (InputData.m_Fire & 1))
-						return;
-					if(EroGores::Click.HandlePress(time_get_nanoseconds(), g_Config.m_EroGoresGun, GameClient()->m_Snap.m_pLocalCharacter->m_Weapon + 1, InputData.m_WantedWeapon))
-						return;
-				}
+				if(Consumed)
+					return;
 				Console()->ExecuteLineStroked(1, pBind, IConsole::CLIENT_ID_UNSPECIFIED);
 				m_vActiveBinds.emplace_back(Event.m_Key, Mask);
 			};

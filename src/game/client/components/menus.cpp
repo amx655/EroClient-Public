@@ -535,7 +535,7 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		static CButtonContainer s_QuitButton;
 		if(IconTab(&s_QuitButton, FontIcon::POWER_OFF, false))
 		{
-			if(GameClient()->Editor()->HasUnsavedData() || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0) || m_MenusIngameTouchControls.UnsavedChanges() || GameClient()->m_TouchControls.HasEditingChanges())
+			if(ProtectRun() || GameClient()->Editor()->HasUnsavedData() || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0) || m_MenusIngameTouchControls.UnsavedChanges() || GameClient()->m_TouchControls.HasEditingChanges())
 			{
 				m_Popup = POPUP_QUIT;
 			}
@@ -977,6 +977,20 @@ void CMenus::OnInit()
 	m_RefreshButton.Init(Ui(), -1);
 	m_ConnectButton.Init(Ui(), -1);
 
+	Console()->Chain("disconnect", [](IConsole::IResult *pResult, void *pUser, IConsole::FCommandCallback pfnCallback, void *pData) {
+		auto *pMenus = static_cast<CMenus *>(pUser);
+		if(!pMenus->ProtectRun())
+		{
+			pfnCallback(pResult, pData);
+			return;
+		}
+		if(pMenus->m_Popup == POPUP_NONE)
+		{
+			pMenus->SetActive(true);
+			pMenus->PopupConfirm(Localize("Disconnect"), Localize("Are you sure that you want to disconnect?"),
+				Localize("Yes"), Localize("No"), &CMenus::PopupConfirmDisconnect);
+		}
+	}, this);
 	Console()->Chain("add_favorite", ConchainFavoritesUpdate, this);
 	Console()->Chain("remove_favorite", ConchainFavoritesUpdate, this);
 	Console()->Chain("add_friend", ConchainFriendlistUpdate, this);

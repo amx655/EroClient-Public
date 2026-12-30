@@ -303,8 +303,15 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 		if(Recenter)
 			return vec2(0, 0);
 	}
-	if(Frozen || Lead == 0)
+	if(Lead == 0)
 		m_Lead = vec2(0, 0);
+	else if(Frozen)
+	{
+		// Stop tracking velocity immediately. Fade only the displayed offset.
+		m_Lead *= std::exp(-Dt / .045f);
+		if(length(m_Lead) < .01f)
+			m_Lead = vec2(0, 0);
+	}
 	if(!Lock)
 	{
 		m_Return = std::min(1.f, m_Return + Dt * 6.f);
@@ -319,7 +326,7 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 	else
 	{
 		if(Frozen)
-			m_Shown = m_Base * m_Return;
+			m_Shown = (m_Base + m_Lead) * m_Return;
 	}
 	// Same 200-unit envelope as CControls::GetMaxMouseDistance.
 	return m_Shown * (200.f / std::max(200.f, length(m_Shown)));
@@ -405,7 +412,7 @@ void CCamera::OnRender()
 	else if(g_Config.m_EroVelocity || g_Config.m_EroStabilizer || g_Config.m_EroRecenter || m_ViewHeld)
 	{
 		const auto &Player = GameClient()->m_aClients[Id];
-		const bool Frozen = g_Config.m_EroFreeze && (Player.m_DeepFrozen || Player.m_FreezeEnd > Client()->GameTick(g_Config.m_ClDummy));
+		const bool Frozen = g_Config.m_EroFreeze && (Player.m_DeepFrozen || Player.m_FreezeEnd == -1 || Player.m_FreezeEnd > Client()->GameTick(g_Config.m_ClDummy));
 		const vec2 Velocity(Snap.m_pLocalCharacter->m_VelX / 256.f, Snap.m_pLocalCharacter->m_VelY / 256.f);
 		const vec2 Pos = GameClient()->m_LocalCharacterPos;
 		m_Center = Pos + m_ViewOffset.Step(Pos, Velocity, m_Center - Pos, Id, Client()->RenderFrameTime(),

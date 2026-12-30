@@ -3,6 +3,7 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "ghost.h"
 #include "menus.h"
+#include "ero_gores.h"
 #include "ero_backgrounds.h"
 #include "ero_browser_style.h"
 #include "motd.h"
@@ -90,12 +91,12 @@ void CMenus::RenderGame(CUIRect MainView)
 	static CButtonContainer s_DisconnectButton;
 	if(GameAction(&s_DisconnectButton, Localize("Disconnect"), 0, &Button, FontIcon::RIGHT_FROM_BRACKET, true))
 	{
-		if((GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmDisconnectTime && g_Config.m_ClConfirmDisconnectTime >= 0) ||
+		if(ProtectRun() || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmDisconnectTime && g_Config.m_ClConfirmDisconnectTime >= 0) ||
 			GameClient()->m_TouchControls.HasEditingChanges() ||
 			GameClient()->m_Menus.m_MenusIngameTouchControls.UnsavedChanges())
 		{
 			char aBuf[256] = {'\0'};
-			if(GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmDisconnectTime && g_Config.m_ClConfirmDisconnectTime >= 0)
+			if(ProtectRun() || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmDisconnectTime && g_Config.m_ClConfirmDisconnectTime >= 0))
 			{
 				str_copy(aBuf, Localize("Are you sure that you want to disconnect?"));
 			}
@@ -186,8 +187,7 @@ void CMenus::RenderGame(CUIRect MainView)
 			{
 				if(g_Config.m_ClDummy == 0 || Client()->DummyConnected())
 				{
-					GameClient()->SendSwitchTeam(TEAM_SPECTATORS);
-					SetActive(false);
+					RequestTeamChange(TEAM_SPECTATORS, true);
 				}
 			}
 		}
@@ -201,8 +201,7 @@ void CMenus::RenderGame(CUIRect MainView)
 				static CButtonContainer s_JoinRedButton;
 				if(!Client()->DummyConnecting() && GameAction(&s_JoinRedButton, Localize("Join red"), 0, &Button, FontIcon::PLAY))
 				{
-					GameClient()->SendSwitchTeam(TEAM_RED);
-					SetActive(false);
+					RequestTeamChange(TEAM_RED, true);
 				}
 			}
 
@@ -213,8 +212,7 @@ void CMenus::RenderGame(CUIRect MainView)
 				static CButtonContainer s_JoinBlueButton;
 				if(!Client()->DummyConnecting() && GameAction(&s_JoinBlueButton, Localize("Join blue"), 0, &Button, FontIcon::PLAY))
 				{
-					GameClient()->SendSwitchTeam(TEAM_BLUE);
-					SetActive(false);
+					RequestTeamChange(TEAM_BLUE, true);
 				}
 			}
 		}
@@ -227,8 +225,7 @@ void CMenus::RenderGame(CUIRect MainView)
 				static CButtonContainer s_JoinGameButton;
 				if(!Client()->DummyConnecting() && GameAction(&s_JoinGameButton, Localize("Join game"), 0, &Button, FontIcon::PLAY))
 				{
-					GameClient()->SendSwitchTeam(TEAM_GAME);
-					SetActive(false);
+					RequestTeamChange(TEAM_GAME, true);
 				}
 			}
 		}
@@ -370,6 +367,44 @@ void CMenus::RenderGame(CUIRect MainView)
 			default: dbg_assert_failed("Unknown selected tab value = %d.", (int)m_MenusIngameTouchControls.m_CurrentMenu);
 			}
 		}
+	}
+}
+
+bool CMenus::ProtectRun() const
+{
+	const auto &Snap = GameClient()->m_Snap;
+	return EroGores::RunGuard && Client()->State() == IClient::STATE_ONLINE &&
+		GameClient()->m_GameInfo.m_Race && Snap.m_pGameInfoObj && !Snap.m_SpecInfo.m_Active &&
+		Snap.m_pLocalCharacter && (Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_RACETIME) &&
+		Snap.m_pGameInfoObj->m_WarmupTimer <= 0;
+}
+
+void CMenus::RequestTeamChange(int Team, bool FromMenu)
+{
+	if(ProtectRun())
+	{
+		if(m_Popup != POPUP_NONE)
+			return;
+		m_RequestedTeam = Team;
+		m_RequestStart = GameClient()->m_Snap.m_pGameInfoObj->m_WarmupTimer;
+		m_RequestClient = GameClient()->m_Snap.m_LocalClientId;
+		SetActive(true);
+		PopupConfirm(Localize("Change team"), Localize("Leave the current run and change team?"),
+			Localize("Yes"), Localize("No"), &CMenus::ConfirmTeamChange);
+		return;
+	}
+	GameClient()->SendSwitchTeam(Team);
+	if(FromMenu)
+		SetActive(false);
+}
+
+void CMenus::ConfirmTeamChange()
+{
+	if(ProtectRun() && m_RequestClient == GameClient()->m_Snap.m_LocalClientId &&
+		m_RequestStart == GameClient()->m_Snap.m_pGameInfoObj->m_WarmupTimer)
+	{
+		GameClient()->SendSwitchTeam(m_RequestedTeam);
+		SetActive(false);
 	}
 }
 

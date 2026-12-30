@@ -315,6 +315,9 @@ void CGameClient::OnConsoleInit()
 		pConfig->WriteLine(EroAntiPing::g_Profile == EroAntiPing::RESPONSIVE ? "ero_antiping 2" :
 			EroAntiPing::g_Profile == EroAntiPing::ADAPTIVE ? "ero_antiping 1" : "ero_antiping 0");
 	}, this);
+	Console()->Register("ero_run_guard", "i[enabled]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		EroGores::RunGuard = p->GetInteger(0) == 1;
+	}, this, "Confirm leaving a timed run");
 	Console()->Register("ero_gores_click", "i[enabled]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		EroGores::ClickEnabled = p->GetInteger(0) == 1;
 		EroGores::Click = {};
@@ -325,6 +328,7 @@ void CGameClient::OnConsoleInit()
 		EroInput::g_aState = {};
 	}, this, "Input+ manual input options");
 	m_pConfigManager->RegisterCallback([](IConfigManager *pConfig, void *) {
+		pConfig->WriteLine(EroGores::RunGuard ? "ero_run_guard 1" : "ero_run_guard 0");
 		pConfig->WriteLine(EroGores::ClickEnabled ? "ero_gores_click 1" : "ero_gores_click 0");
 		const auto &Options = EroInput::g_Options;
 		char aLine[64];
@@ -4209,7 +4213,7 @@ void CGameClient::SendReadyChange7() // NOLINT(readability-make-member-function-
 
 void CGameClient::ConTeam(IConsole::IResult *pResult, void *pUserData)
 {
-	((CGameClient *)pUserData)->SendSwitchTeam(pResult->GetInteger(0));
+	((CGameClient *)pUserData)->m_Menus.RequestTeamChange(pResult->GetInteger(0), false);
 }
 
 void CGameClient::ConKill(IConsole::IResult *pResult, void *pUserData)

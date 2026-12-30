@@ -31,12 +31,13 @@ public:
 // use the same one-based convention as +weapon1 and +weapon2.
 namespace EroGores
 {
+	inline int RunGuard = 0;
 	inline int ClickEnabled = 0;
 
 	class CClick
 	{
-		enum EPhase { START, IDLE, SELECT, STRIKE, RELATIVE_STRIKE, RETURN };
-		EPhase m_Phase = START;
+		enum EPhase { IDLE, SELECT, STRIKE, RELATIVE_STRIKE, RETURN };
+		EPhase m_Phase = IDLE;
 		int m_AttackTick = 0;
 		int m_SelectTick = -1;
 		std::chrono::nanoseconds m_Deadline{};
@@ -92,7 +93,7 @@ namespace EroGores
 
 		void Press(std::chrono::nanoseconds Now, int &Wanted)
 		{
-			if(m_Phase != START && m_Phase != IDLE)
+			if(m_Phase != IDLE && m_Phase != RETURN)
 				return;
 			Wanted = 1;
 			m_Phase = SELECT;
@@ -116,11 +117,6 @@ namespace EroGores
 			{
 				Cancel();
 				return;
-			}
-			if(m_Phase == START)
-			{
-				Wanted = 2;
-				m_Phase = IDLE;
 			}
 			if(Pending() && Wanted != (m_Phase == RELATIVE_STRIKE ? 0 : 1))
 				Cancel();

@@ -1032,6 +1032,12 @@ private:
 	SPipelineContainer m_aQuadGroupedPipeline[3];
 
 	std::vector<VkPipeline> m_vLastPipeline;
+	struct CDynamicClip
+	{
+		VkViewport m_Viewport{};
+		VkRect2D m_Scissor{};
+	};
+	std::vector<CDynamicClip> m_vLastClip;
 
 	std::vector<VkCommandPool> m_vCommandPools;
 
@@ -3378,7 +3384,10 @@ protected:
 
 	void BindPipeline(size_t RenderThreadIndex, VkCommandBuffer &CommandBuffer, SRenderCommandExecuteBuffer &ExecBuffer, VkPipeline &BindingPipe, const CCommandBuffer::SState &State)
 	{
-		if(m_vLastPipeline[RenderThreadIndex] != BindingPipe)
+		// The pipeline cache is reset for each command buffer. A new
+		// binding must always establish its dynamic state before drawing.
+		const bool Bind = m_vLastPipeline[RenderThreadIndex] != BindingPipe;
+		if(Bind)
 		{
 			vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, BindingPipe);
 			m_vLastPipeline[RenderThreadIndex] = BindingPipe;
@@ -3387,8 +3396,22 @@ protected:
 		size_t DynamicStateIndex = GetDynamicModeIndexFromExecBuffer(ExecBuffer);
 		if(DynamicStateIndex == VULKAN_BACKEND_CLIP_MODE_DYNAMIC_SCISSOR_AND_VIEWPORT)
 		{
-			vkCmdSetViewport(CommandBuffer, 0, 1, &ExecBuffer.m_Viewport);
-			vkCmdSetScissor(CommandBuffer, 0, 1, &ExecBuffer.m_Scissor);
+			auto &Last = m_vLastClip[RenderThreadIndex];
+			const auto &V = ExecBuffer.m_Viewport;
+			const auto &S = ExecBuffer.m_Scissor;
+			if(Bind || V.x != Last.m_Viewport.x || V.y != Last.m_Viewport.y ||
+				V.width != Last.m_Viewport.width || V.height != Last.m_Viewport.height ||
+				V.minDepth != Last.m_Viewport.minDepth || V.maxDepth != Last.m_Viewport.maxDepth)
+			{
+				vkCmdSetViewport(CommandBuffer, 0, 1, &V);
+				Last.m_Viewport = V;
+			}
+			if(Bind || S.offset.x != Last.m_Scissor.offset.x || S.offset.y != Last.m_Scissor.offset.y ||
+				S.extent.width != Last.m_Scissor.extent.width || S.extent.height != Last.m_Scissor.extent.height)
+			{
+				vkCmdSetScissor(CommandBuffer, 0, 1, &S);
+				Last.m_Scissor = S;
+			}
 		}
 	}
 
@@ -5650,6 +5673,7 @@ public:
 		m_vImageLastFrameCheck.clear();
 
 		m_vLastPipeline.clear();
+		m_vLastClip.clear();
 
 		for(size_t i = 0; i < m_ThreadCount; ++i)
 		{
@@ -6349,6 +6373,7 @@ public:
 		}
 
 		m_vLastPipeline.resize(m_ThreadCount, VK_NULL_HANDLE);
+		m_vLastClip.resize(m_ThreadCount);
 
 		m_vvFrameDelayedBufferCleanup.resize(m_SwapChainImageCount);
 		m_vvFrameDelayedTextureCleanup.resize(m_SwapChainImageCount);

@@ -49,6 +49,7 @@ void CControls::ResetInput(int Dummy)
 	if(!Dummy)
 		EroGores::Click = {};
 	EroInput::g_aState[Dummy].ClearPending();
+	m_aMousePosOnAction[Dummy] = vec2(0, 0);
 	m_aLastData[Dummy].m_Direction = 0;
 	// simulate releasing the fire button
 	if((m_aLastData[Dummy].m_Fire & 1) != 0)
@@ -65,6 +66,7 @@ void CControls::OnPlayerDeath()
 {
 	EroGores::Click = {};
 	EroInput::g_aState[g_Config.m_ClDummy] = {};
+	m_aMousePosOnAction[g_Config.m_ClDummy] = vec2(0, 0);
 	for(int &AmmoCount : m_aAmmoCount)
 		AmmoCount = 0;
 }
@@ -120,9 +122,13 @@ void CControls::ConKeyInputNextPrevWeapon(IConsole::IResult *pResult, void *pUse
 {
 	CInputSet *pSet = (CInputSet *)pUserData;
 	ConKeyInputCounter(pResult, pSet);
-	if(!g_Config.m_ClDummy && pResult->GetInteger(0))
-		EroGores::Click.SelectWeapon();
-	pSet->m_pControls->m_aInputData[g_Config.m_ClDummy].m_WantedWeapon = 0;
+	// Releasing a cycle bind must not erase a later direct weapon bind.
+	if(pResult->GetInteger(0))
+	{
+		if(!g_Config.m_ClDummy)
+			EroGores::Click.SelectWeapon();
+		pSet->m_pControls->m_aInputData[g_Config.m_ClDummy].m_WantedWeapon = 0;
+	}
 }
 
 void CControls::OnConsoleInit()
@@ -205,6 +211,19 @@ static int ManualDirection(int Dummy, bool Left, bool Right)
 	return EroInput::g_aState[Dummy].Direction(Left, Right, EroInput::g_Options, time_get_nanoseconds().count());
 }
 
+// Quantize once, after scaling. Use identical coordinates for Fast Input
+// and the outgoing input, including subpixel positions near the origin.
+static void SetAimTarget(CNetObj_PlayerInput &Input, vec2 Pos, bool Spectating)
+{
+	const int MaxDistance = g_Config.m_ClDyncam ? g_Config.m_ClDyncamMaxDistance : g_Config.m_ClMouseMaxDistance;
+	if(g_Config.m_TcScaleMouseDistance && !Spectating && MaxDistance > 5 && MaxDistance < 1000)
+		Pos *= 1000.0f / (float)MaxDistance;
+	Input.m_TargetX = (int)Pos.x;
+	Input.m_TargetY = (int)Pos.y;
+	if(!Input.m_TargetX && !Input.m_TargetY)
+		Input.m_TargetX = 1;
+}
+
 int CControls::SnapInput(int *pData)
 {
 	// update player state
@@ -260,7 +279,7 @@ int CControls::SnapInput(int *pData)
 			GameClient()->m_Snap.m_SpecInfo.m_Active || GameClient()->m_Spectator.IsActive() ||
 			GameClient()->m_GameConsole.IsActive() || GameClient()->m_Chat.IsActive() || GameClient()->m_Menus.IsActive() ||
 			(g_Config.m_ClDummyCopyMoves && Client()->DummyConnected()) ||
-			GameClient()->m_aClients[Id].m_FreezeEnd != 0 || GameClient()->m_aClients[Id].m_DeepFrozen ||
+			GameClient()->m_aClients[Id].m_FreezeEnd == -1 || GameClient()->m_aClients[Id].m_FreezeEnd > Client()->GameTick(0) || GameClient()->m_aClients[Id].m_DeepFrozen ||
 			pCharacter->m_Weapon == WEAPON_NINJA)
 		{
 			if(EroGores::Click.Pending())
@@ -284,7 +303,7 @@ int CControls::SnapInput(int *pData)
 				(Snap.m_ExtendedData.m_Flags & Weapons) == Required &&
 				(Snap.m_pPrevExtendedData->m_Flags & Weapons) == Required &&
 				(!GameClient()->Predict() || GameClient()->m_aClients[Id].m_Predicted.m_ActiveWeapon == WEAPON_GUN) &&
-				Last.m_WantedWeapon == WEAPON_GUN + 1 && Last.m_Fire == Data.m_Fire &&
+				(Last.m_WantedWeapon == 0 || Last.m_WantedWeapon == WEAPON_GUN + 1) && Last.m_Fire == Data.m_Fire &&
 				Last.m_PrevWeapon == Data.m_PrevWeapon && Last.m_NextWeapon == Data.m_NextWeapon &&
 				!(Data.m_NextWeapon & 1) && Client()->GameTick(0) - pCharacter->m_AttackTick >=
 					GameClient()->m_aTuning[0].GetWeaponFireDelay(WEAPON_GUN) * Client()->GameTickSpeed();
@@ -342,17 +361,7 @@ int CControls::SnapInput(int *pData)
 		m_FastInputHookAction = false;
 		m_FastInputFireAction = false;
 
-		if(g_Config.m_TcScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active)
-		{
-			const int MaxDistance = g_Config.m_ClDyncam ? g_Config.m_ClDyncamMaxDistance : g_Config.m_ClMouseMaxDistance;
-			if(MaxDistance > 5 && MaxDistance < 1000) // Don't scale if angle bind or reduces precision
-				Pos *= 1000.0f / (float)MaxDistance;
-		}
-		m_aInputData[g_Config.m_ClDummy].m_TargetX = (int)Pos.x;
-		m_aInputData[g_Config.m_ClDummy].m_TargetY = (int)Pos.y;
-
-		if(!m_aInputData[g_Config.m_ClDummy].m_TargetX && !m_aInputData[g_Config.m_ClDummy].m_TargetY)
-			m_aInputData[g_Config.m_ClDummy].m_TargetX = 1;
+		SetAimTarget(m_aInputData[g_Config.m_ClDummy], Pos, GameClient()->m_Snap.m_SpecInfo.m_Active);
 
 		// set direction
 		m_aInputData[g_Config.m_ClDummy].m_Direction = ManualDirection(g_Config.m_ClDummy,
@@ -649,21 +658,14 @@ bool CControls::CheckNewInput()
 		const auto &Sample = EroInput::g_aState[Dummy];
 		if(ManualAim && Sample.HasAim(TestInput.m_Hook) && Dummy == g_Config.m_ClDummy)
 		{
-			vec2 Aim(Sample.m_X, Sample.m_Y);
-			const int MaxDistance = g_Config.m_ClDyncam ? g_Config.m_ClDyncamMaxDistance : g_Config.m_ClMouseMaxDistance;
-			if(g_Config.m_TcScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active && MaxDistance > 5 && MaxDistance < 1000)
-				Aim *= 1000.0f / (float)MaxDistance;
-			TestInput.m_TargetX = int(Aim.x);
-			TestInput.m_TargetY = int(Aim.y);
-			if(!TestInput.m_TargetX && !TestInput.m_TargetY)
-				TestInput.m_TargetX = 1;
+			SetAimTarget(TestInput, vec2(Sample.m_X, Sample.m_Y), GameClient()->m_Snap.m_SpecInfo.m_Active);
 			if(TestInput.m_TargetX != m_aFastInput[Dummy].m_TargetX || TestInput.m_TargetY != m_aFastInput[Dummy].m_TargetY)
 				NewInput[Dummy] = true;
 		}
 		else if(SetMousePos)
 		{
-			TestInput.m_TargetX = (int)m_aMousePos[Dummy].x;
-			TestInput.m_TargetY = (int)m_aMousePos[Dummy].y;
+			const bool Captured = g_Config.m_ClSubTickAiming && !ManualAim && m_aMousePosOnAction[Dummy] != vec2(0, 0);
+			SetAimTarget(TestInput, Captured ? m_aMousePosOnAction[Dummy] : m_aMousePos[Dummy], GameClient()->m_Snap.m_SpecInfo.m_Active);
 			if(RefreshHookAim && (TestInput.m_TargetX != m_aFastInput[Dummy].m_TargetX || TestInput.m_TargetY != m_aFastInput[Dummy].m_TargetY))
 				NewInput[Dummy] = true;
 		}

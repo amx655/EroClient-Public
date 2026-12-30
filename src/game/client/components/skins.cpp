@@ -638,7 +638,9 @@ void CSkins::UpdateFinishLoading(CSkinLoadingStats &Stats, std::chrono::nanoseco
 {
 	for(auto &[_, pSkinContainer] : m_Skins)
 	{
-		if(Stats.m_NumLoading == 0)
+		// A skin publishes a complete group of dependent textures. Bound
+		// bursts even when several updates occur before the next render.
+		if(Stats.m_NumLoading == 0 || m_UploadsThisFrame >= 2)
 		{
 			break;
 		}
@@ -654,6 +656,7 @@ void CSkins::UpdateFinishLoading(CSkinLoadingStats &Stats, std::chrono::nanoseco
 		Stats.m_NumLoading--;
 		if(pSkinContainer->m_pLoadJob->State() == IJob::STATE_DONE && pSkinContainer->m_pLoadJob->m_Data.m_Info.m_pData)
 		{
+			++m_UploadsThisFrame;
 			LoadSkinFinish(pSkinContainer.get(), pSkinContainer->m_pLoadJob->m_Data);
 			GameClient()->OnSkinUpdate(pSkinContainer->Name());
 			pSkinContainer->m_pLoadJob = nullptr;

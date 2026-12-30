@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <mutex>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 constexpr int CMD_BUFFER_DATA_BUFFER_SIZE = 1024 * 1024 * 2;
@@ -635,6 +636,31 @@ public:
 		return true;
 	}
 
+	// Only coalesce contiguous, complete primitives in the same arena.
+	// Never cross an intervening command, clip change or texture boundary.
+	bool MergeAdjacent(const SCommand_Render &Next, size_t NumVerts)
+	{
+		if(!m_pCmdBufferTail || m_pCmdBufferTail->m_Cmd != CMD_RENDER)
+			return false;
+		auto *pPrev = static_cast<SCommand_Render *>(m_pCmdBufferTail);
+		if(pPrev->m_PrimType != Next.m_PrimType)
+			return false;
+		const unsigned Stride = Next.m_PrimType == EPrimitiveType::QUADS ? 4 : Next.m_PrimType == EPrimitiveType::LINES ? 2 : 3;
+		const size_t Previous = pPrev->m_PrimCount * Stride;
+		if(NumVerts != Next.m_PrimCount * Stride || Previous + NumVerts > MAX_VERTICES ||
+			pPrev->m_pVertices + Previous != Next.m_pVertices)
+			return false;
+		const auto &A = pPrev->m_State;
+		const auto &B = Next.m_State;
+		if(A.m_Texture != B.m_Texture || A.m_BlendMode != B.m_BlendMode || A.m_WrapMode != B.m_WrapMode ||
+			A.m_ScreenTL != B.m_ScreenTL || A.m_ScreenBR != B.m_ScreenBR || A.m_Clarity != B.m_Clarity ||
+			A.m_ClipEnable != B.m_ClipEnable || (A.m_ClipEnable && (A.m_ClipX != B.m_ClipX ||
+				A.m_ClipY != B.m_ClipY || A.m_ClipW != B.m_ClipW || A.m_ClipH != B.m_ClipH)))
+			return false;
+		pPrev->m_PrimCount += Next.m_PrimCount;
+		return true;
+	}
+
 	const SCommand *Head() const { return m_pCmdBufferHead; }
 	SCommand *Head() { return m_pCmdBufferHead; }
 
@@ -1183,6 +1209,12 @@ public:
 
 		Command.m_PrimType = PrimType;
 		Command.m_PrimCount = PrimCount;
+
+		if constexpr(std::is_same_v<TName, CCommandBuffer::SCommand_Render>)
+		{
+			if(m_pCommandBuffer->MergeAdjacent(Command, NumVerts))
+				return;
+		}
 
 		AddCmd(Command, [&] {
 			Command.m_pVertices = (decltype(Command.m_pVertices))m_pCommandBuffer->AllocData(VertSize * NumVerts);

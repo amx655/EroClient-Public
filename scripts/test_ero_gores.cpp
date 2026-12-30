@@ -60,7 +60,7 @@ int main()
 		Click.Update(Now, Slot, Attack, Wanted, Fire, INPUT_STATE_MASK);
 	};
 	Update(0ms, 1, 20);
-	assert(Wanted == 2 && Fire == 0);
+	assert(Wanted == 0 && Fire == 0); // Enabling the mode is not a weapon bind.
 	Click.Press(1ms, Wanted);
 	Update(2ms, 2, 20);
 	assert(Wanted == 1 && Fire == 0);
@@ -92,7 +92,18 @@ int main()
 	Click.Press(2400ms, Wanted);
 	Click = {};
 	Update(2410ms, 1, 25);
-	assert(Fire == 4 && Wanted == 2);
+	assert(Fire == 4 && Wanted == 1);
+	// A new physical click during the return must be handled immediately.
+	Click.Press(2420ms, Wanted);
+	Update(2420ms, 1, 25);
+	Update(2440ms, 1, 26);
+	assert(Fire == 6 && Wanted == 2);
+	Click.Press(2441ms, Wanted);
+	assert(Wanted == 1 && Click.Pending());
+	Click.SelectWeapon();
+	Wanted = 3;
+	Update(2460ms, 1, 26);
+	assert(Fire == 6 && Wanted == 3);
 	for(int Counter = 0; Counter <= INPUT_STATE_MASK; Counter += 2)
 	{
 		Fire = Counter;

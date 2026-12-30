@@ -1051,6 +1051,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						break;
 					case 13: EroInput::g_Options.m_Subtick = 0; break;
 					case 14:
+						EroGores::RunGuard = 0;
 						EroGores::ClickEnabled = 0;
 						g_Config.m_EroGoresGun = 0;
 						EroGores::Click = {};
@@ -1492,7 +1493,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					static CButtonContainer aButtonsByPart[7][55];
 					auto &Buttons = aButtonsByPart[View];
 					auto Action = [&](CUIRect R, int Id, const char *pTitle, bool Active = false) {
-						const bool IsSwitch = (View == INPUT_SETTINGS && (Id == 40 || (Id >= 33 && Id <= 36) || Id == 27 || Id == 41)) || Id == 43 || (View == EVENTS && (Id == 5 || Id == 6));
+						const bool IsSwitch = (View == INPUT_SETTINGS && (Id == 40 || (Id >= 33 && Id <= 36) || Id == 27 || Id == 41 || Id == 45)) || Id == 43 || (View == EVENTS && (Id == 5 || Id == 6));
 						if(IsSwitch)
 							EroBrowserStyle::SwitchRow(Ui(), &Buttons[Id], R, pTitle, Active);
 						else
@@ -1882,6 +1883,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						}
 						if(Folder == 14)
 						{
+						Toggle(45, Localize("Protect timed runs"), EroGores::RunGuard, "Confirm disconnects and team changes during a timed run.");
 						const int OldClick = EroGores::ClickEnabled;
 						Toggle(41, Localize("Gores 2.2 · left click"), EroGores::ClickEnabled, "Left mouse (+fire): select hammer, strike once, return to gun. No repeats or auto-aim. Main player only. Disabled while copying to Dummy.");
 						if(OldClick != EroGores::ClickEnabled)

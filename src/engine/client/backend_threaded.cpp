@@ -114,14 +114,21 @@ void CGraphicsBackend_Threaded::RunBuffer(CCommandBuffer *pBuffer)
 #endif
 	}
 #else
-	WaitForIdle();
+#if defined(CONF_PLATFORM_MACOS)
+	WaitForIdle(); // Pumps the main run loop while waiting.
+#endif
 	{
 		std::unique_lock<std::mutex> Lock(m_BufferSwapMutex);
+#if !defined(CONF_PLATFORM_MACOS)
+		// Transfer ownership under the same lock as the completion check.
+		m_BufferSwapCond.wait(Lock, [this]() { return m_pBuffer == nullptr; });
+#endif
 		Error = m_pProcessor->GetError();
 		if(Error.m_ErrorType == GFX_ERROR_TYPE_NONE)
 		{
 			m_pBuffer = pBuffer;
 			m_BufferInProcess.store(true, std::memory_order_relaxed);
+			Lock.unlock();
 			m_BufferSwapCond.notify_all();
 		}
 	}
