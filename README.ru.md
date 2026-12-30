@@ -29,8 +29,3 @@ EroClient — независимая модификация [TClient](https://gi
 В [Issues](https://github.com/amx655/EroClient-Public/issues) укажите версию, Windows, графический API и шаги воспроизведения. Уберите имена игроков и секреты. Об уязвимостях сообщайте [приватно](SECURITY.md).
 
 Благодарим Magnus Auvinen, Shereef Marzouk, Dennis Felsing, команды Teeworlds, DDRace, DDNet и TClient, переводчиков и авторов ресурсов. Сохранены [исходная лицензия](LICENSE) и [уведомления](THIRD_PARTY_NOTICES.md).
-### Ero Presence
-
-BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
-
-Заимствована только концепция. Код и графика созданы самостоятельно. До [развёртывания сервиса](scripts/ero_presence/README.md) функция неактивна.

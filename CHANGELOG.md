@@ -1,3 +1,15 @@
+# EroClient 11.6.0-alpha.38 — Cleanup & Stability
+
+## Русский
+- Упрощены параметры камеры, фонов, звука, табло, шрифтов HUD и переподключения. Панель мониторинга учитывает отдельные индикаторы FPS и пинга.
+- Убраны Presence, история встреч, шаблоны команды и расширенный разбор попыток. Основная статистика сессии и друзья сохранены.
+- Прогресс карты больше не оценивается по расстоянию. Без подтверждения отображается неизвестное значение.
+
+## English
+- Simplified camera, background, audio, scoreboard, HUD font and reconnect controls. Monitoring respects standalone FPS and ping indicators.
+- Removed Presence, encounter history, team templates and detailed run reviews. Core session statistics and friends remain available.
+- Map progress no longer relies on distance estimates. Unconfirmed progress is shown as unknown.
+
 # EroClient 11.6.0-alpha.37 — Long Session & Graphics Compatibility
 
 ## Русский

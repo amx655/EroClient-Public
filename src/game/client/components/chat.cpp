@@ -283,15 +283,6 @@ void CChat::OnConsoleInit()
 		auto *pChat = static_cast<CChat *>(pUser);
 		pChat->ToggleCursor(); }, this, "Chat cursor: right-click a message, scroll history, Esc to leave");
 	Console()->Register("say", "r[message]", CFGFLAG_CLIENT, ConSay, this, "Say in chat");
-	Console()->Register("ero_team_send", "i[slot]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUser) {
- auto *pChat=static_cast<CChat *>(pUser);
- int Slot=pResult->GetInteger(0);
- if(Slot<1||Slot>4||!EroTeam::Current(pChat->GameClient()))return;
- // No queued sends: a pending message must never follow a team change.
- if(pChat->m_PendingChatCounter||pChat->m_LastChatSend+time_freq()>=pChat->time())return;
- const char *Text=str_utf8_skip_whitespaces(EroTeam::Message(Slot-1));
- if(!*Text||*Text=='/'||*Text=='\\'||!str_utf8_check(Text)||str_find(Text,"\n")||str_find(Text,"\r"))return;
- pChat->SendChat(1,Text); }, this, "Send a Team+ template in the current numbered team (1-4)");
 	Console()->Register("say_team", "r[message]", CFGFLAG_CLIENT, ConSayTeam, this, "Say in team chat");
 	Console()->Register("chat", "s['team'|'all'] ?r[message]", CFGFLAG_CLIENT, ConChat, this, "Enable chat with all/team mode");
 	Console()->Register("+show_chat", "", CFGFLAG_CLIENT, ConShowChat, this, "Show chat");

@@ -49,6 +49,8 @@ namespace EroExperience
 			int Default, Min, Max, Group;
 			const char *Title;
 		};
+		// Preserve binary profile offsets from Alpha.37 without applying retired cues.
+		int LegacyAudio[2]{};
 #define FIELD(Key, Default, Min, Max, Group, Label) {&g_Config.m_##Key, Default, Min, Max, Group, Label}
 		Option Fields[] = {FIELD(ClShowOthersAlpha, 40, 0, 100, VISUAL, "Other teams"), FIELD(ClNamePlates, 1, 0, 1, VISUAL, "Player names"),
 			FIELD(ClNamePlatesClan, 0, 0, 1, VISUAL, "Clan names"), FIELD(ClNamePlatesIds, 0, 0, 1, VISUAL, "Player IDs"),
@@ -65,8 +67,8 @@ namespace EroExperience
 			FIELD(EroTeamRows, 6, 2, 12, INTERFACE, "Team rows"), FIELD(EroChat, 0, 0, 1, INTERFACE, "Ero Chat+"),
 			FIELD(EroTeamHud, 0, 0, 1, INTERFACE, "Team HUD"), FIELD(EroPerfEnabled, 0, 0, 1, INTERFACE, "Performance HUD"),
 			FIELD(EroPerfMetrics, 127, 0, 127, INTERFACE, "Performance metrics"), FIELD(EroPerfThreshold, 25, 1, 250, INTERFACE, "Spike threshold"),
-			FIELD(EroConnectSounds, 0, 0, 1, INTERFACE, "Connect+ sounds"), FIELD(EroTeamSounds, 0, 0, 1, INTERFACE, "Team+ sounds"),
-			FIELD(EroPerfSounds, 0, 0, 1, INTERFACE, "Performance+ sounds")};
+			{&LegacyAudio[0], 0, 0, 1, -2, ""}, FIELD(EroTeamSounds, 0, 0, 1, INTERFACE, "Team+ sounds"),
+			{&LegacyAudio[1], 0, 0, 1, -2, ""}};
 #undef FIELD
 		constexpr int Count = std::size(Fields);
 		using Values = std::array<int, Count>;
@@ -170,7 +172,7 @@ namespace EroExperience
 		Values Draft{}, Custom{};
 		bool HaveCustom = false, Help = false, BackupReady = false;
 		int ConfirmAction = 0;
-		CLineInputBuffered<64> Name, Search;
+		CLineInputBuffered<64> Name;
 		CScrollRegion aScroll[6];
 		double Start = 0;
 		bool Enter = true;
@@ -245,17 +247,6 @@ namespace EroExperience
 		// Generic button feedback is superseded by a more specific action in the same frame.
 		if(Queued < 0 || Type != CLICK)
 			Queued = Type;
-	}
-	void KeySound(CGameClient *G)
-	{
-		if(!g_Config.m_SndEnable || !g_Config.m_SndVolume || !g_Config.m_EroUiVolume || g_Config.m_EroUiMute || Quiet)
-			return;
-		const int Sample = EroAudio::InterfaceSample(-1);
-		if(Sample >= 0)
-		{
-			G->Sound()->SetChannel(CSounds::CHN_ERO, g_Config.m_EroUiVolume * .01f, 0.f);
-			G->Sound()->Play(CSounds::CHN_ERO, Sample, 0, .34f);
-		}
 	}
 	static void FlushAudio(CGameClient *G)
 	{
@@ -454,10 +445,10 @@ namespace EroExperience
 
 	namespace
 	{
-		const char *Titles[] = {"Visual", "Profiles", "Audio", "HUD Studio", "Stability", "Ero Guide"};
+		const char *Titles[] = {"Visual", "Profiles", "Audio", "HUD Studio", "Stability"};
 		const char *Summary[] = {"Preview map details, labels and effects before applying.", "Compare and save visual, HUD and sound settings.",
 			"Adjust game and interface sounds separately.", "Drag the panels to arrange your game screen.",
-			"Check local files and back up supported settings.", "Search for a setting and open its module."};
+			"Check local files and back up supported settings."};
 		const char *Steps[][4] = {{"Choose a style or select Custom.", "Check the sample and compare changed values.", "Apply to change the game view.",
 						  "Reset previews the standard DDNet values."},
 			{"Enter a name and save the current settings.", "Pick a card to see every change below.",
@@ -467,9 +458,7 @@ namespace EroExperience
 			{"Select a widget or panel in a live game.", "Drag to snap to edges or the centre.",
 				"Hidden items use previews. Reset affects the selection.", "Save to apply or press Esc to cancel."},
 			{"Run the check and review each issue.", "Create a backup before resetting a module.", "Restore shows differences. Confirm to apply.",
-				"Only listed settings are included. Files and passwords are excluded."},
-			{"Enter a word such as volume, team or effects.", "Select a result to open the corresponding module.",
-				"Hover over a question mark for help.", "More opens the instructions again."}};
+				"Only listed settings are included. Files and passwords are excluded."}};
 		const char *Hints[] = {"Opacity of other teams. Your team stays visible.", "Show names above players for easier recognition.",
 			"Add the clan below a name when names are enabled.", "Show player numbers next to names for team chat.",
 			"Show your and other players’ emotes and enable the emote wheel. Default on.", "Show classic star particles on freeze events.",
@@ -620,7 +609,7 @@ namespace EroExperience
 		auto Diff = [&](CUIRect &A, const Values &V, int Group) {
 			int N = 0;
 			for(int i = 0; i < Count; i++)
-				if((Group < 0 || Fields[i].Group == Group) && *Fields[i].Ptr != V[i])
+				if(Fields[i].Group >= 0 && (Group < 0 || Fields[i].Group == Group) && *Fields[i].Ptr != V[i])
 				{
 					auto L = Line(A, 21, 2);
 					L.Draw(N++ % 2 ? Base : Raised, IGraphics::CORNER_ALL, 4);
@@ -688,7 +677,6 @@ namespace EroExperience
 			   Help, Help ? SOUND_PICKUP_HEALTH : SOUND_CHAT_CLIENT))
 		{
 			Help = !Help;
-			g_Config.m_EroGuideSeen = 1;
 			if(M == 3)
 				g_Config.m_EroHudSeen = 1;
 		}
@@ -707,8 +695,7 @@ namespace EroExperience
 				"No saved profiles initially. Compare before applying.",
 				"UI volume starts at 30%. Button sounds are off.",
 				"Both HUD scales start at 100%. Keep panels clear of the center.",
-				"Checks run on request. Back up before resetting.",
-				"Search starts empty. Try a setting name in either language."};
+				"Checks run on request. Back up before resetting."};
 			Label(Line(A, 24), M == 3 ? Localize("Welcome to Ero HUD Studio!") : Localize(Titles[M]), 15, Accent);
 			for(int i = 0; i < 4; i++)
 			{
@@ -731,11 +718,9 @@ namespace EroExperience
 			{
 				using namespace EroMemory;
 				{
-					auto Mode = Line(Body, 23);
-					if(Button(91, Cell(Mode, 0, 2), Localize("Classic"), !EroTab()))
-						EroMemory::Values[TAB_CLASSIC] = 1;
-					if(Button(92, Cell(Mode, 1, 2), "Ero", EroTab()))
-						EroMemory::Values[TAB_CLASSIC] = 0;
+					int Styled = EroTab();
+					if(Switch(91, Line(Body, 23), Styled, Localize("Ero scoreboard"), "Disable to use the classic scoreboard."))
+						EroMemory::Values[TAB_CLASSIC] = !Styled;
 					if(EroTab())
 					{
 						int Opacity = TabOpacity(), Scale = TabScale();
@@ -1126,8 +1111,7 @@ namespace EroExperience
 					}
 				}
 				CUIRect Volumes = Line(Body, 54);
-				Slider(96, Cell(Volumes, 0, 2), g_Config.m_SndGameVolume, 0, 100, Localize("Game volume"), nullptr);
-				Slider(97, Cell(Volumes, 1, 2), g_Config.m_EroUiVolume, 0, 100, Localize("Interface volume"), nullptr);
+				Slider(96, Volumes, g_Config.m_SndGameVolume, 0, 100, Localize("Game volume"), nullptr);
 				L = Line(Body, 23);
 				const bool Playing = EroAudio::PlayingSequence();
 				if(Button(70, L, Playing ? Localize("Stop") : Localize("Preview pack"), Playing, -1))
@@ -1140,7 +1124,6 @@ namespace EroExperience
 				if(ResetNow)
 				{
 					Mix.Select(0);
-					g_Config.m_EroKeySounds = 0;
 					Changed();
 				}
 				if(!EroAudio::Ready || !g_Config.m_SndVolume || !g_Config.m_SndGameVolume)
@@ -1157,7 +1140,7 @@ namespace EroExperience
 				L = Line(Body, 23);
 				CUIRect Choose;
 				L.VSplitRight(std::min(140.f, L.w * .44f), &L, &Choose);
-				Label(L, Localize("Buttons and keys"), 11.5f, Ink);
+				Label(L, Localize("Button sounds"), 11.5f, Ink);
 				if(Button(98, Choose, Mix.m_Interface ? EroAudio::Packs[Mix.m_Interface] : Localize("Classic"), false, -1))
 				{
 					Mix.m_Interface = (Mix.m_Interface + 1) % EroAudio::Imported;
@@ -1165,8 +1148,6 @@ namespace EroExperience
 						++Mix.m_Interface;
 					Changed();
 				}
-				if(EroAudio::HasKeys(Mix.m_Interface))
-					Switch(99, Line(Body, 27), g_Config.m_EroKeySounds, Localize("Gameplay key sounds"), "Off by default. Plays on key presses outside chat and menus.");
 				const char *apGroups[] = {"Weapons", "Movement and player", "Hook", "Pickups and flags", "My sound packs"};
 				const int aStart[] = {0, 11, 20, 24, EroAudio::Count};
 				for(int Group = 0; Group < 5; ++Group)
@@ -1315,7 +1296,6 @@ namespace EroExperience
 				Slider(10, Line(AudioLeft, 62), *Fields[10].Ptr, 0, 100, Localize(Fields[10].Title), Hints[10]);
 			for(int i = 11; i <= 13; i++)
 				Switch(i, Line(AudioRight, 25, 3), *Fields[i].Ptr, Localize(Fields[i].Title), Hints[i]);
-			Switch(14, Line(AudioLeft, 25, 3), g_Config.m_EroPerfSounds, Localize("Monitoring sounds"), "Play feedback when adjusting Performance+ controls.");
 			int Focus = Quiet;
 			if(Switch(15, Line(AudioLeft, 25, 3), Focus, Localize("Focus mode"), "Temporarily silence Ero sounds until you exit."))
 				Quiet = Focus;
@@ -1537,240 +1517,12 @@ namespace EroExperience
 				else if(ConfirmAction == 1)
 					for(auto &F : Fields)
 					{
-						char B[160];
+					if(F.Group < 0) continue;
+					char B[160];
 						str_format(B, sizeof(B), "%s   ·   %d", Localize(F.Title), *F.Ptr);
 						Label(Line(Body, 17), B, 11, Muted);
 					}
 			}
-		}
-		else
-		{
-			const char *Q = "";
-			int Hits = 0;
-			if(Part == 1)
-			{
-			auto L = Line(Body, 28);
-			Search.SetEmptyText(Localize("Search guides"));
-			U->DoClearableEditBox(&Search, &L, 12);
-			Q = str_utf8_skip_whitespaces(Search.GetString());
-			if(*Q && (str_utf8_find_nocase("Ero Audio Opus Ceramic Magnetic Soft Body Soft Tap", Q) || str_utf8_find_nocase(Localize("My sound packs"), Q)))
-			{
-				++Hits;
-				if(Button(111, Line(Body, 22), Localize("Sound packs")))
-				{
-					Section = 8;
-					Page = -1;
-				}
-				Label(Line(Body, 16), Localize("Choose a pack or cycle the pack beside each event. Classic restores DDNet."), 10, Ink);
-				Label(Line(Body, 16), Localize("Select an event, open Folder, copy a mono .opus file there and enter its filename."), 10, Ink);
-				Label(Line(Body, 16), Localize("Save a mix in an empty slot. Imported files must stay in ero-audio."), 10, Muted);
-			}
-			if(*Q && (str_utf8_find_nocase("Session+ Run Review Quick Return Session Recovery Map Vote Preview", Q)))
-			{
-				++Hits;
-				if(Button(110, Line(Body, 22), Localize("Session")))
-				{
-					Section = 5;
-					Page = -1;
-				}
-				Label(Line(Body, 16), Localize("Review uses server timers and finishes. Restarts count new attempts on the same visit."), 10, Ink);
-				Label(Line(Body, 16), Localize("Return is manual. Recovery restores local statistics only, never player position."), 10, Ink);
-				Label(Line(Body, 16), Localize("Votes use local map names and the last 64 attempts. A dash means unavailable."), 10, Muted);
-			}
-			for(int i = 0; i < 5; i++)
-			{
-				auto Match = [&](const char *S) {
-					return str_utf8_find_nocase(S, Q) || str_utf8_find_nocase(Localize(S), Q);
-				};
-				bool Found = !*Q || Match(Titles[i]) || Match(Summary[i]);
-				for(auto S : Steps[i])
-					Found |= Match(S);
-				const char *Detail = Localize(Summary[i]);
-				for(int j = 0; *Q && j < Count; j++)
-					if((i == 1 || (i == 0 && Fields[j].Group == VISUAL) || (i == 2 && Fields[j].Group == AUDIO) ||
-						   (i == 3 && Fields[j].Group == LAYOUT)) &&
-						Match(Fields[j].Title))
-					{
-						Found = true;
-						Detail = Localize(Fields[j].Title);
-						break;
-					}
-				if(i == 2 && Match("Focus mode"))
-					Found = true;
-				if(i == 0)
-					for(auto S : VisualNames)
-						Found |= Match(S);
-				if(i == 1)
-					for(auto S : ProfileNames)
-						Found |= Match(S);
-				if(i == 1 && Match("Rename duplicate delete save profile"))
-					Found = true;
-				if(i == 4 && Match("Backup diagnostics reset backgrounds"))
-					Found = true;
-				if(i == 3 && Match("Configure HUD"))
-					Found = true;
-				if(!Found)
-					continue;
-				Hits++;
-				auto Row = Line(Body, 51);
-				if(Button(10 + i, Row, nullptr))
-				{
-					Section = 6 + i;
-					Page = -1;
-				}
-				Row.Margin(7, &Row);
-				Label(Line(Row, 16), Localize(Titles[i]), 12, Accent);
-				Label(Row, Detail, 10.5f, Ink);
-			}
-			}
-			if(Part == 1 && *Q && (str_utf8_find_nocase("Ero Motion", Q) || str_utf8_find_nocase(Localize("Motion speed"), Q) || str_utf8_find_nocase(Localize("Interface animations"), Q)))
-			{
-				++Hits;
-				auto Row = Line(Body, 78);
-				Row.Margin(7, &Row);
-				Label(Line(Row, 16), Localize("Ero Motion 2.0"), 12, Accent);
-				Label(Line(Row, 15), Localize("Standard at 100% is recommended and enabled by default."), 10, Ink);
-				Label(Line(Row, 15), Localize("Off is instant. Minimal is quick. Expressive staggers menu buttons."), 10, Ink);
-				Label(Row, Localize("Higher speed shortens UI transitions. FPS impact is unknown."), 10, Muted);
-			}
-			auto Topic = [&](int Id, const char *) {
-				return Part == Id + 2 || (Part == 1 && *Q);
-			};
-			if(!*Q || str_utf8_find_nocase(Localize("Search all players by nickname"), Q) || str_utf8_find_nocase("Ero Friends", Q) || str_utf8_find_nocase(Localize("All friends"), Q) || str_utf8_find_nocase(Localize("Recent players"), Q) || str_utf8_find_nocase(Localize("Favorites"), Q))
-			{
-				++Hits;
-				if(Topic(0, Localize("Ero Friends")))
-				{
-					auto Row = Line(Body, 99);
-					if(Button(15, Row, nullptr))
-					{
-						Section = 12;
-						Page = -1;
-					}
-					Row.Margin(7, &Row);
-					Label(Line(Row, 16), Localize("Ero Friends"), 12, Accent);
-					Label(Line(Row, 15), Localize("Type any nickname in the heart panel. Exact matches come first."), 11, Ink);
-					Label(Line(Row, 15), Localize("Search ignores filters and uses available lists only. No offline lookup."), 11, Ink);
-					Label(Line(Row, 15), Localize("A match in the browser does not verify identity."), 11, Ink);
-					Label(Row, Localize("Local search starts after 150 ms. No requests while typing."), 10, Muted);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase(Localize("Ero Gores Mode"), Q) || str_utf8_find_nocase(Localize("Wheel: hammer / gun · 90 ms guard"), Q) || str_utf8_find_nocase("Ero Gores Mode Gores 2.2 Performance+ Benchmark Profiler Diagnostics+ BlackBox Smart Advisor Smart Optimizer ero_why_lag", Q) || str_utf8_find_nocase(Localize("Optimizer"), Q) || str_utf8_find_nocase(Localize("Benchmark"), Q) || str_utf8_find_nocase(Localize("Profiler"), Q))
-			{
-				++Hits;
-				if(Topic(1, Localize("Performance")))
-				{
-					auto Row = Line(Body, 301);
-					if(Button(16, Row, nullptr))
-					{
-						Section = 3;
-						Page = -1;
-					}
-					Row.Margin(7, &Row);
-					Label(Line(Row, 16), Localize("Performance"), 12, Accent);
-					Label(Line(Row, 15), Localize("Input · Gores 2.2: left click hits once with the hammer, then selects the gun."), 10, Ink);
-					Label(Line(Row, 15), Localize("Optional double or triple click selects the gun. Fire manually."), 10, Ink);
-					Label(Line(Row, 15), Localize("Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off."), 10, Muted);
-					Label(Line(Row, 15), Localize("Offline UI test. Three passes, each with 2 s warm-up and 8 s sampling."), 10.5f, Ink);
-					Label(Line(Row, 15), Localize("Profiler is off by default. Enable briefly to locate CPU-side costs."), 10.5f, Ink);
-					Label(Line(Row, 15), Localize("BlackBox and alerts default off. Enable to review spikes in RAM."), 10, Ink);
-					Label(Line(Row, 15), Localize("Use ero_why_lag for the last 30 s. Causes are estimates."), 10, Ink);
-					Label(Line(Row, 15), Localize("Stop to review up to eight 1 s windows. Capture adds overhead."), 10, Muted);
-					Label(Line(Row, 15), Localize("Optimizer: Balanced preview only. Confirm offline to change settings."), 10, Ink);
-					Label(Line(Row, 15), Localize("FPS caps: Competitive 240, Balanced 144, Quality unlimited, Low-End 60."), 10, Ink);
-					Label(Line(Row, 15), Localize("Try a sustainable cap. VSync and update limits still apply. Gains unknown."), 10, Ink);
-					Label(Line(Row, 15), Localize("Diagnostics+: select a 100 ms window within 120 s. Local RAM only."), 10, Ink);
-					Label(Line(Row, 15), Localize("Only changed ping values count. Old samples expire."), 10, Ink);
-					Label(Line(Row, 15), Localize("Advisor explains the selected event. Confidence rates the pattern, not the cause."), 10, Ink);
-					Label(Line(Row, 15), Localize("Try one change at a time after the run. Compare on the same map."), 10, Ink);
-					Label(Line(Row, 15), Localize("Copy shares no names or addresses. Confidence is an estimate."), 10, Ink);
-					Label(Row, Localize("Undo restores the last change after normal exit. Manual edits take priority."), 10, Muted);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase("Market TeeData PNG .eropack", Q) || str_utf8_find_nocase(Localize("Collections"), Q) || str_utf8_find_nocase(Localize("Library"), Q) || str_utf8_find_nocase(Localize("Downloads"), Q))
-			{
-				++Hits;
-				if(Topic(2, Localize("Market 3.0")))
-				{
-					auto Row = Line(Body, 119);
-					Row.Margin(6, &Row);
-					Label(Line(Row, 17), Localize("Market 3.0"), 12, Accent);
-					Label(Line(Row, 16), Localize("Library searches local PNGs by name or author, even offline."), 10, Ink);
-					Label(Line(Row, 16), Localize("Refresh after adding files. Open a card to preview a resource."), 10, Ink);
-					Label(Line(Row, 16), Localize("Downloads: retry, clear cache or cycle its limit. Zero disables caching."), 10, Ink);
-					Label(Line(Row, 16), Localize("Collections save appearance and Profiles+ visuals. Apply separately."), 10, Ink);
-					Label(Line(Row, 16), Localize("Preview .eropack before importing. Restore returns the previous slot."), 10, Ink);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase("Ero Chat+ Translation Chat cursor ero_chat_cursor LibreTranslate Ctrl+T Ctrl+Enter", Q) ||
-				str_utf8_find_nocase(Localize("Chat translation"), Q))
-			{
-				++Hits;
-				if(Topic(3, Localize("Chat translation")))
-				{
-					auto Row = Line(Body, 140);
-					Row.Margin(6, &Row);
-					Label(Line(Row, 17), Localize("Chat translation"), 12, Accent);
-					Label(Line(Row, 16), Localize("Bind Chat cursor in Controls. Right-click a line, scroll with the wheel, Esc to exit."), 10, Ink);
-					Label(Line(Row, 16), Localize("Choose a trusted LibreTranslate server in Ero Chat+. Consent lasts for this session."), 10, Ink);
-					Label(Line(Row, 16), Localize("The server detects the language. Choose separate targets for chat and drafts."), 10, Ink);
-					Label(Line(Row, 16), Localize("Ctrl+T in chat translates the latest public message. The original stays below it."), 10, Ink);
-					Label(Line(Row, 16), Localize("Enter previews a translation. Ctrl+Enter posts it. Esc returns to the draft."), 10, Ink);
-					Label(Line(Row, 16), Localize("Only public player messages are translated. Never include secrets in a draft."), 10, Muted);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase("Network Monitor 2.0 Latency Benchmark Regional Profiles RTT Jitter", Q) ||
-				str_utf8_find_nocase(Localize("Regional Profiles · save current network settings"), Q) || str_utf8_find_nocase(Localize("Network"), Q))
-			{
-				++Hits;
-				if(Topic(4, Localize("Network Monitor 2.0  /  Latency Benchmark")))
-				{
-					auto Row = Line(Body, 122);
-					Row.Margin(6, &Row);
-					Label(Line(Row, 17), Localize("Network Monitor 2.0  /  Latency Benchmark"), 12, Accent);
-					Label(Line(Row, 16), Localize("Open Performance → Network Monitor to see existing measurements."), 10, Ink);
-					Label(Line(Row, 16), Localize("RTT uses a verified reply. Jitter tracks changes in reported ping."), 10, Ink);
-					Label(Line(Row, 16), Localize("Run each profile for 30 s. Compare average and peak packet age under similar conditions."), 10, Ink);
-					Label(Line(Row, 16), Localize("The table shows mean jitter and margin. Prediction does not measure input latency."), 10, Ink);
-					Label(Line(Row, 16), Localize("Review the slot, then confirm. Regions never switch automatically."), 10, Muted);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase("AntiPing Evolution Auto Margin Smart Smoothing Jitter Control Prediction Recovery Hook Stability Responsive Adaptive RTT", Q) || str_utf8_find_nocase(Localize("RTT is round-trip time. Jitter describes its variation."), Q))
-			{
-				++Hits;
-				if(Topic(5, Localize("Gameplay  /  AntiPing")))
-				{
-					auto Row = Line(Body, 178);
-					Row.Margin(6, &Row);
-					Label(Line(Row, 17), Localize("Gameplay  /  AntiPing"), 12, Accent);
-					Label(Line(Row, 16), Localize("Responsive: up to 16 units and 40 ms. Large corrections can look sharper."), 10, Ink);
-					Label(Line(Row, 16), Localize("Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing."), 10, Ink);
-					Label(Line(Row, 16), Localize("Smart Smoothing affects other players only. The hook follows the rendered tee."), 10, Ink);
-					Label(Line(Row, 16), Localize("Jitter Control 2.0 distinguishes single spikes from repeated instability."), 10, Ink);
-					Label(Line(Row, 16), Localize("Recovery ends within 65 ms of the last correction. Teleports reset it."), 10, Ink);
-					Label(Line(Row, 16), Localize("Auto Margin 2.1 ignores isolated spikes. Manual restores the saved margin."), 10, Ink);
-					Label(Line(Row, 16), Localize("RTT is round-trip time. Jitter describes its variation."), 10, Ink);
-					Label(Line(Row, 16), Localize("Prediction Offset is visual lead. Extra margin can add latency."), 10, Muted);
-				}
-			}
-			if(!*Q || str_utf8_find_nocase("Input+ Offline Input Tester Debounce Smart Tooltips Fast Smooth Adaptive Custom Snap Tap Subtick Aiming Prediction Offset", Q) || str_utf8_find_nocase(Localize("Offline Input Tester"), Q) || str_utf8_find_nocase(Localize("Smart Tooltips"), Q) || str_utf8_find_nocase(Localize("Movement"), Q))
-			{
-				++Hits;
-				if(Topic(6, Localize("Gameplay  /  Input")))
-				{
-					auto Row = Line(Body, 140);
-					Row.Margin(6, &Row);
-					Label(Line(Row, 17), Localize("Gameplay  /  Input"), 12, Accent);
-					Label(Line(Row, 16), Localize("Profiles set the Fast Input offset. Classic uses the original setting."), 10, Ink);
-					Label(Line(Row, 16), Localize("Filter held-key repeats only. A release always permits a new press."), 10, Ink);
-					Label(Line(Row, 16), Localize("Subtick 2.0 captures manual aim. Snap Tap delay applies only while both directions are held."), 10, Ink);
-					Label(Line(Row, 16), Localize("Adaptive: 8–20 ms using prediction time, packet age and available jitter."), 10, Ink);
-					Label(Line(Row, 16), Localize("Offline Input Tester measures UI dispatch only. Prediction Offset is visual lead."), 10, Ink);
-					Label(Line(Row, 16), Localize("Hover over a profile for help. Smart Tooltips can be switched off in Input+."), 10, Muted);
-				}
-			}
-			if(!Hits)
-				Label(Line(Body, 25), Localize("No results"), 12, Muted);
 		}
 		CUIRect Full = R;
 		Full.h = Body.y - R.y;

@@ -674,7 +674,7 @@ void CMenus::RenderPlayers(CUIRect MainView)
 		if(Click == 1)
 			EroFriends::Popup(GameClient(), P.m_aName, P.m_aClan);
 		if(Click == 2)
-			EroFriends::Popup(GameClient(), P.m_aName, P.m_aClan, false, Id);
+			EroFriends::Popup(GameClient(), P.m_aName, P.m_aClan, Id);
 		const auto Pink = EroThemes::Blend(ColorRGBA(1, .59f, .74f), T.m_Accent, .2f);
 		for(int k = 0; k < 3; k++)
 		{
@@ -717,7 +717,7 @@ void CMenus::RenderPlayers(CUIRect MainView)
 					EroFriends::Toggle(GameClient(), P.m_aName, P.m_aClan);
 			}
 			else if(Action == 2)
-				EroFriends::Popup(GameClient(), P.m_aName, P.m_aClan, false, Id);
+				EroFriends::Popup(GameClient(), P.m_aName, P.m_aClan, Id);
 		}
 	}
 	s_List.End();

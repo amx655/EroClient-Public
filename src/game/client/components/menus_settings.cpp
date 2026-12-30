@@ -102,13 +102,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
 		{"Team panel", "Notifications", "Map", "Entities", "Players", "Effects"},
-		{"Statistics", "Map history", "Run Review"},
+		{"Statistics", "Map history", "Session settings"},
 		{"Players", "Map", "Effects", "TAB"},
 		{"Profiles", "Import settings", "Backups"},
 		{"Volume", "My sound", "Background music", "Interface sounds"},
 		{"HUD elements", "Configure HUD", "Ero Notifications"},
 		{"Recovery", "Error diagnostics"},
-		{"Feature guides", "Ero Friends", "Performance", "Market", "Chat translation", "Network Monitor", "AntiPing", "Input"}};
+		{}};
 	// Positive IDs retain the original Ero pages and their scroll memory.
 	// Native pages use -(page + 1). No new configuration format is needed.
 	struct CCategory
@@ -123,10 +123,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Game", "\uF11B", {11, 14, 16, 17}, {12, 13, 15}},
 		{"HUD", "\uF0B2", {91, 64, 93}, {}},
 		{"Performance", "\uF201", {31, 32}, {33, 34}},
-		{"Communication", "\uF075", {21, 22, 112}, {}},
+		{"Communication", "\uF075", {21, 22}, {}},
 		{"Sound", "\uF028", {81, 82}, {}},
 		{"Profiles", "\uF007", {71, 72, 51, 52, 53}, {}},
-		{"System", "\uF013", {101, 23, 111}, {}},
+		{"System", "\uF013", {101, 23}, {}},
 		{"World visuals", "\uF06E", {43, 44, 45, 46}, {}},
 	};
 	// Retain saved page numbers and old search destinations without duplicate tabs.
@@ -143,7 +143,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 84: return 81;
 		case 92:
 		case 94: return 91;
-		default: return Id >= 113 && Id <= 118 ? 111 : Id;
+		default: return Id >= 111 && Id <= 118 ? 101 : Id;
 		}
 	};
 	auto CategoryOf = [&](int Id, bool *pAdvanced = nullptr) {
@@ -209,14 +209,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 93: return Localize("Desktop alerts require system notifications.");
 		case 101: return Localize("Inspect differences before confirming a module reset.");
 		case 102: return Localize("Check local files and settings for problems.");
-		case 111: return Localize("Search guides by feature name.");
-		case 112: return Localize("Review friend features and privacy options.");
-		case 113: return Localize("Learn how to interpret frame and network samples.");
-		case 114: return Localize("Review asset installation and recovery steps.");
-		case 115: return Localize("Review what gets sent to the translation service.");
-		case 116: return Localize("Learn how to read network variation.");
-		case 117: return Localize("Compare smoothing and prediction options.");
-		case 118: return Localize("Review input settings and the offline tester.");
 		default: return "";
 		}
 	};
@@ -233,23 +225,24 @@ void CMenus::RenderSettings(CUIRect MainView)
 		case 91: return Localize("HUD");
 		case 93: return Localize("Notifications");
 		case 21: return Localize("Chat");
-		case 111: return Localize("Guide");
 		default: return Id < 0 ? apTabs[-Id - 1] : Localize(apFolders[Id / 10][Id % 10 - 1]);
 		}
 	};
 	int &SavedSection = EroMemory::Index(EroMemory::SECTION, 12);
 	int &SavedFolder = EroMemory::Index(EroMemory::FOLDER, 119);
+	if(SavedSection == 11)
+	{
+		SavedSection = 10;
+		SavedFolder = 101;
+	}
 	if(SavedSection == 1)
 	{
 		SavedSection = 0;
 		SavedFolder = 2;
 	}
 	static bool s_NetworkDetails = false;
-	static int s_GuideTopic = 0;
 	if(SavedFolder == 35)
 		s_NetworkDetails = true;
-	if(SavedFolder >= 113 && SavedFolder <= 118)
-		s_GuideTopic = SavedFolder;
 	if(Canonical(SavedFolder) != SavedFolder)
 	{
 		SavedFolder = Canonical(SavedFolder);
@@ -317,8 +310,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 		CloseSearch();
 		if(Id == 35)
 			s_NetworkDetails = true;
-		if(Id >= 113 && Id <= 118)
-			s_GuideTopic = Id;
 		Id = Canonical(Id);
 		if(Id > 0)
 		{
@@ -694,7 +685,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 				GameClient()->m_Tooltips.DoToolTip(pId, &R, pHint);
 			return EroBrowserStyle::SettingsReset(Ui(), TextRender(), pId, R);
 		};
-		auto Feedback = [&](int Id) {if(g_Config.m_EroPerfSounds)EroExperience::Cue(GameClient(),Id,true); };
 		auto SessionSound = [&](int Id) {if(EroSession::Sounds)EroExperience::Cue(GameClient(),Id,true); };
 		const int MainSection = s_Section;
 		auto Line = [&](CUIRect &R, float H = 24.f) {CUIRect Out;R.HSplitTop(H,&Out,&R);R.HSplitTop(5,nullptr,&R);return Out; };
@@ -757,23 +747,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 		static double LastResetTime = 0;
 		if(ResetFolder != Folder)
 			ResetFolder = 0;
-		if(MainSection == 6)
-		{
-			static CButtonContainer s_Presence, s_Labels;
-			auto Consent = Line(MainView, 24);
-			if(EroPresence::Available)
-			{
-				CUIRect Marks;
-				Consent.VSplitMid(&Consent, &Marks, 4);
-				if(Tab(&s_Presence, Consent, "Ero Presence", g_Config.m_EroPresence))
-					g_Config.m_EroPresence ^= 1;
-				if(Tab(&s_Labels, Marks, Localize("Nameplate logo"), g_Config.m_EroPresenceNames))
-					g_Config.m_EroPresenceNames ^= 1;
-			}
-			else
-				Ui()->DoLabel(&Consent, Localize("Ero Presence unavailable"), 12, TEXTALIGN_ML);
-			GameClient()->m_Tooltips.DoToolTip(&s_Presence, &Consent, Localize("Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds."));
-		}
 		auto ConfigureHud = [&](CButtonContainer *pId, CUIRect Row, int Index) {
 			const bool Online = Client()->State() == IClient::STATE_ONLINE;
 			if(Tab(pId, Row, Localize("Configure HUD"), s_HighlightFolder == 91 && EroMotion::Now() < s_HighlightUntil) && Online)
@@ -800,7 +773,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		if(Folder == 93)
 		{
 			static CButtonContainer s_TeamKeys;
-			if(Tab(&s_TeamKeys, Line(MainView, 22), Localize("Quick messages and bindings"), false))
+			if(Tab(&s_TeamKeys, Line(MainView, 22), Localize("Key bindings"), false))
 				Navigate(23);
 		}
 		if(Folder)
@@ -889,7 +862,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{48, 8, 6, "Button sounds", &g_Config.m_EroUiClicks, 0, 0, 1, 0},
 			{49, 8, 6, "Module alerts", &g_Config.m_EroUiAlerts, 1, 0, 1, 0},
 			{50, 8, 6, "Mute interface", &g_Config.m_EroUiMute, 0, 0, 1, 0},
-			{51, 8, 6, "Performance+ sounds", &g_Config.m_EroPerfSounds, 0, 0, 1, 0},
 			{52, 9, 7, "FPS", &g_Config.m_EroWidgetFramesEnabled, 0, 0, 1, 0},
 			{53, 9, 7, "Prediction", &g_Config.m_EroWidgetPredictionEnabled, 0, 0, 1, 0},
 			{54, 9, 7, "Ping", &g_Config.m_EroWidgetPingEnabled, 0, 0, 1, 0},
@@ -1022,7 +994,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					{
 					case 1: g_Config.m_TcMenuTheme = 0; break;
 					case 2:
-						g_Config.m_EroBgEffect = g_Config.m_EroBgCycle = 0;
+						g_Config.m_EroBgEffect = 0;
 						if(EroBg::PhotoSlot(g_Config.m_EroHomeScene))
 							g_Config.m_EroBgFit = 0;
 						EroBg::Save();
@@ -1070,13 +1042,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 						break;
 
 					case 53:
-						EroSession::Enabled[EroSession::REVIEW] = false;
 						EroSession::Enabled[EroSession::SUMMARY] = true;
 						EroSession::Enabled[EroSession::QUICK_RETURN] = false;
 						EroSession::Enabled[EroSession::RECOVERY] = true;
 						EroSession::Enabled[EroSession::PREVIEW] = false;
-						EroSession::Interrupt(false);
-						EroSession::Tracker = {};
 						EroSession::SummaryUntil = 0;
 						EroSession::Offer = false;
 						EroSession::NextSave = EroSession::Now() + 15000;
@@ -1250,7 +1219,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Ui()->DoButtonLogic(&Switches[I], 0, &Cell, BUTTONFLAG_LEFT))
 				{
 					Setting ^= Bit;
-					Feedback(I == 0 ? SOUND_CHAT_HIGHLIGHT : SOUND_CHAT_CLIENT);
 				}
 				bool On = Setting & Bit;
 				float H = Slide(Hover[I], Hot ? 1.f : 0.f), K = Slide(Knob[I], On ? 1.f : 0.f), P = Slide(Press[I], Ui()->ActiveItem() == &Switches[I] ? 1.f : 0.f);
@@ -1288,7 +1256,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 					if(!Ui()->MouseButton(0))
 					{
 						Ui()->SetActiveItem(nullptr);
-						Feedback(SOUND_CHAT_SERVER);
 					}
 					else
 						Value = Min + round_to_int((Max - Min) * std::clamp((Ui()->MouseX() - L.x) / L.w, 0.f, 1.f));
@@ -1328,6 +1295,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Options.HSplitTop(4, nullptr, &Options);
 				auto Hint = Line(Options, 18);
 				Ui()->DoLabel(&Hint, Localize("Stats: 60 s   /   Graph: 6 s"), 10, TEXTALIGN_MC);
+				if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&Hint))
+				{
+					static int s_Hint;
+					Ui()->SetHotItem(&s_Hint);
+					GameClient()->m_Tooltips.DoToolTip(&s_Hint, &Hint, Localize("Separate FPS and ping indicators take priority over this panel."), 250.f);
+				}
 				auto Sample = Line(Right, 140);
 				EroBrowserStyle::SettingsCard(Sample);
 				auto PreviewTitle = Line(Sample, 15);
@@ -1357,7 +1330,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static CBindSlot Slots[8] = {EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT, EMPTY_BIND_SLOT};
 			static double Refresh = -1;
 			auto &Binds = GameClient()->m_Binds;
-			const char *apCommands[] = {"ero_chat_cursor", nullptr, EroTeam::Commands[0], EroTeam::Commands[1], EroTeam::Commands[2], EroTeam::Commands[3], "ero_why_lag", "+ero_camera_lock"};
+			const char *apCommands[] = {"ero_chat_cursor", nullptr, nullptr, nullptr, nullptr, nullptr, "ero_why_lag", "+ero_camera_lock"};
 			if(Now >= Refresh || Now + 1 < Refresh)
 			{
 				Refresh = Now + .5;
@@ -1413,7 +1386,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 			MainView.h = 254;
 			auto Body = Group(MainView, Localize("Camera"));
 			Control(Body, Localize("Velocity Camera"), g_Config.m_EroVelocity, 0, 100);
-			Control(Body, Localize("Camera Stabilizer"), g_Config.m_EroStabilizer, 0, 100, "%");
 			static CButtonContainer Freeze, Center, Live;
 			if(g_Config.m_EroVelocity && Tab(&Freeze, Line(Body), Localize("Freeze Camera"), g_Config.m_EroFreeze))
 				g_Config.m_EroFreeze ^= 1;
@@ -2542,7 +2514,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 					const char *apOptions[] = {Localize("Original"), Localize("Stripes"), Localize("Dots"), Localize("Solid fill")};
 					FitLabel(Line(R, 14), Localize("Block pattern"), 11, TEXTALIGN_ML);
 					Choices(R, s_aChoices, apOptions, 4, g_Config.m_EroPattern, 2);
-					VisualSwitch(R, 0, Localize("Adaptive outline"), g_Config.m_EroScaleBorder);
+					if(g_Config.m_TcOutline)
+						VisualSwitch(R, 0, Localize("Adaptive outline"), g_Config.m_EroScaleBorder);
+					else
+						FitLabel(Line(R), Localize("Enable outlines in TClient first"), 11, TEXTALIGN_ML);
 					break;
 				}
 				case 4:
@@ -2632,41 +2607,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		}
 		else if(s_Section >= 6)
 		{
-			const int Original = s_Section;
-			if(Folder == 111)
-			{
-				static CButtonContainer Topics[7];
-				auto Row = Line(MainView, 22);
-				for(int i = 0; i < 7; ++i)
-				{
-					if(i == 4)
-						Row = Line(MainView, 22);
-					CUIRect Cell;
-					Row.VSplitLeft(MainView.w / 4, &Cell, &Row);
-					Cell.VMargin(2, &Cell);
-					const int Topic = i ? 112 + i : 0;
-					if(Tab(&Topics[i], Cell, i ? Localize(apFolders[11][i + 1]) : Localize("Overview"), s_GuideTopic == Topic))
-						s_GuideTopic = Topic;
-				}
-			}
-			const int Renderer = s_Section;
-			EroExperience::Draw(GameClient(), MainView, s_Section, Folder == 111 && s_GuideTopic ? s_GuideTopic : Folder, ResetNow, GroupInfo.m_pIcon, RouteTitle(Folder));
-			if(s_Section != Renderer && s_Section != 12)
-			{
-				SavedSection = s_Section;
-				SavedFolder = s_Section == 8 ? 82 : s_Section == 5 ? 53 : 0;
-			}
-			else if(s_Section == Renderer)
-				s_Section = Original;
-			if(s_Section == 12)
-			{
-				s_Section = 11;
-				g_Config.m_UiToolboxPage = 2;
-				EroFriends::Reveal = true;
-				SetMenuPage(PAGE_INTERNET);
-				if(Client()->State() == IClient::STATE_ONLINE)
-					m_GamePage = PAGE_NETWORK;
-			}
+			EroExperience::Draw(GameClient(), MainView, s_Section, Folder, ResetNow, GroupInfo.m_pIcon, RouteTitle(Folder));
 		}
 		else if(s_Section == 0 && Subpage == 6)
 		{
@@ -2678,7 +2619,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			CUIRect Left, Right;
 			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
 			const char *apTitles[] = {Localize("Fonts"), Localize("Numeric indicators"), Localize("Text spacing"), Localize("Text shadow")};
-			const char *apRoles[] = {Localize("Interface"), Localize("Chat"), Localize("Name plates"), "HUD", "FPS", Localize("Ping"), Localize("Speed"), Localize("Timer")};
+			const char *apRoles[] = {Localize("Interface"), Localize("Chat"), Localize("Name plates"), "HUD", Localize("Font")};
 			const char *apSamples[] = {"Меню · Play", "Привет! Hello!", "Игрок_Tee", "Раунд 2", "240 FPS", "32 ms", "18.42", "01:24.36"};
 			const auto &Faces = *TextRender()->GetCustomFaces();
 			auto FaceName = [&](int Index) -> const char * {
@@ -2717,7 +2658,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				}
 				if(Index < 2)
 				{
-					for(int i = 4 * Index; i < 4 * Index + 4; ++i)
+					for(int i = 4 * Index; i < (Index ? 5 : 4); ++i)
 					{
 						CUIRect Row = Line(R, 21), Label, Prev, Next;
 						Row.VSplitLeft(Row.w * .32f, &Label, &Row);
@@ -2734,10 +2675,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 								if(str_comp(FaceName(j), pName) == 0)
 									Selected = j;
 							str_copy(pName, FaceName((Selected + Delta + Count) % Count), sizeof(g_Config.m_EroFontUi));
+							if(Index)
+								for(int k = 5; k < 8; ++k)
+									str_copy(EroType::Face(k), pName, sizeof(g_Config.m_EroFontUi));
 						}
 						FitLabel(Row, *pName ? pName : Index ? Localize("Use HUD font") : Localize("Default"), 11, TEXTALIGN_MC);
-						const EroType::CScope Preview(static_cast<EroType::ERole>(i));
-						FitLabel(Line(R, 17), apSamples[i], 12, TEXTALIGN_MC);
+						for(int k = i; k < (Index ? 8 : i + 1); ++k)
+						{
+							const EroType::CScope Preview(static_cast<EroType::ERole>(k));
+							FitLabel(Line(R, Index ? 30 : 17), apSamples[k], 12, TEXTALIGN_MC);
+						}
 					}
 				}
 				else if(Index == 2)
@@ -3156,7 +3103,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		else if(s_Section == 1)
 		{
 			static CScrollRegion Scroll;
-			static CButtonContainer FilterIds[1], Tiles[26], Stars[26], Modes[7], Cycle[4], PreviewId, Collapse, Fit[3], ImportId, DeleteId, ResetId;
+			static CButtonContainer FilterIds[1], Tiles[26], Stars[26], Modes[7], PreviewId, Collapse, Fit[3], ImportId, DeleteId, ResetId;
 			int &Filter = EroMemory::Index(EroMemory::BACKGROUNDS, 2);
 			static bool Failed = false;
 			static CLineInputBuffered<1024> Path;
@@ -3247,8 +3194,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			int Current = EroBg::Available(g_Config.m_EroHomeScene) ? g_Config.m_EroHomeScene : 0;
 			const bool Custom = EroBg::PhotoSlot(Current);
 			const bool Split = Custom && Width >= 565;
-			const bool WideEffects = !Split && Width >= 540;
-			const float SettingsH = WideEffects ? (Folded ? 134.f : 282.f) : (Folded ? 168.f : 366.f);
+			const float SettingsH = Folded ? 134.f : 282.f;
 			Left.h = GalleryH + 12 + SettingsH + (Custom && !Split ? 370 : 0) + (Split && Folded ? 200 : 0);
 			Scroll.AddRect(Left);
 			Left.HSplitTop(GalleryH, &Left, &Right);
@@ -3318,9 +3264,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Right.VSplitMid(&Settings, &Right, 10);
 			else
 				Right.HSplitTop(SettingsH, &Settings, &Right);
-			CUIRect Rotation;
-			if(WideEffects)
-				Settings.VSplitRight(Settings.w * .39f, &Settings, &Rotation);
 			auto Side = Group(Settings, Current == 4 ? Localize("Menu scenery") : EroBg::Name(Current));
 			static CButtonContainer s_Solid, s_SolidStar;
 			static int s_Previous = 0;
@@ -3367,26 +3310,22 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Ui()->DoLabel(&Info, Localize("Background effects disabled by Accessibility"), 10, TEXTALIGN_MC);
 				}
 			}
-			if(WideEffects)
-			{
-				Rotation.VSplitLeft(9, nullptr, &Rotation);
-				Side = Group(Rotation, Localize("Rotate favorites"));
-			}
-			else
-			{
-				auto Caption = Line(Side, 15);
-				Ui()->DoLabel(&Caption, Localize("Rotate favorites"), 11, TEXTALIGN_ML);
-			}
-			const char *Intervals[] = {Localize("Rotation off"), Localize("On startup"), Localize("15 min"), Localize("30 min")};
-			Choices(Side, Cycle, Intervals, 4, g_Config.m_EroBgCycle, 2);
 			if(Custom && EroBg::PhotoSlot(Current) && g_Config.m_EroHomeScene == Current)
 			{
-				Side = Group(Line(Right, 362), Localize("Image"));
+				Side = Group(Line(Right, 334), Localize("Image"));
 				const char *FitNames[] = {Localize("Fill"), Localize("Fit"), Localize("Stretch")};
 				int Old[] = {g_Config.m_EroBgFit, g_Config.m_EroBgLight, g_Config.m_EroBgShade, g_Config.m_EroBgOpacity, g_Config.m_EroBgZoom, g_Config.m_EroBgX, g_Config.m_EroBgY};
 				Choices(Side, Fit, FitNames, 3, g_Config.m_EroBgFit, 3);
-				Control(Side, Localize("Brightness"), g_Config.m_EroBgLight, 10, 150, "%");
-				Control(Side, Localize("Darkening"), g_Config.m_EroBgShade, 0, 100, "%");
+				// Keep per-photo legacy settings intact until this control is moved.
+				static int Light;
+				const int Previous = g_Config.m_EroBgLight * (100 - g_Config.m_EroBgShade) / 100;
+				Light = Previous;
+				Control(Side, Localize("Brightness"), Light, 0, 150, "%");
+				if(Light != Previous)
+				{
+					g_Config.m_EroBgLight = Light < 10 ? 100 : Light;
+					g_Config.m_EroBgShade = Light < 10 ? 100 - Light : 0;
+				}
 				Control(Side, Localize("Opacity"), g_Config.m_EroBgOpacity, 0, 100, "%");
 				Control(Side, Localize("Zoom"), g_Config.m_EroBgZoom, 50, 200, "%");
 				Control(Side, "X", g_Config.m_EroBgX, 0, 100, "%");
@@ -3460,9 +3399,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Body.h = 2400;
 			if(Subpage == 3)
 			{
-			static CButtonContainer Options[NUM_OPTIONS], Earlier, Later;
-			static int Offset = 0;
-			const char *apOptions[] = {"Run Review", "Finish summary", "Quick Return", "Session Recovery", "Map Vote Preview"};
+				static CButtonContainer Options[NUM_OPTIONS];
+			const char *apOptions[] = {nullptr, "Finish summary", "Quick Return", "Session Recovery", "Map Vote Preview"};
 			const char *apHelp[] = {
 				"Local timer and observed freezes only. Missing data is marked with a dash.",
 				"Show a six-second summary after a server-confirmed finish.",
@@ -3471,9 +3409,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 				"Show local visits and recorded results for recognized map votes."};
 			CUIRect OptionRow;
 			const int Columns = Small ? 1 : 2;
-			for(int I = 0; I < NUM_OPTIONS; ++I)
+			for(int I = 1; I < NUM_OPTIONS; ++I)
 			{
-				if(I % Columns == 0)
+				if((I - 1) % Columns == 0)
 					OptionRow = Line(Body, 21);
 				CUIRect Cell;
 				OptionRow.VSplitLeft(Body.w / Columns, &Cell, &OptionRow);
@@ -3482,12 +3420,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Ui()->DoButtonLogic(&Options[I], 0, &Cell, BUTTONFLAG_LEFT))
 				{
 					Enabled[I] = !Enabled[I];
-					if(I == REVIEW && !Enabled[I])
-					{
-						Interrupt(false);
-						Tracker = {};
-						SummaryUntil = 0;
-					}
 					if(I == QUICK_RETURN && !Enabled[I])
 						Offer = false;
 					if(I == RECOVERY)
@@ -3501,56 +3433,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 			{
 				auto Status = Line(Body, 17);
 				Ui()->DoLabel(&Status, Localize("Session restored from the last checkpoint."), 11, TEXTALIGN_ML);
-			}
-			if(Enabled[REVIEW])
-			{
-				const bool LiveAttempt = Tracker.Active();
-				const int TotalRuns = Reviews.m_Count + int(LiveAttempt);
-				auto HeaderRow = Line(Body, 21);
-				CUIRect Prev, Next;
-				HeaderRow.VSplitRight(28, &HeaderRow, &Next);
-				HeaderRow.VSplitRight(30, &HeaderRow, &Prev);
-				if(Offset > 0 && Tab(&Earlier, Prev, "‹", false))
-					--Offset;
-				if(Offset + 1 < TotalRuns && Tab(&Later, Next, "›", false))
-					++Offset;
-				Offset = std::clamp(Offset, 0, std::max(0, TotalRuns - 1));
-				if(!TotalRuns)
-					Ui()->DoLabel(&HeaderRow, Localize("Waiting for a race timer or finish."), 11, TEXTALIGN_ML);
-				else
-				{
-					const int Index = Offset - int(LiveAttempt);
-					const auto &A = Index < 0 ? Tracker.m_Run : Reviews.m_aRuns[Index];
-					char aLine[320], aElapsed[32] = "—", aFinish[32] = "—", aFrozen[64] = "—", aRestart[16] = "—";
-					if(A.m_Elapsed >= 0)
-						str_format(aElapsed, sizeof(aElapsed), Localize("%.2f s"), A.m_Elapsed / 1000.);
-					if(A.m_Finish)
-						str_format(aFinish, sizeof(aFinish), Localize("%.3f s"), A.m_Finish / 1000.);
-					if(A.m_Freezes >= 0)
-						str_format(aFrozen, sizeof(aFrozen), Localize("%d · %.2f s"), A.m_Freezes, A.m_FrozenMs / 1000.);
-					if(A.m_Restarts >= 0)
-						str_format(aRestart, sizeof(aRestart), "%d", A.m_Restarts);
-					str_format(aLine, sizeof(aLine), "%d/%d   %s · %s", Offset + 1, TotalRuns, A.m_aMap, Localize(Index < 0 ? "Active" : A.m_Finish ? "Finished" : "Interrupted"));
-					Ui()->DoLabel(&HeaderRow, aLine, 12, TEXTALIGN_ML);
-					auto Detail = [&](const char *pText) {
-						auto R = Line(Body, 16);
-						Ui()->DoLabel(&R, pText, 11, TEXTALIGN_ML);
-					};
-					str_format(aLine, sizeof(aLine), Localize("Attempt %s · Finish %s"), aElapsed, aFinish);
-					Detail(aLine);
-					str_format(aLine, sizeof(aLine), Localize("Freezes %s · Restarts %s"), aFrozen, aRestart);
-					Detail(aLine);
-					for(int I = Index + 1; I < Reviews.m_Count; ++I)
-					{
-						const auto &Previous = Reviews.m_aRuns[I];
-						if(str_comp(A.m_aMap, Previous.m_aMap) || (A.m_Finish && !Previous.m_Finish) || (!A.m_Finish && Previous.m_Elapsed < 0))
-							continue;
-						const int Delta = A.m_Finish ? A.m_Finish - Previous.m_Finish : A.m_Elapsed - Previous.m_Elapsed;
-						str_format(aLine, sizeof(aLine), Localize(A.m_Finish ? "Previous finish · %+.3f s" : "Previous attempt · %+.3f s"), Delta / 1000.);
-						Detail(aLine);
-						break;
-					}
-				}
 			}
 			}
 			Scroll.AddRect(CUIRect{MainView.x, MainView.y, Body.w, Body.y - MainView.y + (Subpage == 3 ? 24.f : RegularHeight)});
@@ -3765,18 +3647,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static CScrollRegion KeyScroll;
 			auto Style = EroBrowserStyle::ScrollStyle();
 			KeyScroll.Begin(&MainView, &Style);
-			CUIRect Binding, Messages;
-			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Binding, Messages);
-			if(!Wide)
-			{
-				Binding = MainView;
-				Messages = MainView;
-				Messages.y += 154;
-			}
+			CUIRect Binding = MainView;
 			Binding.h = 146;
-			Messages.h = 302;
 			KeyScroll.AddRect(Binding);
-			KeyScroll.AddRect(Messages);
 			auto Keys = Group(Binding, Localize("Key bindings"));
 			ReadShortcut(Line(Keys), 0, Localize("Chat cursor"), "ero_chat_cursor");
 			ReadShortcut(Line(Keys), 1, Localize("Open player list"), nullptr);
@@ -3784,18 +3657,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static CButtonContainer Controls;
 			if(Tab(&Controls, Line(Keys, 21), Localize("Controls"), false))
 				g_Config.m_UiSettingsPage = SETTINGS_CONTROLS;
-			auto Body = Group(Messages, Localize("Quick messages"));
-			static CLineInput Inputs[4];
-			for(int i = 0; i < 4; ++i)
-			{
-				Inputs[i].SetBuffer(EroTeam::Message(i), sizeof(g_Config.m_EroTeamMsg1));
-				char aName[64];
-				str_format(aName, sizeof(aName), "%s %d", Localize("Team"), i + 1);
-				ReadShortcut(Line(Body), i + 2, aName, EroTeam::Commands[i]);
-				auto Input = Line(Body);
-				Ui()->DoEditBox(&Inputs[i], &Input, 12, IGraphics::CORNER_ALL, {}, &Card);
-			}
-			FitLabel(Line(Body, 16), Localize("Send by key in numbered teams only"), 10, TEXTALIGN_MC);
 			KeyScroll.End();
 		}
 		else
@@ -3938,8 +3799,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 		CUIRect Title;
 		MainView.HSplitTop(44, &Title, &MainView);
 		Ui()->DoLabel(&Title, Localize("Ero Credits"), 24, TEXTALIGN_ML);
-		MainView.HSplitTop(38, &Title, &MainView);
-		Ui()->DoLabel(&Title, Localize("BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity."), 11, TEXTALIGN_ML, {.m_MaxWidth = Title.w});
 		static CScrollRegion Scroll;
 		const auto Style = EroBrowserStyle::ScrollStyle();
 		Scroll.Begin(&MainView, &Style);

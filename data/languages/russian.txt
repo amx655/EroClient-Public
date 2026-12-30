@@ -3027,9 +3027,6 @@ Create copy
 Theme limit reached
 == Лимит тем достигнут
 
-Interface animations
-== Анимации интерфейса
-
 Smooth
 == Плавные
 
@@ -3114,21 +3111,6 @@ Play now
 Back to gallery  [Esc]
 == К фонам  [Esc]
 
-Rotate favorites
-== Смена избранных фонов
-
-On startup
-== При запуске
-
-Rotation off
-== Выкл.
-
-15 min
-== 15 мин
-
-30 min
-== 30 мин
-
 Metrics
 == Показатели
 
@@ -3183,14 +3165,8 @@ Team sounds
 Visible players
 == Строк в списке
 
-Quick messages
-== Быстрые сообщения
-
 Key already in use
 == Клавиша уже занята
-
-Send by key in numbered teams only
-== По клавише в команде с номером
 
 You joined team %d
 == Вы в команде %d
@@ -3363,15 +3339,6 @@ Team rows
 Performance metrics
 == Маска метрик Performance+
 
-Connect+ sounds
-== Звуки Connect+
-
-Team+ sounds
-== Звуки Team+
-
-Performance+ sounds
-== Звуки Performance+
-
 Saved locally
 == Сохранено на устройстве
 
@@ -3395,9 +3362,6 @@ Drag the panels to arrange your game screen.
 
 Check local files and back up supported settings.
 == Проверьте файлы и сохраните копию доступных настроек.
-
-Search for a setting and open its module.
-== Найдите настройку и откройте нужный раздел.
 
 Choose a style or select Custom.
 == Выберите стиль или свой вариант.
@@ -3458,18 +3422,6 @@ Restore shows differences. Confirm to apply.
 
 Only listed settings are included. Files and passwords are excluded.
 == Копируются только указанные настройки. Файлы и пароли исключены.
-
-Enter a word such as volume, team or effects.
-== Введите слово, например «громкость», «команда» или «эффекты».
-
-Select a result to open the corresponding module.
-== Выберите результат для перехода к модулю.
-
-Hover over a question mark for help.
-== Наведите указатель на знак вопроса.
-
-More opens the instructions again.
-== Кнопка «Подробнее» снова откроет инструкцию.
 
 Opacity of other teams. Your team stays visible.
 == Прозрачность других команд. Своя команда остаётся видимой.
@@ -3723,12 +3675,6 @@ Custom preset unreadable. Review and apply your visual settings again.
 Competitive Balanced Beautiful Custom
 == Свой профиль видимости
 
-Rename duplicate delete save profile
-== Переименовать дублировать удалить сохранить профиль
-
-Backup diagnostics reset backgrounds
-== Копия диагностика сброс фоны
-
 Cannot save Ero Friends
 == Не удалось сохранить Ero Friends
 
@@ -3768,9 +3714,6 @@ Remove from favorites
 Add to favorites
 == Добавить в избранное
 
-Forget meeting
-== Удалить встречу
-
 Find teammates in the server browser
 == Поиск напарников по данным браузера
 
@@ -3789,17 +3732,11 @@ Each matching server has its own Join button.
 Scoreboard cursor: toggle_scoreboard_cursor
 == Курсор в таблице счёта — toggle_scoreboard_cursor
 
-Recent players are stored locally. Disable recording in Settings.
-== Встречи хранятся локально. Запись отключается в настройках.
-
 Friend alerts
 == Уведомления
 
 Friend sounds
 == Звуки друзей
-
-Record meetings
-== Запись встреч
 
 Scoreboard markers
 == Метки в таблице
@@ -3843,20 +3780,11 @@ All friends
 Found
 == Найдены
 
-Recent players
-== Недавние
-
 Saved DDNet players
 == Сохранённые друзья DDNet
 
 Star friends for quick access.
 == Отметь друзей звёздочкой для быстрого доступа.
-
-Players you met on a server.
-== Игроки, с которыми ты был на одном сервере.
-
-Clear history?
-== Очистить историю?
 
 No matching players
 == Игроки не найдены
@@ -3891,14 +3819,8 @@ Both HUD scales start at 100%. Keep panels clear of the center.
 Checks run on request. Back up before resetting.
 == Проверка по запросу. Сохраните копию перед сбросом.
 
-Search starts empty. Try a setting name in either language.
-== Поиск изначально пуст. Введите название на русском или английском.
-
 Performance impact depends on setup and has not been measured separately.
 == Влияние на производительность зависит от системы и отдельно не измерялось.
-
-History and markers start on. Alerts are off. Alerts reuse browser results.
-== История и метки включены. Оповещения выключены и используют данные браузера.
 
 Competitive
 == Спортивный
@@ -3941,9 +3863,6 @@ Team+ X
 
 Team+ Y
 == Team+ по Y
-
-Favorites and recent
-== Избранное и встречи
 
 Friends and clans
 == Друзья и кланы
@@ -3995,15 +3914,6 @@ Soft interface sounds
 
 Optional clicks at 30% UI volume by default. Change categories in Audio+.
 == По умолчанию громкость 30%. Выбрать звуки можно в Audio+.
-
-Type any nickname in the heart panel. Exact matches come first.
-== Введите ник в панели с сердцем. Сначала идут точные совпадения.
-
-Search ignores filters and uses available lists only. No offline lookup.
-== Фильтры не учитываются. Поиск только по спискам серверов, без офлайн-профилей.
-
-Local search starts after 150 ms. No requests while typing.
-== Поиск через 150 мс после ввода. Без сетевых запросов.
 
 Warm-up
 == Прогрев
@@ -4070,9 +3980,6 @@ Share of elapsed time includes waits. GPU time is unavailable.
 
 Stop to review up to eight 1 s windows. Capture adds overhead.
 == После остановки доступны 8 интервалов по 1 с. Замеры создают нагрузку.
-
-Profiler is off by default. Enable briefly to locate CPU-side costs.
-== Профайлер по умолчанию выключен. Включайте ненадолго для поиска затрат CPU.
 
 Skins7
 == Скины 0.7
@@ -4290,14 +4197,8 @@ Stop profiler first
 U/s and R/s are calls per second. Share includes waits.
 == U/s и R/s — вызовы в секунду. Доля учитывает ожидание.
 
-BlackBox and alerts default off. Enable to review spikes in RAM.
-== BlackBox и уведомления выключены. История хранится в памяти.
-
 Use ero_why_lag for the last 5 s. Causes are estimates.
 == ero_why_lag анализирует 5 с. Причины предположительные.
-
-Optimizer
-== Оптимизатор
 
 CPU threads
 == Потоки CPU
@@ -4364,18 +4265,6 @@ One backup. Applying replaces the previous undo point.
 
 Check UI performance in Benchmark. Game FPS may differ.
 == Проверьте меню во вкладке «Тест». В игре FPS может отличаться.
-
-Optimizer: Balanced preview only. Confirm offline to change settings.
-== Оптимизатор: сначала показан баланс. Подтверждение вне игры.
-
-FPS caps: Competitive 240, Balanced 144, Quality unlimited, Low-End 60.
-== Лимиты FPS: соревнование 240, баланс 144, качество без лимита, слабый ПК 60.
-
-Try a sustainable cap. VSync and update limits still apply. Gains unknown.
-== Выбирайте устойчивый FPS. VSync и лимит обновлений остаются. Прирост неизвестен.
-
-Undo restores the last change after normal exit. Manual edits take priority.
-== Откат сохраняется при штатном выходе. Ручные правки имеют приоритет.
 
 Window inactive or restored (Alt+Tab / minimize).
 == Потеря или возврат фокуса (Alt+Tab / сворачивание).
@@ -4454,9 +4343,6 @@ Diagnostics+: select a 100 ms window within 60 s. Local RAM only.
 
 Ping uses smoothed samples. Focus and loading are separate events.
 == База пинга сглажена. Смена фокуса и загрузка отмечены отдельно.
-
-Copy shares no names or addresses. Confidence is an estimate.
-== В копии нет имён и адресов. Уверенность приблизительная.
 
 Local frame
 == Кадр на ПК
@@ -4551,12 +4437,6 @@ Baseline is your usual ping. Variation tracks changes.
 60 s history · age / peak / type
 == История за 60 с · давность / пик / тип
 
-Advisor explains the selected event. Confidence rates the pattern, not the cause.
-== Совет относится к выбранному событию. Уверенность отражает признаки, а не причину.
-
-Try one change at a time after the run. Compare on the same map.
-== После забега меняйте по одному параметру. Сравнивайте на той же карте.
-
 Stable for 30 seconds.
 == 30 секунд без скачков.
 
@@ -4595,12 +4475,6 @@ What to try
 
 Only changed ping values count. Old samples expire.
 == Учитываются только изменения пинга. Старые замеры исключаются.
-
-Use ero_why_lag for the last 30 s. Causes are estimates.
-== ero_why_lag анализирует 30 с. Причины предположительные.
-
-Diagnostics+: select a 100 ms window within 120 s. Local RAM only.
-== Diagnostics+: выберите интервал 100 мс за 120 с. Только в памяти.
 
 Library
 == Библиотека
@@ -4655,15 +4529,6 @@ Download history
 
 Retry
 == Повторить
-
-Library searches local PNGs by name or author, even offline.
-== Библиотека ищет локальные PNG по имени или автору даже без сети.
-
-Refresh after adding files. Open a card to preview a resource.
-== Обновите список после добавления файлов. Для предпросмотра откройте карточку ресурса.
-
-Downloads: retry, clear cache or cycle its limit. Zero disables caching.
-== В загрузках можно повторить скачивание, очистить кэш и менять лимит. Ноль отключает кэш.
 
 Collections
 == Коллекции
@@ -4734,12 +4599,6 @@ Invalid file name
 Checking pack
 == Проверка пакета
 
-Collections save appearance and Profiles+ visuals. Apply separately.
-== Коллекции хранят оформление и визуальные настройки Profiles+. Применяются отдельно.
-
-Preview .eropack before importing. Restore returns the previous slot.
-== Проверьте состав .eropack перед импортом. Копия вернёт прошлое содержимое слота.
-
 Ero Gores Mode
 == Режим Ero Gores
 
@@ -4799,14 +4658,8 @@ On
 
 
 
-Profiles set the Fast Input offset. Classic uses the original setting.
-== Профили задают смещение Fast Input. Классика сохраняет исходную настройку.
-
 Filter held-key repeats only. A release always permits a new press.
 == Фильтр действует лишь при удержании. После отпускания нажатие проходит сразу.
-
-Hover over a profile for help. Smart Tooltips can be switched off in Input+.
-== Для справки наведите курсор на профиль. Подсказки отключаются в Input+.
 
 Input Debounce
 == Фильтр повторов
@@ -4853,9 +4706,6 @@ Snap Tap · affects only simultaneous left and right presses.
 Show explanations when hovering over Input+ controls.
 == Показывать пояснения при наведении на элементы Input+.
 
-Subtick 2.0 captures manual aim. Snap Tap delay applies only while both directions are held.
-== Subtick 2.0 фиксирует ручной прицел. Задержка Snap Tap работает при удержании обеих сторон.
-
 Left
 == Влево
 
@@ -4880,9 +4730,6 @@ Try direct binds here. Offset changes prediction only.
 Last UI dispatch: %.2f µs. Excludes device and display latency.
 == Обработка в интерфейсе — %.2f мкс. Без задержки устройства и экрана.
 
-Offline Input Tester measures UI dispatch only. Prediction Offset is visual lead.
-== Тестер офлайн измеряет обработку в интерфейсе. Смещение задаёт визуальное опережение.
-
 Responsive
 == Отзывчивый
 
@@ -4895,21 +4742,6 @@ Classic restores the existing smoothing settings.
 Enable AntiPing and player prediction in DDNet settings.
 == Включите AntiPing и предсказание игроков в настройках DDNet.
 
-Smart Smoothing affects other players only. The hook follows the rendered tee.
-== Сглаживание только для других игроков. Крюк привязан к видимой позиции персонажа.
-
-Jitter Control 2.0 distinguishes single spikes from repeated instability.
-== Jitter Control 2.0 отличает одиночные скачки от повторяющихся сбоев.
-
-Recovery ends within 65 ms of the last correction. Teleports reset it.
-== Восстановление занимает до 65 мс после последней поправки. Телепорт сбрасывает её.
-
-
-RTT is round-trip time. Jitter describes its variation.
-== RTT — время пути туда и обратно. Джиттер показывает его колебания.
-
-Prediction Offset is visual lead. Extra margin can add latency.
-== Prediction Offset — визуальное опережение. Запас может добавить задержку.
 
 Auto Margin 2.1 · Automatic
 == Auto Margin 2.1 · Автоматически
@@ -4928,9 +4760,6 @@ Manual: %d ms · Engine target: %d ms
 
 This server fixes the margin at 10 ms.
 == На этом сервере запас фиксирован — 10 мс.
-
-Auto Margin 2.1 ignores isolated spikes. Manual restores the saved margin.
-== Auto Margin 2.1 пропускает одиночные скачки. Ручной режим возвращает заданный запас.
 
 Adaptive: up to 20 units and 65 ms. Repeated jitter gets more smoothing.
 == Адаптивный — до 20 единиц и 65 мс. При частых скачках сглаживание усиливается.
@@ -4989,9 +4818,6 @@ Result saved locally.
 Run interrupted. Previous results kept.
 == Замер прерван. Прежние результаты сохранены.
 
-Regional Profiles · save current network settings
-== Региональные профили · сохранение текущих сетевых настроек
-
 Europe
 == Европа
 
@@ -5027,15 +4853,6 @@ Compare runs on the same server. Lower packet age alone proves no speedup.
 
 Open Network Monitor from Diagnostics+ or AntiPing. No extra probes are sent.
 == Откройте монитор сети из Diagnostics+ или AntiPing. Дополнительных запросов нет.
-
-RTT uses a verified reply. Jitter tracks changes in reported ping.
-== RTT измеряется по проверенному ответу. Джиттер отражает изменения пинга от сервера.
-
-Run each profile for 30 s. Compare average and peak packet age under similar conditions.
-== Замерьте каждый профиль за 30 с. Сравните среднее и пик времени без пакетов в сходных условиях.
-
-The table shows mean jitter and margin. Prediction does not measure input latency.
-== Таблица показывает средние джиттер и запас. Предсказание не измеряет задержку ввода.
 
 Open Ero Chat+ → Chat translation
 == Откройте Ero Chat+ → Перевод чата
@@ -5135,15 +4952,6 @@ Translation unavailable. Check the server and language.
 
 Chat translation
 == Перевод чата
-
-Choose a trusted LibreTranslate server in Ero Chat+. Consent lasts for this session.
-== Выберите доверенный сервер LibreTranslate в Ero Chat+. Разрешение действует один сеанс.
-
-The server detects the language. Choose separate targets for chat and drafts.
-== Сервер определяет язык. Для входящих и исходящих можно выбрать разные языки.
-
-Only public player messages are translated. Never include secrets in a draft.
-== Из входящих переводятся только общие сообщения игроков. Не вводите секреты в черновик.
 
 Arabic
 == Арабский
@@ -5267,9 +5075,6 @@ Input
 
 Advanced settings
 == Расширенные настройки
-
-Play feedback when adjusting Performance+ controls.
-== Воспроизводить звуки при настройке Performance+.
 
 Component profiler · recording
 == Профайлер компонентов · идёт запись
@@ -5445,9 +5250,6 @@ Expand
 Collapse
 == Свернуть
 
-Run Review
-== Обзор попыток
-
 Finish summary
 == Итог после финиша
 
@@ -5478,38 +5280,11 @@ Show local visits and recorded results for recognized map votes.
 Session restored from the last checkpoint.
 == Сессия восстановлена из последней копии.
 
-Waiting for a race timer or finish.
-== Ожидание таймера или финиша.
-
-%.2f s
-== %.2f с
-
 %.3f s
 == %.3f с
 
-%d · %.2f s
-== %d · %.2f с
-
 Finished
 == Пройдена
-
-Interrupted
-== Прервана
-
-Attempt %s · Finish %s
-== Попытка %s · Финиш %s
-
-Freezes %s · Restarts %s
-== Заморозки %s · Перезапуски %s
-
-Previous finish · %+.3f s
-== К прошлому финишу · %+.3f с
-
-Previous attempt · %+.3f s
-== К прошлой попытке · %+.3f с
-
-Finish %.3f s · Freezes %s
-== Финиш %.3f с · Заморозки %s
 
 Quick Return · connection interrupted
 == Связь прервана · Быстрый возврат
@@ -5522,15 +5297,6 @@ Local best %s · %s
 
 Unknown
 == Нет данных
-
-Review uses server timers and finishes. Restarts count new attempts on the same visit.
-== Обзор использует таймер и финиши сервера. Повторный старт до финиша считается перезапуском.
-
-Return is manual. Recovery restores local statistics only, never player position.
-== Возврат вручную. Восстанавливается только статистика. Позицию определяет сервер.
-
-Votes use local map names and the last 64 attempts. A dash means unavailable.
-== Карты сверяются по названию. Учитываются 64 последние попытки. Прочерк означает отсутствие данных.
 
 Server browser
 == Серверы
@@ -5691,12 +5457,6 @@ Use A-Z, 0-9, _ or - and the .opus extension.
 ero-audio · mono Opus · 10–1000 ms · 64 KiB
 == ero-audio · моно Opus · 10–1000 мс · 64 КиБ
 
-Choose a pack or cycle the pack beside each event. Classic restores DDNet.
-== Выберите набор для всех звуков или для каждого события. Classic возвращает звуки DDNet.
-
-Select an event, open Folder, copy a mono .opus file there and enter its filename.
-== Выберите событие, нажмите «Папка», скопируйте туда монофайл .opus и введите имя файла.
-
 TAB · Classic
 == TAB · Классический
 
@@ -5790,12 +5550,6 @@ Gores · mouse wheel
 Left mouse (+fire): select hammer, strike once, return to gun. No repeats or auto-aim. Main player only. Disabled while copying to Dummy.
 == ЛКМ (+fire) выбирает молоток, наносит один удар и возвращает пистолет. Без повторов и автоприцела. Только основной игрок, без копирования на Dummy.
 
-Input · Gores 2.2: left click hits once with the hammer, then selects the gun.
-== Ввод · Gores 2.2. ЛКМ — один удар молотком и возврат на пистолет.
-
-Separate wheel mode: hammer / gun, 90 ms guard. Both modes default off.
-== Колесо отдельно меняет молоток и пистолет. Пауза 90 мс. Оба режима по умолчанию выключены.
-
 Chat cursor
 == Курсор чата
 
@@ -5816,9 +5570,6 @@ Finish your chat draft first.
 
 Enter the recipient manually.
 == Введите получателя вручную.
-
-Bind Chat cursor in Controls. Right-click a line, scroll with the wheel, Esc to exit.
-== Назначьте «Курсор чата» в управлении. ПКМ — меню, колесо — история, Esc — выход.
 
 Updates
 == Обновления
@@ -5905,26 +5656,14 @@ Recovery
 Error diagnostics
 == Диагностика ошибок
 
-Feature guides
-== Руководства по функциям
-
 Performance
 == Производительность
-
-Market
-== Маркет
 
 Chat cursor · Controls
 == Курсор чата · Управление
 
 Cycle built-in, favorite and imported backgrounds.
 == Переключение встроенных, избранных и импортированных фонов.
-
-Search guides
-== Поиск по руководствам
-
-Open Performance → Network Monitor to see existing measurements.
-== Замеры доступны в разделе «Производительность → Мониторинг сети».
 
 Not bound
 == Не назначено
@@ -5992,18 +5731,6 @@ Wait for a slot
 Server full · retry in %d s
 == Сервер заполнен · повтор через %d с
 
-Nameplate logo
-== Логотип у ника
-
-Ero Presence unavailable
-== Ero Presence недоступен
-
-Optional. Sends a temporary session ID, slot and hashes of the server and player details every 20 seconds.
-== По желанию. Каждые 20 с отправляет временный ID сессии, слот и хеши сервера и данных игрока.
-
-BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
-== BestClient вдохновил идею Ero Presence. Код и графика EroClient разработаны самостоятельно.
-
 Standard
 == Стандартный
 
@@ -6012,15 +5739,6 @@ Expressive
 
 Motion speed
 == Скорость анимаций
-
-Standard at 100% is recommended and enabled by default.
-== Рекомендуем стандартный режим и скорость 100%. Это настройки по умолчанию.
-
-Off is instant. Minimal is quick. Expressive staggers menu buttons.
-== Без анимаций переходы мгновенные. В минимальном режиме они быстрые, в выразительном кнопки появляются по очереди.
-
-Higher speed shortens UI transitions. FPS impact is unknown.
-== Чем выше скорость, тем короче переходы. Влияние на FPS не измерено.
 
 Update download failed
 == Не удалось скачать обновление
@@ -6310,30 +6028,6 @@ Inspect differences before confirming a module reset.
 Check local files and settings for problems.
 == Проверьте локальные файлы и настройки на ошибки.
 
-Search guides by feature name.
-== Ищите инструкции по названию функции.
-
-Review friend features and privacy options.
-== Просмотрите возможности списка друзей и настройки приватности.
-
-Learn how to interpret frame and network samples.
-== Узнайте, как читать показатели кадров и сети.
-
-Review asset installation and recovery steps.
-== Изучите установку и восстановление ресурсов.
-
-Review what gets sent to the translation service.
-== Проверьте, что передаётся сервису перевода.
-
-Learn how to read network variation.
-== Узнайте, что означают колебания задержки.
-
-Compare smoothing and prediction options.
-== Сравните параметры сглаживания и предсказания.
-
-Review input settings and the offline tester.
-== Изучите настройки ввода и автономный тестер.
-
 Details
 == Подробности
 
@@ -6354,9 +6048,6 @@ Reset section
 
 More settings
 == Дополнительные настройки
-
-Ero Guide
-== Справка Ero
 
 Fast Input · local prediction
 == Fast Input · локальное предсказание
@@ -6417,21 +6108,6 @@ Autumn
 
 Winter
 == Зима
-
-Network Monitor 2.0  /  Latency Benchmark
-== Мониторинг сети · тест задержки
-
-Gameplay  /  AntiPing
-== Игра · компенсация задержки
-
-Gameplay  /  Input
-== Игра · ввод
-
-Market 3.0
-== Магазин 3.0
-
-Ero Friends
-== Друзья Ero
 
 Ero Motion 2.0
 == Анимации Ero Motion 2.0
@@ -6661,9 +6337,6 @@ Triple click
 Click again to fire. Select the hammer to return.
 == Следующий клик — выстрел. Для возврата выберите молоток.
 
-Optional double or triple click selects the gun. Fire manually.
-== Двойной или тройной клик выбирает пистолет. Стрельба вручную.
-
 Search skins
 == Поиск скинов
 
@@ -6721,20 +6394,8 @@ Click to cycle
 Key bindings
 == Назначение клавиш
 
-Guide
-== Справка
-
 Sound packs
 == Звуковые наборы
-
-Overview
-== Обзор
-
-Quick messages and bindings
-== Быстрые сообщения и клавиши
-
-Monitoring sounds
-== Звуки мониторинга
 
 Anchor
 == Привязка
@@ -6777,9 +6438,6 @@ Visual offset only. Requires server zoom permission.
 
 Velocity Camera
 == Смещение по скорости
-
-Camera Stabilizer
-== Стабилизация
 
 Freeze Camera
 == Отключать при заморозке
@@ -7060,18 +6718,6 @@ My sound
 Game volume
 == Громкость игры
 
-Interface volume
-== Громкость интерфейса
-
-Buttons and keys
-== Кнопки и клавиши
-
-Gameplay key sounds
-== Звуки клавиш в игре
-
-Off by default. Plays on key presses outside chat and menus.
-== По умолчанию выключено. Клавиши звучат в игре вне чата и меню.
-
 My Tee
 == Мой Tee
 
@@ -7185,3 +6831,27 @@ Change team
 
 Leave the current run and change team?
 == Прервать прохождение и сменить команду?
+
+Separate FPS and ping indicators take priority over this panel.
+== Отдельные индикаторы FPS и пинга имеют приоритет над этой панелью.
+
+Session settings
+== Настройки сессии
+
+Enable outlines in TClient first
+== Сначала включите обводку в TClient
+
+Ero scoreboard
+== Табло Ero
+
+Disable to use the classic scoreboard.
+== Отключите для возврата к классическому табло.
+
+Alerts reuse browser results.
+== Оповещения используют результаты браузера.
+
+Font
+== Шрифт
+
+Finish
+== Финиш

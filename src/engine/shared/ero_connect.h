@@ -17,18 +17,24 @@ namespace EroConnect
 		Attempts = 0;
 		Deadline = 0;
 	}
+	// The legacy default (120) was unused in EroClient. Keep existing retry
+	// intervals until the user edits the unified timeout.
+	inline int Delay()
+	{
+		return g_Config.m_ClReconnectTimeout == 120 ? g_Config.m_EroRetryDelay : g_Config.m_ClReconnectTimeout;
+	}
 	// Snapshot only the transport-confirmed loss of an established session.
 	inline bool TimeoutNotice = false;
 	inline int64_t Schedule(bool LocalLoss, bool WasPlaying)
 	{
 		TimeoutNotice = LocalLoss && WasPlaying;
 		Deadline = 0;
-		if(!LocalLoss || (!WasPlaying && !Attempts) || !g_Config.m_EroReconnect || Attempts >= g_Config.m_EroRetryLimit)
+		if(!LocalLoss || (!WasPlaying && !Attempts) || !g_Config.m_EroReconnect || Delay() <= 0 || Attempts >= g_Config.m_EroRetryLimit)
 		{
 			Reset();
 			return 0;
 		}
-		return time_get() + time_freq() * g_Config.m_EroRetryDelay;
+		return time_get() + time_freq() * Delay();
 	}
 }
 #endif

@@ -68,9 +68,8 @@ namespace EroSession
 	inline int64_t LastTime = 0, NextPing = 0, NextSave = 0;
 	inline constexpr const char *File = "ero_sessions_v1.dat";
 	inline bool Dirty = false, Damaged = false;
-	enum EOption { REVIEW, SUMMARY, QUICK_RETURN, RECOVERY, PREVIEW, NUM_OPTIONS };
+	enum EOption { RESERVED, SUMMARY, QUICK_RETURN, RECOVERY, PREVIEW, NUM_OPTIONS };
 	inline bool Enabled[NUM_OPTIONS] = {false, true, false, true, false};
-	inline EroReview::CTracker Tracker;
 	inline EroReview::CArchive Reviews;
 	inline int64_t SummaryUntil = 0;
 	inline bool Offer = false, Restored = false;
@@ -95,23 +94,16 @@ namespace EroSession
 			return true;
 		}
 	};
-	inline void Interrupt(bool Restart)
-	{
-		if(Tracker.Active())
-		{
-			Tracker.Interrupt(Reviews, Restart);
-		}
-	}
 	inline void Finish(int Time)
 	{
 		if(!Online || Current.m_Maps.empty() || Time <= 0)
 			return;
-		if(Enabled[REVIEW])
-		{
-			if(!Tracker.Finish(Reviews, LastMap, Time))
-				return;
-			SummaryUntil = time_get() + 6 * time_freq();
-		}
+		EroReview::CAttempt Result{};
+		str_copy(Result.m_aMap, LastMap);
+		Result.m_Elapsed = Result.m_Freezes = Result.m_FrozenMs = Result.m_Restarts = -1;
+		Result.m_Finish = Time;
+		Reviews.Push(Result);
+		SummaryUntil = time_get() + 6 * time_freq();
 		Current.Finish();
 		Dirty = true;
 	}
@@ -134,8 +126,6 @@ namespace EroSession
 			Live.m_Sum = Current.m_Sum;
 			Live.m_Maps = Current.m_Maps;
 			Snapshot.m_Log = Reviews;
-			if(Tracker.Active() && Enabled[RECOVERY])
-				Snapshot.m_Log.Push(Tracker.m_Run);
 			Snapshot.m_Online = Online;
 			str_copy(Snapshot.m_aServer, Server);
 			str_copy(Snapshot.m_aMap, LastMap);
@@ -360,8 +350,6 @@ namespace EroSession
 		if(Online)
 		{
 			Advance(T);
-			Interrupt(false);
-			Tracker = {};
 			SummaryUntil = 0;
 			Online = false;
 			Save(Storage);

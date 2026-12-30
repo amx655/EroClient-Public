@@ -629,36 +629,6 @@ namespace EroBg
 			PendingPath[0] = 0;
 		}
 	}
-	void Tick(CGameClient *G)
-	{
-		static bool Startup = true;
-		static double Elapsed = 0;
-		static int Mode = -1;
-		if(Mode != g_Config.m_EroBgCycle)
-		{
-			Mode = g_Config.m_EroBgCycle;
-			Elapsed = 0;
-		}
-		bool Due = Startup && Mode == 1;
-		Startup = false;
-		if(Mode >= 2)
-		{
-			Elapsed += std::clamp(double(G->Client()->RenderFrameTime()), 0., .5);
-			if(Elapsed >= (Mode == 2 ? 900 : 1800))
-			{
-				Elapsed = 0;
-				Due = true;
-			}
-		}
-		if(!Due)
-			return;
-		int Candidates[19], Count = 0;
-		for(int I = 0; I < 19; ++I)
-			if((g_Config.m_EroBgFavorites & (1 << I)) && Available(I) && g_Config.m_EroHomeScene != I)
-				Candidates[Count++] = I;
-		if(Count)
-			Select(Candidates[time_get() % Count]);
-	}
 	static void Release(CGameClient *G)
 	{
 		if(s_Background.IsValid() && !s_Background.IsNullTexture())

@@ -790,10 +790,6 @@ void CGameClient::OnInput(const IInput::CEvent &Event)
 	}
 	if(Start)
 		Tester.m_DispatchNs = time_get_nanoseconds().count() - Start;
-	if(g_Config.m_EroKeySounds && (Event.m_Flags & IInput::FLAG_PRESS) && !(Event.m_Flags & IInput::FLAG_REPEAT) &&
-		Event.m_Key >= KEY_FIRST && Event.m_Key < KEY_MOUSE_1 && Client()->State() == IClient::STATE_ONLINE &&
-		WindowFocused() && !m_Menus.IsActive() && !m_Chat.IsActive() && !m_GameConsole.IsActive() && !m_Spectator.IsActive())
-		EroExperience::KeySound(this);
 }
 
 void CGameClient::OnDummySwap()
@@ -1600,8 +1596,6 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 	else if(MsgId == NETMSGTYPE_SV_KILLMSG)
 	{
 		CNetMsg_Sv_KillMsg *pMsg = (CNetMsg_Sv_KillMsg *)pRawMsg;
-		if(EroSession::Online && pMsg->m_Victim == EroSession::Tracker.m_Owner)
-			EroSession::Interrupt(true);
 		// reset character prediction
 		if(!(m_GameWorld.m_WorldConfig.m_IsFNG && pMsg->m_Weapon == WEAPON_LASER))
 		{
@@ -1641,8 +1635,6 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 	else if(MsgId == NETMSGTYPE_SV_KILLMSGTEAM)
 	{
 		CNetMsg_Sv_KillMsgTeam *pMsg = (CNetMsg_Sv_KillMsgTeam *)pRawMsg;
-		if(EroSession::Online && EroSession::Tracker.Active() && m_Teams.Team(EroSession::Tracker.m_Owner) == pMsg->m_Team)
-			EroSession::Interrupt(true);
 
 		// reset prediction
 		std::vector<std::pair<int, int>> vStrongWeakSorted;
@@ -2932,22 +2924,6 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		}
 	}
 
-	if(EroSession::Online && EroSession::Enabled[EroSession::REVIEW])
-	{
-		const auto *pInfo = m_Snap.m_pGameInfoObj;
-		const int Id = m_Snap.m_LocalClientId;
-		if(DummySwapped || m_Snap.m_SpecInfo.m_Active)
-			EroSession::Interrupt(false);
-		else if(Id >= 0 && Id < MAX_CLIENTS && pInfo && m_Snap.m_pLocalCharacter && !(pInfo->m_GameStateFlags & GAMESTATEFLAG_PAUSED))
-		{
-			const int Tick = Client()->GameTick(g_Config.m_ClDummy);
-			const auto &Chr = m_Snap.m_aCharacters[Id];
-			const bool Timed = (pInfo->m_GameStateFlags & GAMESTATEFLAG_RACETIME) && pInfo->m_WarmupTimer <= 0 && pInfo->m_WarmupTimer >= -Tick;
-			const int End = Chr.m_HasExtendedData ? Chr.m_ExtendedData.m_FreezeEnd : 0;
-			EroSession::Tracker.Sample(EroSession::Reviews, EroSession::LastMap, Id, Tick, Client()->GameTickSpeed(),
-				Timed ? -pInfo->m_WarmupTimer : -1, Chr.m_HasExtendedData, End == -1 || End > Tick);
-		}
-	}
 
 	// Record m_LastRaceTick for g_Config.m_ClConfirmDisconnect/QuitTime
 	if(m_GameInfo.m_Race &&

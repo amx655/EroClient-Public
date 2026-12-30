@@ -290,9 +290,14 @@ namespace EroPerf
 			s_Read = s_Low = s_Bin = 0;
 			s_Active = false;
 		}
+		int VisibleMetrics()
+		{
+			// Standalone widgets take precedence without rewriting saved monitor choices.
+			return g_Config.m_EroPerfMetrics & ~(EroWidgets::Enabled(0) ? FPS : 0) & ~(EroWidgets::Enabled(2) ? PING : 0);
+		}
 		void Sample(CGameClient *G)
 		{
-			const int Mask = g_Config.m_EroPerfMetrics;
+			const int Mask = VisibleMetrics();
 			if(!g_Config.m_EroPerfEnabled || !Mask)
 			{
 				if(s_Active)
@@ -374,7 +379,7 @@ namespace EroPerf
 	}
 	void Draw(CGameClient *G, CUIRect Area, bool Preview, float Fade, const int *Layout, CUIRect *Bounds)
 	{
-		const int Mask = Preview && !g_Config.m_EroPerfMetrics ? FPS : g_Config.m_EroPerfMetrics;
+		const int Mask = Preview && !Layout ? (g_Config.m_EroPerfMetrics ? g_Config.m_EroPerfMetrics : FPS) : VisibleMetrics();
 		if(!Mask || Fade <= 0)
 			return;
 		const auto &D = Preview && !s_Active ? Example() : s_Data;
@@ -2563,20 +2568,7 @@ void CHud::OnRender()
 		s_Progress.Interrupt();
 	else if(Snap.m_pLocalCharacter && (pInfo->m_GameStateFlags & GAMESTATEFLAG_RACETIME) && pInfo->m_WarmupTimer <= 0 && pInfo->m_WarmupTimer >= -Tick)
 	{
-		auto *pMap = Collision();
-		const int Tiles = pMap->GetWidth() * pMap->GetHeight();
-		auto Checkpoint = [&](int Index) {
-			return std::max(pMap->IsTimeCheckpoint(Index), pMap->IsFrontTimeCheckpoint(Index));
-		};
-		// Amortize map inspection so a large map never blocks the first frame.
-		for(int n = 0; n < 1024 && s_Progress.m_Scanned < Tiles; ++n)
-		{
-			const int Cp = Checkpoint(s_Progress.m_Scanned++);
-			if(Cp >= 0 && Cp < 25)
-				s_Progress.m_Mask |= 1u << Cp;
-		}
-		const vec2 Pos(Snap.m_pLocalCharacter->m_X, Snap.m_pLocalCharacter->m_Y);
-		s_Progress.Observe(Snap.m_LocalClientId, -pInfo->m_WarmupTimer, Tick, Hz, Pos.x, Pos.y, Checkpoint(pMap->GetPureMapIndex(Pos)), s_Progress.m_Scanned == Tiles);
+		s_Progress.Observe(Snap.m_LocalClientId, -pInfo->m_WarmupTimer, Tick);
 	}
 	else if(s_Progress.m_Finished < 0 || Tick - s_Progress.m_Finished > 3 * Hz)
 		s_Progress.Interrupt();
@@ -2675,7 +2667,7 @@ void CHud::OnRender()
 			if(s_Progress.m_Value < 0)
 				str_format(aProgress, sizeof(aProgress), "%s —", Localize("Map progress"));
 			else
-				str_format(aProgress, sizeof(aProgress), "%s %s%d%%", Localize("Map progress"), s_Progress.m_Value == 100 ? "" : "~", s_Progress.m_Value);
+				str_format(aProgress, sizeof(aProgress), "%s %d%%", Localize("Map progress"), s_Progress.m_Value);
 			EroWidgets::Draw(TextRender(), Area, 8, aProgress);
 		}
 		if((EroWidgets::Enabled(9) || EroWidgets::Enabled(10)) && Local >= 0 && GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active)
@@ -2756,10 +2748,8 @@ void CHud::OnRender()
 			EroSession::SummaryUntil > time_get() && EroSession::Reviews.m_aRuns[0].m_Finish)
 		{
 			const auto &A = EroSession::Reviews.m_aRuns[0];
-			char aLine[192], aFrozen[48] = "—";
-			if(A.m_Freezes >= 0)
-				str_format(aFrozen, sizeof(aFrozen), Localize("%d · %.2f s"), A.m_Freezes, A.m_FrozenMs / 1000.);
-			str_format(aLine, sizeof(aLine), Localize("Finish %.3f s · Freezes %s"), A.m_Finish / 1000., aFrozen);
+			char aLine[96];
+			str_format(aLine, sizeof(aLine), "%s %.3f s", Localize("Finish"), A.m_Finish / 1000.f);
 			const float Width = std::min(178.f, m_Width - 10);
 			CUIRect Summary{(m_Width - Width) / 2, 224, Width, 13};
 			const float Fade = EroThemes::NoticeOpacity(6.f - float(EroSession::SummaryUntil - time_get()) / time_freq(), 6.f);

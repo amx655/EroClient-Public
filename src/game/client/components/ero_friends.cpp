@@ -270,16 +270,15 @@ namespace EroFriends
 			Seen = EroContactsRevision;
 			Rebuild = true;
 		}
-		std::set<Key> Present, Hidden;
+		std::set<Key> Present;
 		std::string Address;
 		void Observe(CGameClient *G)
 		{
 			auto *C = G->Client();
-			if(C->State() != IClient::STATE_ONLINE || (!A.Options[2] && (!A.Options[0] || A.Options[5])))
+			if(C->State() != IClient::STATE_ONLINE || !A.Options[0] || A.Options[5])
 			{
 				Address.clear();
 				Present.clear();
-				Hidden.clear();
 				return;
 			}
 			if(G->m_Snap.m_LocalClientId < 0)
@@ -290,11 +289,9 @@ namespace EroFriends
 			{
 				Address = S.m_aAddress;
 				Present.clear();
-				Hidden.clear();
 			}
 			static std::set<Key> Current;
 			Current.clear();
-			const auto Stamp = time_timestamp();
 			for(int i = 0; i < MAX_CLIENTS; i++)
 			{
 				const auto &P = G->m_aClients[i];
@@ -308,36 +305,10 @@ namespace EroFriends
 					Current.insert(K);
 				if(!First && !WasHere && P.m_Friend)
 					Notice(G, Localize("Joined this server"), P.m_aName, true);
-				if(!A.Options[2] || Hidden.count(K))
-					continue;
-				unsigned j = 0;
-				while(j < A.Count && (K.first != A.Recent[j].Name || K.second != A.Recent[j].Clan))
-					++j;
-				if(j < A.Count && WasHere && Stamp - A.Recent[j].Time < 60)
-					continue;
-				if(j == A.Count && A.Count < 100)
-					++A.Count;
-				for(unsigned k = std::min(j, 99u); k; k--)
-					A.Recent[k] = A.Recent[k - 1];
-				auto &R = A.Recent[0];
-				str_copy(R.Name, P.m_aName);
-				str_copy(R.Clan, P.m_aClan);
-				str_copy(R.Server, S.m_aName);
-				R.Time = Stamp;
-				Changed();
 			}
 			for(auto &K : Present)
 				if(!Current.count(K))
 				{
-					Hidden.erase(K);
-					if(A.Options[2])
-						for(unsigned i = 0; i < A.Count; i++)
-							if(A.Recent[i].Id() == K)
-							{
-								A.Recent[i].Time = Stamp;
-								Changed();
-								break;
-							}
 					if(G->Friends()->IsFriend(K.first.c_str(), K.second.c_str(), true))
 						Notice(G, Localize("Left this server"), K.first.c_str(), true);
 				}
@@ -371,7 +342,6 @@ namespace EroFriends
 	}
 	void Update(CGameClient *G, bool Shutdown)
 	{
-		EroPresence::Update(G, Shutdown);
 		static double Next = 0, Scan = 0;
 		static int Ignore = -1;
 		if(!Shutdown && Now() >= Next)
@@ -483,7 +453,6 @@ namespace EroFriends
 		{
 			CGameClient *G;
 			Key K;
-			bool Recent;
 			int PlayerId;
 			double Start;
 			Motion Buttons[6];
@@ -532,33 +501,19 @@ namespace EroFriends
 				G->Input()->SetClipboardText(L);
 			else if(Known && B(3, Favorites.count(Saved(G, K)) ? Localize("Remove from favorites") : Localize("Add to favorites")))
 				Star(G, K);
-			else if(C.Recent && B(4, Localize("Forget meeting")))
-			{
-				for(unsigned i = 0; i < A.Count; i++)
-					if(A.Recent[i].Id() == K)
-					{
-						std::move(A.Recent + i + 1, A.Recent + A.Count, A.Recent + i);
-						A.Recent[--A.Count] = {};
-						if(Present.count(K))
-							Hidden.insert(K);
-						Changed();
-						break;
-					}
-			}
 			else
 				return CUi::POPUP_KEEP_OPEN;
 			return CUi::POPUP_CLOSE_CURRENT;
 		}
 	}
-	void Popup(CGameClient *G, const char *Name, const char *Clan, bool Recent, int PlayerId)
+	void Popup(CGameClient *G, const char *Name, const char *Clan, int PlayerId)
 	{
 		Menu.G = G;
 		Menu.K = {Name, Clan};
 		Menu.Start = Now();
-		Menu.Recent = Recent;
 		Menu.PlayerId = PlayerId;
 		auto U = G->Ui();
-		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, PlayerId >= 0 ? 139 : 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true)) + int(Recent)), &Menu, Actions);
+		U->DoPopupMenu(&Menu, U->MouseX(), U->MouseY(), 172, PlayerId >= 0 ? 139 : 39 + 25 * (2 + int(*Clan != 0) + int(G->Friends()->IsFriend(Name, Clan, true))), &Menu, Actions);
 	}
 	void Extra(CGameClient *G, CUIRect R, const char *Name, const char *Clan)
 	{
@@ -654,10 +609,9 @@ namespace EroFriends
 		{
 			Key K;
 			const Server *S;
-			int History;
 			bool Fav;
 			Motion Hover, Heart, Join, More;
-			Row(const Key &Id, const Server *Location, int Index, bool Favorite) : K(Id), S(Location), History(Index), Fav(Favorite) {}
+			Row(const Key &Id, const Server *Location, bool Favorite) : K(Id), S(Location), Fav(Favorite) {}
 		};
 		std::vector<Row> Rows;
 		int Tab = 0;
@@ -665,16 +619,6 @@ namespace EroFriends
 		{
 			Rows.clear();
 			auto Match = [&](const Key &K) { return !*Q || str_utf8_find_nocase(K.first.c_str(), Q) || str_utf8_find_nocase(K.second.c_str(), Q); };
-			if(Tab == 3)
-			{
-				for(unsigned i = 0; i < A.Count; i++)
-				{
-					auto K = A.Recent[i].Id();
-					if(Match(K))
-						Rows.emplace_back(K, nullptr, i, Favorites.count(Saved(G, K)));
-				}
-			}
-			else
 			{
 				for(auto &[K, V] : Contacts)
 				{
@@ -682,9 +626,9 @@ namespace EroFriends
 					if(!Match(K) || (Tab == 1 && V.empty()) || (Tab == 2 && !Fav))
 						continue;
 					if(V.empty())
-						Rows.emplace_back(K, nullptr, -1, Fav);
+						Rows.emplace_back(K, nullptr, Fav);
 					for(auto &S : V)
-						Rows.emplace_back(K, &S, -1, Fav);
+						Rows.emplace_back(K, &S, Fav);
 				}
 				std::stable_sort(Rows.begin(), Rows.end(), [](const Row &X, const Row &Y) {
  if((A.Options[4]||A.Sort==2)&&X.Fav!=Y.Fav)return X.Fav;
@@ -728,7 +672,7 @@ namespace EroFriends
 			auto Bar = Line(R, 21);
 			if(ActionButton(Tabs[0], Cell(Bar, 0, 2), Localize("Friends and clans"), !SavedPage))
 				SavedPage = false;
-			if(ActionButton(Tabs[1], Cell(Bar, 1, 2), Localize("Favorites and recent"), SavedPage))
+			if(ActionButton(Tabs[1], Cell(Bar, 1, 2), Localize("Favorites"), SavedPage))
 				SavedPage = true;
 			if(SavedPage)
 				Draw(G, R, Connect);
@@ -834,7 +778,6 @@ namespace EroFriends
 		static CLineInputBuffered<MAX_NAME_LENGTH> Name;
 		static CLineInputBuffered<MAX_CLAN_LENGTH> Clan;
 		static int Mode = 0;
-		static bool Confirm = false;
 		static CScrollRegion Scroll;
 		auto U = G->Ui();
 		auto T = EroBrowserStyle::Palette();
@@ -868,19 +811,20 @@ namespace EroFriends
 			Label(G, Line(R, 16), Localize("Invalid local history. DDNet friends are safe."), 11, Accent);
 		if(Mode == 1)
 		{
-			for(auto S : {Localize("Click a name to copy it, add a friend or remove one."), Localize("A match in the browser does not verify identity."), Localize("Each matching server has its own Join button."), Localize("Scoreboard cursor: toggle_scoreboard_cursor"), Localize("Recent players are stored locally. Disable recording in Settings."), Localize("History and markers start on. Alerts are off. Alerts reuse browser results.")})
+			for(auto S : {Localize("Click a name to copy it, add a friend or remove one."), Localize("A match in the browser does not verify identity."), Localize("Each matching server has its own Join button."), Localize("Scoreboard cursor: toggle_scoreboard_cursor"), Localize("Alerts reuse browser results.")})
 				Label(G, Line(R, 17), S, 11, Ink);
 		}
 		if(Mode == 2)
 		{
-			const char *Labels[] = {Localize("Friend alerts"), Localize("Friend sounds"), Localize("Record meetings"), Localize("Scoreboard markers"), Localize("Pin favorites"), Localize("Do not disturb")};
-			for(int i = 0; i < 6; i++)
+			const char *Labels[] = {Localize("Friend alerts"), Localize("Friend sounds"), nullptr, Localize("Scoreboard markers"), Localize("Pin favorites"), Localize("Do not disturb")};
+			for(int slot = 0; slot < 5; ++slot)
 			{
-				if(i % 3 == 0)
+				const int i = slot < 2 ? slot : slot + 1;
+				if(slot % 3 == 0)
 					L = Line(R, 24);
 				char Txt[128];
 				str_format(Txt, sizeof(Txt), "%s  %s", A.Options[i] ? "+" : "–", Labels[i]);
-				if(B(i + 2, Cell(L, i % 3, 3), Txt, A.Options[i]))
+				if(B(i + 2, Cell(L, slot % 3, 3), Txt, A.Options[i]))
 				{
 					A.Options[i] ^= 1;
 					Changed();
@@ -901,16 +845,11 @@ namespace EroFriends
 		Search.SetEmptyText(Localize("Search name or clan"));
 		U->DoEditBox(&Search, &L, 12, IGraphics::CORNER_ALL, {}, &Field);
 		const char *Orders[] = {Localize("A to Z"), Localize("Found first"), Localize("Favorites first")};
-		if(Tab != 3)
-		{
 			if(B(8, Sort, Orders[A.Sort], false, Localize("Change default order")))
 			{
 				A.Sort = (A.Sort + 1) % 3;
 				Changed();
 			}
-		}
-		else if(B(9, Sort, Localize("Clear history")))
-			Confirm = !Confirm;
 		if(B(10, Add, Localize("Add friend"), Mode == 3, Localize("Save the name and clan locally.")))
 			Mode = Mode == 3 ? 0 : 3;
 		if(Mode == 3)
@@ -946,32 +885,16 @@ namespace EroFriends
 		char All[80], Matches[80];
 		str_format(All, sizeof(All), "%s  %d", Localize("All friends"), (int)Contacts.size());
 		str_format(Matches, sizeof(Matches), "%s  %d", Localize("Found"), Found);
-		const char *Tabs[] = {All, Matches, Localize("Favorites"), Localize("Recent players")};
-		const char *Tips[] = {Localize("Saved DDNet players"), Localize("A match in the browser does not verify identity."), Localize("Star friends for quick access."), Localize("Players you met on a server.")};
+		const char *Tabs[] = {All, Matches, Localize("Favorites")};
+		const char *Tips[] = {Localize("Saved DDNet players"), Localize("A match in the browser does not verify identity."), Localize("Star friends for quick access.")};
 		L = Line(R, 22);
 		bool Reset = false;
-		for(int i = 0; i < 4; i++)
-			if(B(12 + i, Cell(L, i, 4), Tabs[i], Tab == i, Tips[i]))
+		for(int i = 0; i < 3; i++)
+			if(B(12 + i, Cell(L, i, 3), Tabs[i], Tab == i, Tips[i]))
 			{
 				Tab = i;
 				Rebuild = Reset = true;
-				Confirm = false;
 			}
-		if(Confirm && Tab == 3)
-		{
-			L = Line(R, 23);
-			Label(G, Cell(L, 0, 3), Localize("Clear history?"), 11, Ink);
-			if(B(16, Cell(L, 1, 3), Localize("Confirm")))
-			{
-				Hidden = Present;
-				std::fill_n(A.Recent, 100, Item{});
-				A.Count = 0;
-				Confirm = false;
-				Changed();
-			}
-			if(B(17, Cell(L, 2, 3), Localize("Cancel")))
-				Confirm = false;
-		}
 		static std::string Previous;
 		if(Previous != Search.GetString())
 		{
@@ -994,7 +917,6 @@ namespace EroFriends
 			if(!Scroll.AddRect(Card, Reset && &X == &Rows.front()))
 				continue;
 			auto N = X.K.first.c_str(), C = X.K.second.c_str();
-			bool Known = Tab != 3 || G->Friends()->IsFriend(N, C, true);
 			Card.Draw(EroThemes::Blend(Base, Ink, .04f + .05f * X.Hover.Fade(U->MouseHovered(&Card))), IGraphics::CORNER_ALL, 7);
 			Card.Margin(3, &Card);
 			CUIRect StarBox, More, Action, Info;
@@ -1002,38 +924,16 @@ namespace EroFriends
 			Card.VSplitLeft(7, nullptr, &Card);
 			Card.VSplitRight(26, &Card, &More);
 			Card.VSplitRight(5, &Card, nullptr);
-			Card.VSplitRight(!X.S && Known ? 0.f : std::min(105.f, Card.w * .4f), &Info, &Action);
+			Card.VSplitRight(!X.S ? 0.f : std::min(105.f, Card.w * .4f), &Info, &Action);
 			Info.VSplitRight(5, &Info, nullptr);
-			if(Known && ActionButton(X.Heart, StarBox, FontIcon::STAR, X.Fav, Localize("Favorites"), true))
+			if(ActionButton(X.Heart, StarBox, FontIcon::STAR, X.Fav, Localize("Favorites"), true))
 				Star(G, X.K);
 			if(ActionButton(X.More, More, "...") || U->DoButtonLogic(&X.Hover, 0, &Info, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT))
-				Popup(G, N, C, Tab == 3);
+				Popup(G, N, C);
 			char Title[256], Sub[384]{}, Ping[32]{};
 			auto S = X.S;
 			str_format(Title, sizeof(Title), "%s  %s", N, S ? S->Clan.c_str() : C);
 			auto Top = Line(Info, 15);
-			if(EroPresence::Available && S && EroPresence::Global() >= 0 && G->Client()->State() == IClient::STATE_ONLINE && S->Address == G->Client()->ServerInfo().m_aAddress)
-			{
-				int Found = -1;
-				for(int i = 0; i < MAX_CLIENTS; ++i)
-				{
-					const auto &Player = G->m_aClients[i];
-					if(Player.m_Active && !str_comp(Player.m_aName, N) && S->Clan == Player.m_aClan)
-					{
-						if(Found != -1)
-						{
-							Found = -1;
-							break;
-						}
-						Found = i;
-					}
-				}
-				if(EroPresence::Mark(Found))
-				{
-					EroBg::DrawLogo(G->Graphics(), Top.x + 6, Top.y, 12);
-					Top.VSplitLeft(15, nullptr, &Top);
-				}
-			}
 			if(S)
 			{
 				if(S->Ping >= 0 && S->Ping < 999)
@@ -1057,151 +957,11 @@ namespace EroFriends
 					}
 				}
 			}
-			else if(Tab == 3)
-			{
-				auto &H = A.Recent[X.History];
-				char Time[40];
-				str_timestamp_ex(H.Time, Time, sizeof(Time), "%Y-%m-%d %H:%M");
-				str_format(Sub, sizeof(Sub), "%s  ·  %s", Time, H.Server);
-				if(!Known && ActionButton(X.Join, Action, Localize("Add friend")))
-					Toggle(G, N, C);
-			}
 			else
 				str_copy(Sub, Localize("Not in browser results"));
 			Label(G, Top, Title, 13, Ink);
 			Label(G, Info, Sub, 10.5f, EroThemes::Blend(Ink, Base, .20f));
 		}
 		Scroll.End();
-	}
-}
-
-namespace EroPresence
-{
-	static std::shared_ptr<IHttpRequest> s_Request;
-	static int s_Global = -1, s_Count = -1;
-	static std::string s_Query, s_Pending, s_Cached, s_Room, s_Session;
-	static int64_t s_Next, s_Until, s_Refresh;
-	static bool s_aMarks[MAX_CLIENTS]{};
-	static std::string s_aProof[MAX_CLIENTS];
-
-	static std::string Digest(const std::string &Value)
-	{
-		char aHex[SHA256_MAXSTRSIZE];
-		sha256_str(sha256(Value.data(), Value.size()), aHex, sizeof(aHex));
-		return aHex;
-	}
-
-	static std::string Proof(CGameClient *G, int Id)
-	{
-		const auto &P = G->m_aClients[Id];
-		return Digest(s_Room + ":" + std::to_string(Id) + ":" + P.m_aName + '\0' + P.m_aClan);
-	}
-
-	int Global()
-	{
-		return Available && g_Config.m_EroPresence && time_get() < s_Until ? s_Global : -1;
-	}
-
-	int Room(const char *pAddress)
-	{
-		if(!Available || !g_Config.m_EroPresence || !pAddress[0])
-			return -1;
-		s_Query = pAddress;
-		return Global() >= 0 && s_Cached == s_Query ? s_Count : -1;
-	}
-
-	bool Mark(int Id)
-	{
-		return Available && Id >= 0 && Id < MAX_CLIENTS && s_aMarks[Id] && Global() >= 0;
-	}
-
-	static void Receive()
-	{
-		s_Until = 0;
-		if(s_Request->State() != EHttpState::DONE || s_Request->StatusCode() != 200)
-			return;
-		unsigned char *pData = nullptr;
-		size_t Size = 0;
-		s_Request->Result(&pData, &Size);
-		if(!pData || !Size)
-			return;
-		std::istringstream In(std::string(reinterpret_cast<char *>(pData), Size));
-		int Total, Count, Rows;
-		if(!(In >> Total >> Count >> Rows) || Total < 1 || Total > 10000 || Count < 0 || Count > Total || Rows < 0 || Rows > MAX_CLIENTS || Rows > Total)
-			return;
-		for(auto &Key : s_aProof)
-			Key.clear();
-		for(int i = 0; i < Rows; ++i)
-		{
-			int Id;
-			std::string Key;
-			if(!(In >> Id >> Key) || Id < 0 || Id >= MAX_CLIENTS || Key.size() != 64 || !s_aProof[Id].empty())
-				return;
-			s_aProof[Id] = Key;
-		}
-		std::string Extra;
-		if(In >> Extra)
-			return;
-		s_Global = Total;
-		s_Count = Count;
-		s_Cached = s_Pending;
-		s_Until = time_get() + time_freq() * 35;
-		s_Refresh = 0;
-	}
-
-	void Update(CGameClient *G, bool Shutdown)
-	{
-		if(!Available)
-			return;
-		if(Shutdown || !g_Config.m_EroPresence)
-		{
-			if(s_Request)
-				s_Request->Abort();
-			s_Request.reset();
-			s_Session.clear();
-			s_Until = 0;
-			return;
-		}
-		const auto Now = time_get();
-		const int Local = G->Client()->State() == IClient::STATE_ONLINE ? G->m_Snap.m_LocalClientId : -1;
-		const char *pAddress = Local >= 0 ? G->Client()->ServerInfo().m_aAddress : "";
-		static std::string Address;
-		if(Address != pAddress)
-		{
-			Address = pAddress;
-			s_Room = Address.empty() ? "" : Digest(Address);
-			s_Until = 0;
-			if(s_Request)
-				s_Request->Abort();
-			s_Request.reset();
-		}
-		if(s_Request && s_Request->Done())
-		{
-			Receive();
-			s_Request.reset();
-		}
-		if(s_Until > Now && s_Refresh <= Now)
-		{
-			s_Refresh = Now + time_freq() / 2;
-			for(int i = 0; i < MAX_CLIENTS; ++i)
-				s_aMarks[i] = !s_aProof[i].empty() && G->m_aClients[i].m_Active && s_aProof[i] == Proof(G, i);
-		}
-		if(s_Request || Now < s_Next)
-			return;
-		s_Next = Now + 20 * time_freq();
-		if(s_Session.empty())
-		{
-			char aBytes[32];
-			secure_random_fill(aBytes, sizeof(aBytes));
-			s_Session = Digest(std::string(aBytes, sizeof(aBytes)));
-		}
-		s_Pending = s_Query.empty() ? Address : s_Query;
-		char aBody[512];
-		str_format(aBody, sizeof(aBody), "{\"session\":\"%s\",\"room\":\"%s\",\"slot\":%d,\"proof\":\"%s\",\"query\":\"%s\"}",
-			s_Session.c_str(), s_Room.c_str(), s_Room.empty() ? -1 : Local, s_Room.empty() ? "" : Proof(G, Local).c_str(), s_Pending.empty() ? "" : Digest(s_Pending).c_str());
-		s_Request = HttpPostJson(Endpoint, aBody);
-		s_Request->Timeout({3000, 6500, 0, 0});
-		s_Request->MaxResponseSize(8192);
-		G->Http()->Run(s_Request);
 	}
 }

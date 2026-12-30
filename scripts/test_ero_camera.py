@@ -19,7 +19,7 @@ int main() {
     for(int fps : {30, 60, 144, 240, 360}) {
         CCamera::CViewOffset v;
         auto tick = [&](vec2 pos, vec2 vel, vec2 base, bool frozen=false, bool locked=false) {
-            return v.Step(pos,vel,base,1,1.f/fps,80,60,frozen,true,locked);
+            return v.Step(pos,vel,base,1,1.f/fps,80,frozen,true,locked);
         };
         vec2 p(0,0), speed(10,0), offset;
         assert(length(tick(p,speed,{})) == 0);
@@ -44,7 +44,7 @@ int main() {
         assert(length(tick(vec2(1,0),{},{})) < .01f);
         assert(length(tick(vec2(10,0),{},{})) < .01f);
         auto small = tick(p,{},vec2(2,0));
-        assert(small.x > 0 && small.x < 2);
+        assert(small.x == 2);
         printf("%d FPS: reset / jitter / freeze / thaw / lock / bounds OK\\n",fps);
     }
 }

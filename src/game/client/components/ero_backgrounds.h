@@ -24,7 +24,6 @@ namespace EroBg
 	inline char PendingPath[4096] = {};
 	inline int ImportResult = 0;
 	void Update(CGameClient *G);
-	void Tick(CGameClient *G);
 	void DrawLogo(IGraphics *pGraphics, float CenterX, float Y, float Size);
 	void Init(CGameClient *G);
 	void Shutdown(CGameClient *G);

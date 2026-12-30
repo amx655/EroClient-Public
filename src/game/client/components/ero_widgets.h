@@ -34,7 +34,7 @@ namespace EroWidgets
 
   {g_Config.m_EroPerfEnabled, g_Config.m_EroPerfX, g_Config.m_EroPerfY, g_Config.m_EroPerfScale, g_Config.m_EroPerfOpacity, g_Config.m_EroPerfColor, g_Config.m_EroPerfStyle, 98, 14, "Performance HUD", ""},
   {g_Config.m_EroTeamHud, g_Config.m_EroTeamX, g_Config.m_EroTeamY, g_Config.m_EroTeamScale, g_Config.m_EroTeamOpacity, g_Config.m_EroTeamColor, g_Config.m_EroTeamStyle, 2, 43, "Team HUD", ""},
-  {g_Config.m_EroWidgetProgressEnabled, g_Config.m_EroWidgetProgressX, g_Config.m_EroWidgetProgressY, g_Config.m_EroWidgetProgressScale, g_Config.m_EroWidgetProgressOpacity, g_Config.m_EroWidgetProgressColor, g_Config.m_EroWidgetProgressStyle, 50, 17, "Map progress", "~ 48%"},
+  {g_Config.m_EroWidgetProgressEnabled, g_Config.m_EroWidgetProgressX, g_Config.m_EroWidgetProgressY, g_Config.m_EroWidgetProgressScale, g_Config.m_EroWidgetProgressOpacity, g_Config.m_EroWidgetProgressColor, g_Config.m_EroWidgetProgressStyle, 50, 17, "Map progress", "100%"},
   {g_Config.m_EroWidgetSpeedEnabled, g_Config.m_EroWidgetSpeedX, g_Config.m_EroWidgetSpeedY, g_Config.m_EroWidgetSpeedScale, g_Config.m_EroWidgetSpeedOpacity, g_Config.m_EroWidgetSpeedColor, g_Config.m_EroWidgetSpeedStyle, 97, 33, "Speed", "18.2 / 3.1"},
   {g_Config.m_EroWidgetAngleEnabled, g_Config.m_EroWidgetAngleX, g_Config.m_EroWidgetAngleY, g_Config.m_EroWidgetAngleScale, g_Config.m_EroWidgetAngleOpacity, g_Config.m_EroWidgetAngleColor, g_Config.m_EroWidgetAngleStyle, 97, 40, "Aim angle", "90°"},
   {g_Config.m_EroWidgetDummyEnabled, g_Config.m_EroWidgetDummyX, g_Config.m_EroWidgetDummyY, g_Config.m_EroWidgetDummyScale, g_Config.m_EroWidgetDummyOpacity, g_Config.m_EroWidgetDummyColor, g_Config.m_EroWidgetDummyStyle, 97, 47, "Dummy position", "128 / 72"},

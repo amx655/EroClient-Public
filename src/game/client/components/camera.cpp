@@ -288,7 +288,7 @@ void CCamera::UpdateCamera()
 	m_UsingAutoSpecCamera = UsingAutoSpecCamera;
 }
 
-vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id, float Dt, int Lead, int Stability, bool Frozen, bool Recenter, bool Lock)
+vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id, float Dt, int Lead, bool Frozen, bool Recenter, bool Lock)
 {
 	Dt = std::clamp(Dt, 0.f, .1f);
 	const bool Reset = m_Id != Id || distance(Position, m_Last) > 64.f + length(Velocity) * Dt * 50.f;
@@ -315,12 +315,10 @@ vec2 CCamera::CViewOffset::Step(vec2 Position, vec2 Velocity, vec2 Base, int Id,
 	if(!Lock)
 	{
 		m_Return = std::min(1.f, m_Return + Dt * 6.f);
-		const float Delta = distance(Base, m_Base);
-		const float Tau = Stability * .0012f * std::max(0.f, 1.f - Delta / 36.f);
-		m_Base += (Base - m_Base) * (Tau > 0 ? 1.f - std::exp(-Dt / Tau) : 1.f);
+		m_Base = Base;
 		const vec2 Target = Velocity * (Lead / std::max(10.f, length(Velocity)));
 		if(!Frozen)
-			m_Lead += (Target - m_Lead) * (1.f - std::exp(-Dt / (.055f + Stability * .001f)));
+			m_Lead += (Target - m_Lead) * (1.f - std::exp(-Dt / .055f));
 		m_Shown = (m_Base + m_Lead) * m_Return;
 	}
 	else
@@ -409,14 +407,14 @@ void CCamera::OnRender()
 		m_ViewOffset = {};
 		m_ViewHeld = false;
 	}
-	else if(g_Config.m_EroVelocity || g_Config.m_EroStabilizer || g_Config.m_EroRecenter || m_ViewHeld)
+	else if(g_Config.m_EroVelocity || g_Config.m_EroRecenter || m_ViewHeld)
 	{
 		const auto &Player = GameClient()->m_aClients[Id];
 		const bool Frozen = g_Config.m_EroFreeze && (Player.m_DeepFrozen || Player.m_FreezeEnd == -1 || Player.m_FreezeEnd > Client()->GameTick(g_Config.m_ClDummy));
 		const vec2 Velocity(Snap.m_pLocalCharacter->m_VelX / 256.f, Snap.m_pLocalCharacter->m_VelY / 256.f);
 		const vec2 Pos = GameClient()->m_LocalCharacterPos;
 		m_Center = Pos + m_ViewOffset.Step(Pos, Velocity, m_Center - Pos, Id, Client()->RenderFrameTime(),
-			g_Config.m_EroVelocity, g_Config.m_EroStabilizer, Frozen, g_Config.m_EroRecenter, m_ViewHeld);
+			g_Config.m_EroVelocity, Frozen, g_Config.m_EroRecenter, m_ViewHeld);
 	}
 	else
 		m_ViewOffset = {};

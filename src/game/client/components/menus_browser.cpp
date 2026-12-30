@@ -1015,15 +1015,7 @@ void CMenus::RenderServerbrowserStatusBox(CUIRect StatusBox, bool WasListboxItem
 			str_format(aBuf, sizeof(aBuf), Localize("%d players"), NumPlayers);
 		else
 			str_format(aBuf, sizeof(aBuf), Localize("%d player"), NumPlayers);
-		CUIRect Presence;
-		PlayersOnline.HSplitMid(&PlayersOnline, &Presence);
 		Ui()->DoLabel(&PlayersOnline, aBuf, 10, TEXTALIGN_MC);
-		const int Total = EroPresence::Global();
-		if(Total >= 0)
-			str_format(aBuf, sizeof(aBuf), "Ero · %d", Total);
-		else
-			str_copy(aBuf, "Ero · —");
-		Ui()->DoLabel(&Presence, aBuf, 10, TEXTALIGN_MC);
 	}
 
 	// address info
@@ -1658,13 +1650,6 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 			CUIRect Row;
 			ServerDetails.HSplitTop(22, &Row, &ServerDetails);
 			SLabelProperties Label;
-			CUIRect Online;
-			Row.VSplitRight(54, &Row, &Online);
-			char aCount[32] = "Ero · —";
-			const int Count = EroPresence::Room(pSelectedServer->m_aAddress);
-			if(Count >= 0)
-				str_format(aCount, sizeof(aCount), "Ero · %d", Count);
-			Ui()->DoLabel(&Online, aCount, 10, TEXTALIGN_MR);
 			Label.m_MaxWidth = Row.w;
 			Label.m_EllipsisAtEnd = true;
 			Ui()->DoLabel(&Row, pSelectedServer->m_aName, 13, TEXTALIGN_ML, Label);
@@ -2437,7 +2422,7 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 		Strip.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 6);
 		Strip.VSplitRight(Strip.w - 140, &Strip, &Actions);
 		Strip.VSplitRight(83, &Strip, &PanelSlot);
-		if(ButtonPlus(PanelSlot, 0, "Connect+", Expanded))
+		if(ButtonPlus(PanelSlot, 0, Localize("Reconnect"), Expanded))
 			Expanded = !Expanded;
 		Strip.VSplitRight(49, &Strip, &PanelSlot);
 		if(ButtonPlus(PanelSlot, 1, "KoG", EroConnect::Kog))
@@ -2451,11 +2436,13 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 			MainView.HSplitTop(42, &Strip, &MainView);
 			Strip.Draw(Theme.m_Panel, IGraphics::CORNER_ALL, 5);
 			Strip.VSplitLeft(145, &PanelSlot, &Strip);
-			if(ButtonPlus(PanelSlot, 3, g_Config.m_EroReconnect ? Localize("Retry: on") : Localize("Retry: off"), g_Config.m_EroReconnect))
-				g_Config.m_EroReconnect ^= 1;
-			Strip.VSplitRight(95, &Strip, &PanelSlot);
-			if(ButtonPlus(PanelSlot, 4, g_Config.m_EroConnectSounds ? Localize("Sound on") : Localize("Sound off"), g_Config.m_EroConnectSounds))
-				g_Config.m_EroConnectSounds ^= 1;
+			const bool Enabled = g_Config.m_EroReconnect && EroConnect::Delay() > 0;
+			if(ButtonPlus(PanelSlot, 3, Enabled ? Localize("Retry: on") : Localize("Retry: off"), Enabled))
+			{
+				g_Config.m_EroReconnect = !Enabled;
+				if(!Enabled && !EroConnect::Delay())
+					g_Config.m_ClReconnectTimeout = g_Config.m_EroRetryDelay;
+			}
 			auto Slider = [&](CUIRect R, int &Value, int Max, const char *Format) {
 				R.VMargin(10, &R);
 				CUIRect L;
@@ -2482,8 +2469,8 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 						Value = 1 + round_to_int((Max - 1) * std::clamp((Ui()->MouseX() - Track.x) / Track.w, 0.f, 1.f));
 				}
 				static float Positions[2] = {-1, -1};
-				auto &Position = Positions[Max == 60 ? 0 : 1];
-				float Target = float(Value - 1) / (Max - 1);
+				auto &Position = Positions[Max == 10 ? 1 : 0];
+				float Target = std::clamp(float(Value - 1) / (Max - 1), 0.f, 1.f);
 				Position = Position < 0 ? Target : Position + std::clamp(Target - Position, -PanelStep, PanelStep);
 				Track.HMargin((Track.h - 4) / 2, &Track);
 				Track.Draw(Theme.m_Text.WithAlpha(.16f), IGraphics::CORNER_ALL, 2);
@@ -2493,7 +2480,11 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 				CUIRect{Track.x + Track.w - 5, Track.y - 3, 10, 10}.Draw(Hot ? Theme.m_Text : Theme.m_Accent, IGraphics::CORNER_ALL, 5);
 			};
 			Strip.VSplitMid(&Strip, &PanelSlot);
-			Slider(Strip, g_Config.m_EroRetryDelay, 60, Localize("Delay: %d s"));
+			static int Delay;
+			Delay = EroConnect::Delay();
+			Slider(Strip, Delay, 60, Localize("Delay: %d s"));
+			if(Delay != EroConnect::Delay())
+				g_Config.m_ClReconnectTimeout = Delay;
 			Slider(PanelSlot, g_Config.m_EroRetryLimit, 10, Localize("Attempts: %d"));
 		}
 		MainView.HSplitTop(4, nullptr, &MainView);
@@ -2759,11 +2750,6 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 
 	MainView.HSplitTop(6, nullptr, &MainView);
 	MainView.HSplitBottom(41, &MainView, &StatusBox);
-	if(EroFriends::Reveal)
-	{
-		BrowserPrefs.m_Hide = false;
-		EroFriends::Reveal = false;
-	}
 	const bool PanelVisible = !BrowserPrefs.m_Hide;
 	MainView.VSplitRight(PanelVisible ? (g_Config.m_UiToolboxPage == UI_TOOLBOX_PAGE_FRIENDS ? std::clamp(MainView.w * .34f, 245.f, 355.f) : std::clamp(MainView.w * .23f, 218.f, 300.f)) : 0.f, &ServerList, &ToolBox);
 	ServerList.VSplitRight(5.0f, &ServerList, nullptr);

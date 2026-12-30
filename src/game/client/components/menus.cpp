@@ -1263,8 +1263,6 @@ void CMenus::Render()
 	}
 	else
 	{
-		if(ClientState == IClient::STATE_OFFLINE && !EroBg::Fullscreen)
-			EroBg::Tick(GameClient());
 		const bool Launcher = ClientState == IClient::STATE_OFFLINE && (m_ShowStart || EroBg::Fullscreen) && m_Popup == POPUP_NONE;
 		if(!Launcher)
 			Ui()->Screen()->Draw(EroThemes::Current().m_Back, 0, 0);
@@ -1439,7 +1437,6 @@ void CMenus::Render()
 	}
 }
 
-static void ConnectFeedback(CGameClient *G, int Sound);
 namespace EroWait
 {
 	// No automatic retry until documented approval for the target server.
@@ -2429,7 +2426,6 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			{
 				Client()->SetReconnectTime(0);
 				EroConnect::Reset();
-				ConnectFeedback(GameClient(), SOUND_CHAT_SERVER);
 			}
 			m_Popup = POPUP_NONE;
 		}
@@ -2501,7 +2497,6 @@ void CMenus::RenderPopupConnecting(CUIRect Screen)
 	static CButtonContainer s_Button;
 	if(FlowButton(this, &s_Button, Localize("Abort"), &Button) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
 	{
-		ConnectFeedback(GameClient(), SOUND_CHAT_SERVER);
 		Client()->Disconnect();
 		Ui()->SetActiveItem(nullptr);
 		RefreshBrowserTab(true);
@@ -2615,7 +2610,6 @@ void CMenus::RenderPopupLoading(CUIRect Screen)
 	static CButtonContainer s_Button;
 	if(FlowButton(this, &s_Button, Localize("Abort"), &Button) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
 	{
-		ConnectFeedback(GameClient(), SOUND_CHAT_SERVER);
 		Client()->Disconnect();
 		Ui()->SetActiveItem(nullptr);
 		RefreshBrowserTab(true);
@@ -2738,11 +2732,6 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 	return false;
 }
 
-static void ConnectFeedback(CGameClient *G, int Sound)
-{
-	if(g_Config.m_EroConnectSounds)
-		EroExperience::Cue(G, Sound, true);
-}
 void EroBrowserRememberServer(IClient *pClient, IStorage *pStorage);
 
 void CMenus::OnStateChange(int NewState, int OldState)
@@ -2769,12 +2758,6 @@ void CMenus::OnStateChange(int NewState, int OldState)
 		EroWait::s_Retrying = false;
 	}
 	EroBg::Fullscreen = false;
-	if(NewState == IClient::STATE_CONNECTING)
-		ConnectFeedback(GameClient(), SOUND_CHAT_CLIENT);
-	if(NewState == IClient::STATE_ONLINE && OldState != NewState)
-		ConnectFeedback(GameClient(), SOUND_CHAT_SERVER);
-	if(NewState == IClient::STATE_OFFLINE && Client()->ErrorString()[0])
-		ConnectFeedback(GameClient(), SOUND_CHAT_HIGHLIGHT);
 	if((NewState == IClient::STATE_ONLINE || OldState == IClient::STATE_ONLINE) && OldState != NewState)
 		EroBrowserRememberServer(Client(),Storage());
 	// reset active item
@@ -3287,7 +3270,6 @@ void CMenus::OnRender()
 			Ui()->DoScrollbarOption(&Value, &Value, &Rect, pLabel, 0, 100);
 		};
 		Slider(g_Config.m_EroVelocity, Localize("Velocity Camera"));
-		Slider(g_Config.m_EroStabilizer, Localize("Camera Stabilizer"));
 		static CButtonContainer s_Freeze, s_Center, s_Done;
 		R = Row();
 		if(DoButton_Menu(&s_Freeze, Localize("Freeze Camera"), g_Config.m_EroFreeze, &R))

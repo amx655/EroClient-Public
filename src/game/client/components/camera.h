@@ -58,7 +58,7 @@ private:
 		vec2 m_Last{}, m_Lead{}, m_Base{}, m_Shown{};
 		int m_Id = -1;
 		float m_Return = 1;
-		vec2 Step(vec2 Position, vec2 Velocity, vec2 Base, int Id, float Dt, int Lead, int Stability, bool Frozen, bool Recenter, bool Lock);
+		vec2 Step(vec2 Position, vec2 Velocity, vec2 Base, int Id, float Dt, int Lead, bool Frozen, bool Recenter, bool Lock);
 	} m_ViewOffset;
 	bool m_ViewHeld = false;
 

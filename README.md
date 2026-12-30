@@ -29,8 +29,3 @@ Clone recursively or run `git submodule update --init --recursive`. See [build i
 Report reproducible problems in [Issues](https://github.com/amx655/EroClient-Public/issues) with the build ID, Windows version, renderer and steps. Remove player identifiers and credentials. Use the [private procedure](SECURITY.md) for security reports.
 
 Thank you to Magnus Auvinen, Shereef Marzouk, Dennis Felsing, the Teeworlds, DDRace, DDNet and TClient contributors, translators and asset authors. See the [original terms](LICENSE) and [component notices](THIRD_PARTY_NOTICES.md).
-### Ero Presence
-
-BestClient — inspiration for Ero Presence. EroClient uses its own implementation and visual identity.
-
-Only the concept inspired this feature. The code and artwork are original. Presence is inactive pending [service deployment](scripts/ero_presence/README.md).
