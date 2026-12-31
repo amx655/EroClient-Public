@@ -23,10 +23,7 @@ ColorRGBA IndicatorColor(float Progress, float Alpha)
 void CFreezeBars::DrawDigits(float X, float Y, float Seconds, float Progress, float Alpha, bool Preview)
 {
 	char aText[24];
-	if(Seconds < 0.f)
-		str_copy(aText, "∞");
-	else
-		str_format(aText, sizeof(aText), "%.1f", std::ceil(Seconds * 10.f) / 10.f);
+	str_format(aText, sizeof(aText), "%.1f", std::ceil(Seconds * 10.f) / 10.f);
 
 	const float Size = (Preview ? 14.f : 20.f) * g_Config.m_EroTimerSize * .01f;
 	auto *pText = TextRender();
@@ -90,31 +87,26 @@ void CFreezeBars::RenderFreezeBar(const int ClientId)
 	if(Alpha <= 0.f)
 		return;
 
-	if(g_Config.m_EroTimerDigits)
-	{
-		if(!Snap.m_HasExtendedData || !Snap.m_HasExtendedDisplayInfo)
-			return;
-		const auto &Data = Snap.m_ExtendedData;
-		if(Data.m_FreezeEnd == -1)
-			DrawDigits(Pos.x, Pos.y + 30.f, -1.f, -1.f, Alpha, false);
-		else if(Data.m_FreezeEnd > Tick && Data.m_FreezeEnd > 0 && Client()->GameTickSpeed() > 0)
-		{
-			const int64_t Left = int64_t(Data.m_FreezeEnd) - Tick;
-			const int64_t Total = int64_t(Data.m_FreezeEnd) - Data.m_FreezeStart;
-			const float Progress = Data.m_FreezeStart > 0 && Total >= Left ? float(Left) / Total : -1.f;
-			DrawDigits(Pos.x, Pos.y + 30.f, float(Left) / Client()->GameTickSpeed(), Progress, Alpha, false);
-		}
-		return;
-	}
-
 	if(Core.m_FreezeEnd <= 0 || Core.m_FreezeStart == 0 || Core.m_FreezeEnd <= Core.m_FreezeStart || !Snap.m_HasExtendedDisplayInfo)
 		return;
 	if(Core.m_IsInFreeze)
+	{
+		if(g_Config.m_EroTimerDigits)
+			return;
 		Alpha *= g_Config.m_ClFreezeBarsAlphaInsideFreeze * .01f;
+	}
 	const int64_t Max = int64_t(Core.m_FreezeEnd) - Core.m_FreezeStart;
 	const float Progress = std::clamp<int64_t>(int64_t(Core.m_FreezeEnd) - Tick, 0, Max) / float(Max);
 	const float Scale = g_Config.m_EroTimerSize * .01f;
-	if(Progress > 0.f && Alpha > 0.f)
+	if(Progress <= 0.f || Alpha <= 0.f)
+		return;
+	if(g_Config.m_EroTimerDigits)
+	{
+		const int Speed = Client()->GameTickSpeed();
+		if(Speed > 0 && Snap.m_ExtendedData.m_FreezeEnd != -1 && !Core.m_DeepFrozen)
+			DrawDigits(Pos.x, Pos.y + 30.f, float(std::min(Max, int64_t(Core.m_FreezeEnd) - Tick)) / Speed, Progress, Alpha, false);
+	}
+	else
 		RenderFreezeBarPos(Pos.x - 32.f * Scale, Pos.y + 32.f, 64.f * Scale, 16.f * Scale, Progress, Alpha);
 }
 

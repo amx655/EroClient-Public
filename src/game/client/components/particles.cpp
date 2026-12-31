@@ -26,6 +26,7 @@ CParticles::CParticles()
 
 void CParticles::OnReset()
 {
+	m_NumBursts = 0;
 	// reset particles
 	for(int i = 0; i < MAX_PARTICLES; i++)
 	{
@@ -85,6 +86,12 @@ void CParticles::Update(float TimePassed)
 	if(TimePassed <= 0.0f)
 		return;
 
+	for(int i = m_NumBursts - 1; i >= 0; --i)
+	{
+		m_aBursts[i].m_Age += TimePassed * 1000.f / g_Config.m_EroDissolveMs;
+		if(!g_Config.m_EroDissolve || m_aBursts[i].m_Age >= 1.f)
+			m_aBursts[i] = m_aBursts[--m_NumBursts];
+	}
 	m_FrictionFraction += TimePassed;
 
 	if(m_FrictionFraction > 2.0f) // safety measure
@@ -209,8 +216,82 @@ static bool ParticleIsVisibleOnScreen(CScreenRect ScreenRect, const vec2 &CurPos
 	return ScreenRect.Inside(CurPos);
 }
 
+void CParticles::AddDissolve(vec2 Pos, float Alpha)
+{
+	if(Alpha > 0.f && g_Config.m_EroDissolvePower && m_NumBursts < int(std::size(m_aBursts)))
+		m_aBursts[m_NumBursts++] = {Pos, Alpha, 0.f};
+}
+
+// The same deterministic shapes run in the world and in the settings preview.
+// They use the existing particle clock and never consume gameplay randomness.
+void CParticles::DrawDissolve(vec2 Pos, float Age, float Alpha, float Scale)
+{
+	const int Mode = g_Config.m_EroDissolve;
+	const int Count = (24 * g_Config.m_EroDissolvePower + 99) / 100;
+	if(!Mode || Count == 0 || Age >= 1.f)
+		return;
+	const float Hue = g_Config.m_EroDissolveHue / 360.f;
+	const ColorRGBA Tint = color_cast<ColorRGBA>(ColorHSLA(Hue, .8f, .69f));
+	const float Ease = Age * (2.f - Age);
+	Graphics()->TextureClear();
+	Graphics()->QuadsBegin();
+	for(int i = 0; i < Count; ++i)
+	{
+		const float A = i * 2.399963f;
+		const float Seed = ((i * 13 + 5) % 23) / 23.f;
+		const vec2 Dir(std::cos(A), std::sin(A));
+		vec2 Offset = Dir * (6.f + 16.f * Seed);
+		float W = 4.f + 4.f * Seed, H = W, Rotation = 0.f;
+		switch(Mode)
+		{
+		case 1:
+			Offset += vec2(10.f * std::sin(A + Age * 3.f), -42.f * (Seed + .35f)) * Age;
+			W = H = W * (1.f - Age);
+			Rotation = A + Age;
+			break;
+		case 2:
+			Offset += vec2(22.f * std::sin(A + Age * 5.f), 55.f * Age * Age - 24.f * Age);
+			W *= .48f + .28f * std::sin(8.f * Age + A);
+			H *= 1.6f;
+			Rotation = A + 4.f * Age;
+			break;
+		case 3:
+			Offset += Dir * (40.f * Ease * (.5f + Seed));
+			Rotation = A;
+			W *= 2.1f * (1.f - Age);
+			H *= .42f;
+			break;
+		case 4:
+			Offset += Dir * (31.f * Ease);
+			Offset.x = std::round(Offset.x / 6.f) * 6.f;
+			Offset.y = std::round(Offset.y / 6.f) * 6.f;
+			W = H = 6.f;
+			break;
+		}
+		Graphics()->QuadsSetRotation(Rotation);
+		Graphics()->SetColor(Tint.WithAlpha(Alpha * (1.f - Age * Age) * (.62f + .38f * Seed)));
+		const vec2 P = Pos + Offset * Scale;
+		IGraphics::CQuadItem Quad(P.x, P.y, W * Scale, H * Scale);
+		Graphics()->QuadsDraw(&Quad, 1);
+	}
+	Graphics()->QuadsSetRotation(0.f);
+	Graphics()->SetColor(1.f, 1.f, 1.f, 1.f);
+	Graphics()->QuadsEnd();
+}
+
 void CParticles::RenderGroup(int Group)
 {
+	if(Group == GROUP_GENERAL && m_NumBursts)
+	{
+		auto Screen = Graphics()->GetScreen();
+		Screen.Expand(96.f);
+		for(int i = 0; i < m_NumBursts; ++i)
+		{
+			const auto &B = m_aBursts[i];
+			if(Screen.Inside(B.m_Pos))
+				DrawDissolve(B.m_Pos, B.m_Age, B.m_Alpha, 1.f);
+		}
+	}
 	if(m_aFirstPart[Group] == -1)
 		return;
 	const CScreenRect ScreenRect = Graphics()->GetScreen();

@@ -81,11 +81,21 @@ public:
 
 	void Add(int Group, CParticle *pPart, float TimePassed = 0.f);
 
+	void AddDissolve(vec2 Pos, float Alpha);
+	void DrawDissolve(vec2 Pos, float Age, float Alpha, float Scale);
 	void OnReset() override;
 	void OnRender() override;
 	void OnInit() override;
 
 private:
+	struct CBurst
+	{
+		vec2 m_Pos;
+		float m_Alpha;
+		float m_Age;
+	};
+	CBurst m_aBursts[12];
+	int m_NumBursts = 0;
 	int m_ParticleQuadContainerIndex;
 	int m_ExtraParticleQuadContainerIndex;
 

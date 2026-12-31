@@ -591,7 +591,7 @@ void CRenderMap::RenderTile(int x, int y, unsigned char Index, float Scale, Colo
 	Graphics()->MapScreen(ScreenRect);
 }
 
-void CRenderMap::RenderTilemap(CTile *pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags)
+void CRenderMap::RenderTilemap(CTile *pTiles, int w, int h, float Scale, ColorRGBA Color, int RenderFlags, int Radius)
 {
 	CScreenRect ScreenRect = Graphics()->GetScreen();
 
@@ -625,6 +625,16 @@ void CRenderMap::RenderTilemap(CTile *pTiles, int w, int h, float Scale, ColorRG
 	float TexSize = 1024.0f;
 	float Frac = (1.25f / TexSize) * (1 / FinalTilesetScale);
 	float Nudge = (0.5f / TexSize) * (1 / FinalTilesetScale);
+
+	// A negative radius selects the entity atlas. Keep hazards and symbols intact.
+	const float R = std::abs(Radius) * .01f;
+	const int Steps = std::clamp(int(FinalTileSize * R), 1, 16);
+	float aInset[16];
+	for(int i = 0; Radius && i < Steps; ++i)
+	{
+		const float V = 1.f - (i + .5f) / Steps;
+		aInset[i] = R * (1.f - std::sqrt(1.f - V * V));
+	}
 
 	for(int y = StartY; y < EndY; y++)
 	{
@@ -724,6 +734,42 @@ void CRenderMap::RenderTilemap(CTile *pTiles, int w, int h, float Scale, ColorRG
 						y1 = Tmp;
 					}
 
+					if(Radius && (Radius > 0 || Index == TILE_SOLID || Index == TILE_NOHOOK))
+					{
+						const bool Left = mx > 0 ? !pTiles[c - 1].m_Index : !ExtendTiles;
+						const bool Right = mx + 1 < w ? !pTiles[c + 1].m_Index : !ExtendTiles;
+						const bool Top = my > 0 ? !pTiles[c - w].m_Index : !ExtendTiles;
+						const bool Bottom = my + 1 < h ? !pTiles[c + w].m_Index : !ExtendTiles;
+						if((Left || Right) && (Top || Bottom))
+						{
+							// Slice only exposed corners. Preserve the rotated/flipped UV basis.
+							const bool Array = Graphics()->HasTextureArraysSupport();
+							auto Strip = [&](float A, float B, float Inset) {
+								if(B <= A)
+									return;
+								const float L = Left ? Inset : 0.f, H = Right ? 1.f - Inset : 1.f;
+								auto U = [&](float u, float v) { return x0 + u * (x1 - x0) + v * (x3 - x0); };
+								auto V = [&](float u, float v) { return y0 + u * (y1 - y0) + v * (y3 - y0); };
+								Graphics()->QuadsSetSubsetFree(U(L,A), V(L,A), U(H,A), V(H,A), U(H,B), V(H,B), U(L,B), V(L,B), Array ? Index : -1);
+								IGraphics::CQuadItem Q((x + L) * Scale, (y + A) * Scale, (H - L) * Scale, (B - A) * Scale);
+								if(Array)
+									Graphics()->QuadsTex3DDrawTL(&Q, 1);
+								else
+									Graphics()->QuadsDrawTL(&Q, 1);
+							};
+							Strip(Top ? R : 0.f, Bottom ? 1.f - R : 1.f, 0.f);
+							for(int k = 0; k < Steps; ++k)
+							{
+								const float A = R * k / Steps, B = R * (k + 1) / Steps;
+								if(Top)
+									Strip(A, B, aInset[k]);
+								if(Bottom)
+									Strip(1.f - B, 1.f - A, aInset[k]);
+							}
+							x += pTiles[c].m_Skip;
+							continue;
+						}
+					}
 					if(Graphics()->HasTextureArraysSupport())
 					{
 						Graphics()->QuadsSetSubsetFree(x0, y0, x1, y1, x2, y2, x3, y3, Index);

@@ -863,10 +863,14 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	const float X = Screen.x + (Screen.w - W) / 2;
 	const float Y = Screen.y + Screen.h / 2;
 	static const auto Start = Now;
-	const float ProgressLogo = g_Config.m_EroTransitions ? std::clamp(std::chrono::duration<float>(Now - Start).count() / .24f, 0.f, 1.f) : 1.f;
-	const float Size = 88 - 12 * (1 - ProgressLogo) * (1 - ProgressLogo);
-	EroBg::DrawLogo(Graphics(), X + 66, Y - 43 - Size / 2, Size);
-	CUIRect Name{X + 128, Y - 80, W - 128, 55};
+	const bool Animate = g_Config.m_EroTransitions && !g_Config.m_EroQuiet && !g_Config.m_EroReduceFlash;
+	const float ProgressLogo = Animate ? EroMotion::Enter(std::chrono::duration<double>(Now - Start).count(), .32f, 0) : 1.f;
+	const float Size = 88 - 12 * (1 - ProgressLogo);
+	const float Lift = (1 - ProgressLogo) * 10.f;
+	EroBg::DrawLogo(Graphics(), X + 66, Y - 43 - Size / 2 + Lift, Size);
+	if(ProgressLogo < 1.f)
+		CUIRect{X + 131, Y - 29, 202 * ProgressLogo, 2}.Draw(Theme.m_Accent.WithAlpha(1 - ProgressLogo), IGraphics::CORNER_ALL, 1);
+	CUIRect Name{X + 128, Y - 80 + Lift, W - 128, 55};
 	Ui()->DoLabel(&Name, "EroClient", 47, TEXTALIGN_ML);
 	SLabelProperties Props;
 	Props.SetColor(Theme.m_Text.WithAlpha(.78f));

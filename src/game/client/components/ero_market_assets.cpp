@@ -11,8 +11,33 @@
 #include <engine/storage.h>
 
 #include <algorithm>
+#include <base/color.h>
 namespace EroMarketAssets
 {
+	void CSpritePaint::Apply(CImageInfo &Image, int X, int Y, int Width, int Height) const
+	{
+		if(Original() || Image.m_Format != CImageInfo::FORMAT_RGBA || X < 0 || Y < 0 || Width <= 0 || Height <= 0 ||
+			X + Width > int(Image.m_Width) || Y + Height > int(Image.m_Height))
+			return;
+		const auto Color = color_cast<ColorRGBA>(ColorHSLA(std::max(0, m_Hue) / 360.f, .82f, .55f));
+		const float aTint[] = {Color.r, Color.g, Color.b};
+		for(int y = Y; y < Y + Height; ++y)
+		{
+			auto *p = Image.m_pData + 4 * (y * Image.m_Width + X);
+			for(int x = 0; x < Width; ++x, p += 4)
+			{
+				const float Gray = (.2126f * p[0] + .7152f * p[1] + .0722f * p[2]);
+				for(int k = 0; k < 3; ++k)
+				{
+					const float Base = m_Hue < 0 ? float(p[k]) : aTint[k] * Gray;
+					const float Adjusted = Gray + (Base - Gray) * (m_Saturation * .01f);
+					p[k] = static_cast<unsigned char>(std::clamp(Adjusted * (m_Light * .01f) + .5f, 0.f, 255.f));
+				}
+				p[3] = (p[3] * m_Opacity + 50) / 100;
+			}
+		}
+	}
+
 	std::string Field(const json_value &V, const char *pName)
 	{
 		const auto &F = V[pName];
@@ -294,6 +319,7 @@ namespace EroMarketAssets
 			Crop.CopyRectFrom(m_Image, A.m_CropX * X, A.m_CropY * Y, Crop.m_Width, Crop.m_Height, 0, 0);
 			m_Image.Free();
 			m_Image = std::move(Crop);
+			A.m_Paint.Apply(m_Image, 0, 0, m_Image.m_Width, m_Image.m_Height);
 			const float Scale = 256.f / std::max(m_Image.m_Width, m_Image.m_Height);
 			if(Scale < 1.f)
 				SpriteQuality::Resize(m_Image, std::max(1, int(m_Image.m_Width * Scale)), std::max(1, int(m_Image.m_Height * Scale)), SpriteQuality::PixelArt(m_Image));

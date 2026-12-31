@@ -26,6 +26,14 @@ constexpr CMixPart s_aTeeParts[] = {
 	{"Body", SPRITE_TEE_BODY, 2}, {"Feet", SPRITE_TEE_FOOT, 2}, {"Hands", SPRITE_TEE_HAND, 2},
 	{"Eyes", SPRITE_TEE_EYE_NORMAL, 6}};
 constexpr unsigned char MIX_COLORS[][3] = {{255,255,255}, {255,160,194}, {153,206,255}, {156,239,194}, {209,172,255}, {255,208,125}};
+constexpr size_t GamePaintSlot(size_t Part, int Frame = 0)
+{
+	size_t Slot = Frame;
+	for(size_t i = 0; i < Part; ++i)
+		Slot += s_aGameParts[i].m_Count;
+	return Slot;
+}
+using CMixPaints = std::array<CSpritePaint, GamePaintSlot(std::size(s_aGameParts))>;
 using CMixSelection = std::array<std::string, std::size(s_aGameParts)>;
 
 std::string OriginalExtras(IStorage *S)
@@ -127,6 +135,16 @@ public:
 				Output.CopyRectFrom(Crop, 0, 0, Crop.m_Width, Crop.m_Height, S.m_X * DX, S.m_Y * DY);
 			}
 		}
+		if(!m_Tee && !m_Particles)
+		{
+			const int DX = Output.m_Width / Cols, DY = Output.m_Height / Rows;
+			for(int i = 0; i < Count; ++i)
+				for(int j = 0; j < pParts[i].m_Count; ++j)
+				{
+					const auto &A = g_pData->m_aSprites[pParts[i].m_Id + j];
+					m_Paints[GamePaintSlot(i, j)].Apply(Output, A.m_X * DX, A.m_Y * DY, A.m_W * DX, A.m_H * DY);
+				}
+		}
 		if(m_Tee)
 		{
 			for(int i = 0; i < 3; ++i)
@@ -167,6 +185,7 @@ public:
 	CMixSelection m_Selection;
 	bool m_Valid = false, m_Tee = false;
 	std::array<int, 3> m_Tints{};
+	CMixPaints m_Paints{};
 	CImageInfo m_aAtlas[2];
 	std::string m_aData[2];
 	CMixJob(IStorage *pStorage, bool Particles, const CMixSelection &Selection) :
@@ -262,7 +281,10 @@ struct CMixer
 	std::shared_ptr<CMixIndex> m_Index[2];
 	bool m_Ready[2]{};
 	std::array<int, 3> m_Tints{};
+	CMixPaints m_Paints{};
 	int m_Emotion = 0;
+	int m_PaintFrame = 0;
+	bool m_Compare = false;
 	int m_Part = 0, m_Slot = 0;
 	unsigned m_Revision = ~0u;
 	CMixSelection m_Selected{};
@@ -410,6 +432,13 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 				Recipe += Path + "\n";
 			if(Tee)
 				for(int T : Job->m_Tints) Recipe += std::to_string(T) + "\n";
+			if(Mode == 0)
+			{
+				Recipe += "paint-v1\n";
+				for(const auto &P : Job->m_Paints)
+					Recipe += std::to_string(P.m_Hue) + " " + std::to_string(P.m_Opacity) + " " +
+						std::to_string(P.m_Light) + " " + std::to_string(P.m_Saturation) + "\n";
+			}
 			if(Ok && (Ok = Store(S, SlotPath(M.m_Slot), Recipe)))
 			{
 				Apply(aNames[0], aNames[1]);
@@ -452,6 +481,22 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 				M.m_Tints = {};
 				for(auto &T : M.m_Tints)
 					if(!(Recipe >> T) || T < 0 || T >= 6) T = 0;
+			}
+			if(Mode == 0)
+			{
+				M.m_Paints = {};
+				M.m_Compare = false;
+				std::string Version;
+				if(Recipe >> Version && Version == "paint-v1")
+					for(auto &P : M.m_Paints)
+					{
+						CSpritePaint T;
+						if(!(Recipe >> T.m_Hue >> T.m_Opacity >> T.m_Light >> T.m_Saturation))
+							break;
+						if(T.m_Hue >= -1 && T.m_Hue <= 360 && T.m_Opacity >= 0 && T.m_Opacity <= 100 &&
+							T.m_Light >= 0 && T.m_Light <= 200 && T.m_Saturation >= 0 && T.m_Saturation <= 200)
+							P = T;
+					}
 			}
 			auto Valid = [&](const std::string &N, const std::string &Folder) {
 				return N.size() == 36 && N.starts_with("mix_") && str_valid_filename(N.c_str()) && S->FileExists((Folder + N + ".png").c_str(), IStorage::TYPE_SAVE);
@@ -593,9 +638,12 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 	const int Frame = Tee ? (M.m_Part == 3 ? M.m_Emotion : 0) : g_Config.m_EroTransitions && !g_Config.m_EroReduceFlash && Part.m_Count > 1 ?
 		int(std::fmod(EroMotion::Now() * 3, double(Part.m_Count))) : 0;
 	const int SpriteId = Part.m_Id + Frame;
-	auto Sprite = [&](const CMixSource &Source, CUIRect Box) {
-		const auto &A = g_pData->m_aSprites[SpriteId];
-		const auto Atlas = Preview(Source, SpriteId);
+	auto Sprite = [&](const CMixSource &Source, CUIRect Box, int FixedFrame = -1, const CSpritePaint *pPaint = nullptr) {
+		const int Id = FixedFrame < 0 ? SpriteId : Part.m_Id + FixedFrame;
+		const auto &A = g_pData->m_aSprites[Id];
+		auto Atlas = Preview(Source, Id);
+		if(pPaint)
+			Atlas.m_Paint = *pPaint;
 		const auto Key = Atlas.Key();
 		Visible.insert(Key);
 		// Retain other animation frames while their card is visible.
@@ -707,7 +755,7 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 	Right.Margin(6, &Right);
 	Right.HSplitTop(24, &Row, &Right);
 	Caption(Row, Localize(Part.m_pLabel));
-	Right.HSplitTop(std::min(Right.w * .72f, std::max(12.f, Right.h - 134.f)), &Cell, &Right);
+	Right.HSplitTop(std::min(Right.w * .72f, std::max(12.f, Right.h - (Mode == 0 ? 246.f : 134.f))), &Cell, &Right);
 	auto Selected = std::find_if(Sources.begin(), Sources.end(), [&](const auto &Item) { return Item.m_Path == Chosen; });
 	Right.HSplitTop(22, &Row, &Right);
 	if(Tee)
@@ -744,6 +792,69 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 		if(Button(G, s_aActions[6], Row, Localize("Emotion")))
 			M.m_Emotion = (M.m_Emotion + 1) % 6;
 	}
+	else if(Mode == 0)
+	{
+		const int Current = Part.m_Count > 1 ? M.m_PaintFrame % Part.m_Count : 0;
+		auto &P = M.m_Paints[GamePaintSlot(M.m_Part, Current)];
+		if(Selected != Sources.end())
+			Sprite(*Selected, Cell, Current, M.m_Compare ? nullptr : &P);
+		else
+			Caption(Cell, Localize("Missing resource"));
+		static CButtonContainer s_Compare, s_ResetSprite, s_Frame;
+		CUIRect Toggle, Reset;
+		Row.VSplitRight(27, &Toggle, &Reset);
+		if(Part.m_Count > 1)
+		{
+			CUIRect F;
+			Toggle.VSplitRight(36, &Toggle, &F);
+			char aFrame[12];
+			str_format(aFrame, sizeof(aFrame), "%d/%d", Current + 1, Part.m_Count);
+			if(Button(G, s_Frame, F, aFrame))
+				M.m_PaintFrame = (Current + 1) % Part.m_Count;
+		}
+		if(Button(G, s_Compare, Toggle, Localize(M.m_Compare ? "Before" : "After"), M.m_Compare))
+			M.m_Compare = !M.m_Compare;
+		if(Button(G, s_ResetSprite, Reset, "", false, FontIcon::ARROW_ROTATE_LEFT) && !M.m_Job)
+		{
+			P = {};
+			M.m_Compare = false;
+		}
+		auto PaintRail = [&](const char *pName, int &Value, int Min, int Max) {
+			CUIRect Label, Track;
+			Right.HSplitTop(13, &Label, &Right);
+			Right.HSplitTop(13, &Track, &Right);
+			char aValue[24];
+			if(Value < 0)
+				str_copy(aValue, Localize("Off"));
+			else
+				str_format(aValue, sizeof(aValue), "%d%s", Value, Min < 0 ? "°" : "%");
+			Label.VSplitRight(35, &Label, &Row);
+			Caption(Label, pName);
+			Caption(Row, aValue);
+			if(G->Ui()->MouseHovered(&Track) && !M.m_Job)
+			{
+				G->Ui()->SetHotItem(&Value);
+				if(G->Ui()->MouseButtonClicked(0))
+					G->Ui()->SetActiveItem(&Value);
+			}
+			if(G->Ui()->CheckActiveItem(&Value))
+			{
+				if(!G->Ui()->MouseButton(0) || M.m_Job)
+					G->Ui()->SetActiveItem(nullptr);
+				else
+				{
+					Value = Min + round_to_int((Max - Min) * std::clamp((G->Ui()->MouseX() - Track.x - 5.f) / std::max(1.f, Track.w - 10.f), 0.f, 1.f));
+					M.m_Compare = false;
+				}
+			}
+			Track.VMargin(5, &Track);
+			EroBrowserStyle::SettingsRail(Track, float(Value - Min) / (Max - Min), G->Ui()->MouseHovered(&Track));
+		};
+		PaintRail(Localize("Hue"), P.m_Hue, -1, 360);
+		PaintRail(Localize("Opacity"), P.m_Opacity, 0, 100);
+		PaintRail(Localize("Brightness"), P.m_Light, 0, 200);
+		PaintRail(Localize("Saturation"), P.m_Saturation, 0, 200);
+	}
 	else if(Selected != Sources.end())
 	{
 		Sprite(*Selected, Cell);
@@ -756,6 +867,8 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 	{
 		M.m_Selected = {};
 		M.m_Tints = {};
+		M.m_Paints = {};
+		M.m_Compare = false;
 		Apply("default", "");
 	}
 	Right.HSplitBottom(30, &Right, &Row);
@@ -764,6 +877,7 @@ void RenderMixer(CGameClient *G, CUIRect View, int Mode, int Size, bool Ribbon)
 		M.m_Job = std::make_shared<CMixJob>(S, Particles, M.m_Selected);
 		M.m_Job->m_Tee = Tee;
 		M.m_Job->m_Tints = M.m_Tints;
+		M.m_Job->m_Paints = M.m_Paints;
 		G->Engine()->AddJob(M.m_Job);
 	}
 	Right.HSplitTop(24, &Row, &Right);

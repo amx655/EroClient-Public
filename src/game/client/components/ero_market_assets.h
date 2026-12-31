@@ -35,6 +35,18 @@ namespace EroMarketAssets
 		{"emoticon", "emoticons", "assets/emoticons", "Emoticons", 4, 4}, {"cursor", "cursors", "ero-market/cursors", "Cursors", 1, 1}, {"mapres", "mapres", "mapres", "Map art", 1, 1}};
 
 	using Json = std::unique_ptr<json_value, decltype(&json_value_free)>;
+	struct CSpritePaint
+	{
+		int m_Hue = -1, m_Opacity = 100, m_Light = 100, m_Saturation = 100;
+		bool Original() const { return m_Hue < 0 && m_Opacity == 100 && m_Light == 100 && m_Saturation == 100; }
+		std::string Key() const
+		{
+			return Original() ? "" : "_" + std::to_string(m_Hue) + "_" + std::to_string(m_Opacity) + "_" +
+				std::to_string(m_Light) + "_" + std::to_string(m_Saturation);
+		}
+		void Apply(CImageInfo &Image, int X, int Y, int Width, int Height) const;
+	};
+
 	struct CAsset
 	{
 		int m_Kind = 0, m_Id = 0, m_Size = 0, m_Width = 0, m_Height = 0;
@@ -42,8 +54,9 @@ namespace EroMarketAssets
 		std::string m_MixPath; // Runtime-only local atlas path, never read from remote metadata.
 		int m_GridX = 0, m_GridY = 0;
 		int m_CropX = 0, m_CropY = 0, m_CropW = 0, m_CropH = 0, m_SpriteId = -1;
+		CSpritePaint m_Paint;
 		bool m_Local = false;
-		std::string Key() const { return !m_MixPath.empty() ? "mixview_" + m_Hash + "_" + std::to_string(m_Id) + "_" + std::to_string(m_SpriteId) : m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
+		std::string Key() const { return !m_MixPath.empty() ? "mixview_" + m_Hash + "_" + std::to_string(m_Id) + "_" + std::to_string(m_SpriteId) + m_Paint.Key() : m_Local ? "local_" + m_Hash : std::to_string(m_Kind) + "_" + std::to_string(m_Id); }
 		std::string LocalName() const { return m_Local ? m_Name : "ero_" + m_Hash.substr(0, 18); }
 		std::string Path() const { return std::string(CATEGORIES[m_Kind].m_pDir) + "/" + LocalName() + ".png"; }
 	};

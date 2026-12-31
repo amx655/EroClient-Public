@@ -217,6 +217,11 @@ void CEffects::PlayerSpawn(vec2 Pos, float Alpha, float Volume)
 
 void CEffects::PlayerDeath(vec2 Pos, int ClientId, float Alpha)
 {
+	if(g_Config.m_EroDissolve)
+	{
+		GameClient()->m_Particles.AddDissolve(Pos, Alpha);
+		return;
+	}
 	ColorRGBA BloodColor(1.0f, 1.0f, 1.0f);
 
 	if(ClientId >= 0)

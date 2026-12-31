@@ -6888,3 +6888,21 @@ Other players
 
 Off
 == Выкл.
+
+Rounded tiles
+== Скругление тайлов
+
+Map tiles
+== Тайлы карты
+
+Death effect
+== Эффект смерти
+
+Effect duration
+== Длительность эффекта
+
+Before
+== До
+
+After
+== После

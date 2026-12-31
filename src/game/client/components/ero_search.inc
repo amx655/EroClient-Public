@@ -363,6 +363,8 @@
 {14, 44, -1, "Adaptive outline", "clarity визуал узоры тайлов адаптивная обводка tile patterns"},
 {14, 45, -1, "Smooth weapon switch", "smooth rotation оружие плавная смена вращение молот ниндзя"},
 {14, 45, -1, "Contrast outline", "clarity визуал видимость игроков контрастный контур player visibility"},
+{14, 43, -1, "Rounded tiles", "map entities radius corner тайлы скругление углы радиус"},
+{14, 46, -1, "Death effect", "dissolve sakura frost pixel частицы смерть распад"},
 {14, 45, -1, "Freeze timer", "digits bar thaw deepfreeze countdown таймер заморозки цифры полоска разморозка"},
 {14, 45, -1, "Hook visibility", "hook opacity крюк хук прозрачность"},
 {14, 45, -1, "Freeze effects", "freeze ice frost crystals glow заморозка иней кристаллы свечение"},

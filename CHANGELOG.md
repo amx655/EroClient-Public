@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.40 — Ero Dissolve & GameSkin Mix 2.0
+
+## Русский
+- Таймер заморозки использует тот же отсчёт, что и полоска. Цифры скрываются внутри фриза, при бессрочной заморозке и после оттаивания.
+- В разделе «Визуал → Карта» можно независимо скруглять внешние углы тайлов карты и блоков Entities. Опасные тайлы Entities сохраняют форму.
+- В разделе «Визуал → Эффекты» доступны Dissolve, Sakura, Frost и Pixel с предпросмотром. По умолчанию остаётся классический эффект смерти.
+- «Мой GameSkin» поддерживает оттенок, прозрачность, яркость и насыщенность отдельных спрайтов, сравнение и сброс. Старые наборы и исходные PNG сохраняются.
+- Обновлены анимации запуска и переходы между меню и игрой. Подключение и управление не ждут завершения анимации.
+
+## English
+- Freeze digits now use the bar’s countdown and disappear inside freeze, during indefinite freeze and after thawing.
+- Under World visuals → Map, adjust outer corners of map tiles and solid Entities independently. Hazard symbols retain their shape.
+- Preview Dissolve, Sakura, Frost and Pixel under World visuals → Effects. Classic death effects remain the default.
+- My GameSkin now supports per-sprite hue, opacity, brightness, saturation, comparison and reset. Existing recipes and source PNGs are preserved.
+- Refined startup and menu-to-game transitions run without holding up connections or input.
+
 # EroClient 11.6.0-alpha.39 — Ero Gameplay Indicators
 
 ## Русский

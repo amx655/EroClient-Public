@@ -1144,21 +1144,29 @@ void CGameClient::OnRender()
 	}
 
 	// Visual overlay only. Never hold a state change or consume input.
-	static auto PreviousState = Client()->State();
+	// Start the reveal on the first playable frame, never while waiting for a snapshot.
+	const bool InGame = Client()->State() == IClient::STATE_ONLINE && m_Snap.m_pGameInfoObj;
+	const bool Menu = m_Menus.IsActive();
+	static bool WasInGame = false, WasMenu = true;
 	static double ChangedAt = -10;
-	if(PreviousState != Client()->State())
+	static bool MapReveal = false;
+	if(InGame != WasInGame || (InGame && Menu != WasMenu))
 	{
-		PreviousState = Client()->State();
+		MapReveal = InGame && !WasInGame;
 		ChangedAt = EroMotion::Now();
 	}
-	if(g_Config.m_EroMapFade && !g_Config.m_EroReduceFlash && g_Config.m_EroTransitions)
+	WasInGame = InGame;
+	WasMenu = Menu;
+	if(g_Config.m_EroMapFade && !g_Config.m_EroQuiet && !g_Config.m_EroReduceFlash && g_Config.m_EroTransitions)
 	{
 		const double Age = EroMotion::Now() - ChangedAt;
-		if(Age < EroMotion::Duration(.22f))
+		const float Span = MapReveal ? .28f : .15f;
+		if(Age < EroMotion::Duration(Span))
 		{
 			const auto Old = Graphics()->GetScreen();
 			Ui()->MapScreen();
-			Ui()->Screen()->Draw(EroThemes::Current().m_Back.WithAlpha(.32f * (1 - EroMotion::Enter(Age, .22f, 0))), 0, 0);
+			const float Fade = 1.f - EroMotion::Enter(Age, Span, 0);
+			Ui()->Screen()->Draw(EroThemes::Current().m_Back.WithAlpha((MapReveal ? .62f : .24f) * Fade), 0, 0);
 			Graphics()->MapScreen(Old);
 		}
 	}

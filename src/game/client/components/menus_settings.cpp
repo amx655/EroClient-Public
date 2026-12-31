@@ -2414,19 +2414,20 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Scroll.Begin(&MainView, &Style);
 			CUIRect Left, Right;
 			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
-			static int s_aReset[12];
+			static int s_aReset[14];
 			const float TimerHeight = !g_Config.m_ClShowFreezeBars ? 76.f :
 				(286.f + (g_Config.m_EroTimerDigits ? 29.f : 0.f) - (g_Config.m_EroTimerGradient ? 38.f : 0.f));
-			const float aHeights[] = {160, 216, 236, 160, 250, 124, 88, 88, 250, g_Config.m_EroIce ? 330.f : 152.f, TimerHeight, 184.f};
+			const float aHeights[] = {160, 216, 236, 160, 250, 124, 88, 88, 250, g_Config.m_EroIce ? 330.f : 152.f, TimerHeight, 184.f, 124.f, g_Config.m_EroDissolve ? 330.f : 108.f};
 			float Height = 0;
 			float aNext[2] = {};
 			const int aEntityCards[] = {8, 2, 3};
 			const int aPlayerCards[] = {10, 9, 11, 4, 5};
-			const int Count = Folder == 45 ? 5 : Folder == 44 ? 3 : 2;
+			const int Count = Folder == 45 ? 5 : 3;
 			for(int CardIndex = 0; CardIndex < Count; ++CardIndex)
 			{
-				const int Index = Folder == 45 ? aPlayerCards[CardIndex] : Folder == 44 ? aEntityCards[CardIndex] : 2 * (Folder - 43) + CardIndex;
-				const int Column = Wide ? (Folder == 45 ? CardIndex % 2 : int(CardIndex != 0)) : 0;
+				const int Index = Folder == 45 ? aPlayerCards[CardIndex] : Folder == 44 ? aEntityCards[CardIndex] :
+					CardIndex == 2 ? (Folder == 43 ? 12 : 13) : 2 * (Folder - 43) + CardIndex;
+				const int Column = Wide ? (Folder == 45 || Folder == 43 ? CardIndex % 2 : int(CardIndex != 0)) : 0;
 				CUIRect CardRect = !Wide ? MainView : Column ? Right : Left;
 				CardRect.y += aNext[Column];
 				CardRect.h = aHeights[Index];
@@ -2558,6 +2559,41 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					Control(R, Localize("Tee saturation"), g_Config.m_EroTeeSat, 0, 200, "%");
 					Control(R, Localize("Weapon saturation"), g_Config.m_EroWeaponSat, 0, 200, "%");
+					break;
+				}
+				case 12:
+				{
+					auto R = Group(CardRect, Localize("Rounded tiles"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+						g_Config.m_EroTileRound = g_Config.m_EroEntityRound = 0;
+					Control(R, Localize("Map tiles"), g_Config.m_EroTileRound, 0, 50, "%");
+					Control(R, Localize("Entities"), g_Config.m_EroEntityRound, 0, 50, "%");
+					break;
+				}
+				case 13:
+				{
+					auto R = Group(CardRect, Localize("Death effect"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_EroDissolve = 0;
+						g_Config.m_EroDissolveHue = 332;
+						g_Config.m_EroDissolvePower = 65;
+						g_Config.m_EroDissolveMs = 700;
+					}
+					static CButtonContainer s_aDeath[5];
+					const char *apMode[] = {Localize("Standard"), "Dissolve", "Sakura", "Frost", "Pixel"};
+					const int Before = g_Config.m_EroDissolve;
+					Choices(R, s_aDeath, apMode, 5, g_Config.m_EroDissolve, 3);
+					if(Before && g_Config.m_EroDissolve)
+					{
+						Control(R, Localize("Hue"), g_Config.m_EroDissolveHue, 0, 360, "°");
+						Control(R, Localize("Intensity"), g_Config.m_EroDissolvePower, 0, 100, "%");
+						Control(R, Localize("Effect duration"), g_Config.m_EroDissolveMs, 200, 1600, " ms");
+						const double Ms = EroMotion::Now() * 1000.;
+						const float Age = g_Config.m_EroQuiet || g_Config.m_EroReduceFlash ? .44f :
+							float(std::fmod(Ms, g_Config.m_EroDissolveMs + 210.) / g_Config.m_EroDissolveMs);
+						GameClient()->m_Particles.DrawDissolve(R.Center(), Age, 1.f, .56f);
+					}
 					break;
 				}
 				case 10:
