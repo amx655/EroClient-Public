@@ -6885,3 +6885,6 @@ Other hooks
 
 Other players
 == Остальные игроки
+
+Off
+== Выкл.
