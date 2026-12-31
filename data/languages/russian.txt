@@ -6855,3 +6855,33 @@ Font
 
 Finish
 == Финиш
+
+Freeze timer
+== Таймер заморозки
+
+Digits
+== Цифры
+
+Bar
+== Полоска
+
+Everyone
+== Все
+
+Panel
+== Подложка
+
+Thaw color transition
+== Смена цвета при разморозке
+
+Hook visibility
+== Видимость крюков
+
+My hook
+== Мой крюк
+
+Other hooks
+== Чужие крюки
+
+Other players
+== Остальные игроки

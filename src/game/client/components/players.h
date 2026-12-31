@@ -13,7 +13,6 @@ class CPlayers : public CComponent
 	friend class CGhost;
 	EroWeaponMotion::CSwitch m_aSwitch[MAX_CLIENTS];
 
-	void RenderHookSprites(const CTeeRenderInfo &Info, vec2 Pos, vec2 HookPos, float Alpha, bool Local);
 	void RenderHand6(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
 	void RenderHand7(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
 
@@ -51,6 +50,7 @@ class CPlayers : public CComponent
 	std::shared_ptr<CManagedTeeRenderInfo> m_pSpectatorTeeRenderInfo;
 
 public:
+	void RenderHookSprites(const CTeeRenderInfo &Info, vec2 Pos, vec2 HookPos, float Alpha, bool Local);
 	float GetPlayerTargetAngle(
 		const CNetObj_Character *pPrevChar,
 		const CNetObj_Character *pPlayerChar,

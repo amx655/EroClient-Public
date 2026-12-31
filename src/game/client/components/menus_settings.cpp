@@ -718,7 +718,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 			CUIRect Value;
 			L.VSplitRight(50, &L, &Value);
 			char Buf[32];
-			str_format(Buf, sizeof(Buf), "%d%s", V, Suffix);
+			if(V == -1 && Min == -1 && Max == 360)
+				str_copy(Buf, Localize("Auto"));
+			else
+				str_format(Buf, sizeof(Buf), "%d%s", V, Suffix);
 			Ui()->DoLabel(&L, Title, 11, TEXTALIGN_ML);
 			Ui()->DoLabel(&Value, Buf, 11, TEXTALIGN_MR);
 			Rail(Line(R, 12), &V, V, Min, Max);
@@ -2394,7 +2397,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		else if(ActiveGroup == 8)
 		{
 			auto VisualSwitch = [&](CUIRect &R, int Index, const char *pLabel, int &Value) {
-				static EroMotion::CTrack s_aTracks[6];
+				static EroMotion::CTrack s_aTracks[7];
 				auto Row = Line(R);
 				auto *pTrack = &s_aTracks[Index];
 				if(Ui()->DoButtonLogic(pTrack, 0, &Row, BUTTONFLAG_LEFT))
@@ -2411,20 +2414,24 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Scroll.Begin(&MainView, &Style);
 			CUIRect Left, Right;
 			const bool Wide = EroBrowserStyle::SettingsColumns(MainView, Left, Right);
-			static int s_aReset[10];
-			constexpr float aHeights[] = {160, 216, 236, 160, 250, 124, 88, 88, 250, 284};
+			static int s_aReset[12];
+			const float TimerHeight = !g_Config.m_ClShowFreezeBars ? 76.f :
+				(286.f + (g_Config.m_EroTimerDigits ? 29.f : 0.f) - (g_Config.m_EroTimerGradient ? 38.f : 0.f));
+			const float aHeights[] = {160, 216, 236, 160, 250, 124, 88, 88, 250, g_Config.m_EroIce ? 330.f : 152.f, TimerHeight, 184.f};
 			float Height = 0;
+			float aNext[2] = {};
 			const int aEntityCards[] = {8, 2, 3};
-			for(int CardIndex = 0; CardIndex < (Folder == 44 || Folder == 45 ? 3 : 2); ++CardIndex)
+			const int aPlayerCards[] = {10, 9, 11, 4, 5};
+			const int Count = Folder == 45 ? 5 : Folder == 44 ? 3 : 2;
+			for(int CardIndex = 0; CardIndex < Count; ++CardIndex)
 			{
-				const int Index = Folder == 45 && CardIndex == 2 ? 9 : Folder == 44 ? aEntityCards[CardIndex] : 2 * (Folder - 43) + CardIndex;
-				CUIRect CardRect = Wide ? (CardIndex ? Right : Left) : MainView;
-				if(!Wide)
-					CardRect.y += Height;
-				else if(CardIndex == 2)
-					CardRect.y += aHeights[Folder == 45 ? 5 : 2] + 6;
+				const int Index = Folder == 45 ? aPlayerCards[CardIndex] : Folder == 44 ? aEntityCards[CardIndex] : 2 * (Folder - 43) + CardIndex;
+				const int Column = Wide ? (Folder == 45 ? CardIndex % 2 : int(CardIndex != 0)) : 0;
+				CUIRect CardRect = !Wide ? MainView : Column ? Right : Left;
+				CardRect.y += aNext[Column];
 				CardRect.h = aHeights[Index];
-				Height = std::max(Height, CardRect.y - MainView.y + CardRect.h + 6);
+				aNext[Column] += CardRect.h + 6.f;
+				Height = std::max(Height, aNext[Column]);
 				CUIRect Reset = CardRect;
 				Reset.Margin(6, &Reset);
 				Reset.h = 20;
@@ -2553,6 +2560,67 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Control(R, Localize("Weapon saturation"), g_Config.m_EroWeaponSat, 0, 200, "%");
 					break;
 				}
+				case 10:
+				{
+					auto R = Group(CardRect, Localize("Freeze timer"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+					{
+						g_Config.m_ClShowFreezeBars = 1;
+						g_Config.m_EroTimerDigits = g_Config.m_EroTimerStyle = g_Config.m_EroTimerGradient = 0;
+						g_Config.m_EroTimerScope = 2;
+						g_Config.m_EroTimerSize = g_Config.m_EroTimerAlpha = 100;
+						g_Config.m_EroTimerHue = -1;
+					}
+					static CButtonContainer s_aMode[3], s_aStyle[3], s_aScope[3];
+					const char *apMode[] = {Localize("Bar"), Localize("Digits"), Localize("Off")};
+					int Mode = g_Config.m_ClShowFreezeBars ? g_Config.m_EroTimerDigits : 2;
+					const int Before = Mode;
+					Choices(R, s_aMode, apMode, 3, Mode, 3);
+					if(Mode != Before)
+					{
+						g_Config.m_ClShowFreezeBars = Mode != 2;
+						if(Mode != 2)
+							g_Config.m_EroTimerDigits = Mode;
+						break;
+					}
+					if(Mode == 2)
+						break;
+					const char *apScope[] = {Localize("My Tee"), Localize("Team"), Localize("Everyone")};
+					Choices(R, s_aScope, apScope, 3, g_Config.m_EroTimerScope, 3);
+					if(Mode == 1)
+					{
+						const char *apStyle[] = {Localize("Minimal"), Localize("Outline"), Localize("Panel")};
+						Choices(R, s_aStyle, apStyle, 3, g_Config.m_EroTimerStyle, 3);
+					}
+					Control(R, Localize("Size"), g_Config.m_EroTimerSize, 60, 160, "%");
+					Control(R, Localize("Opacity"), g_Config.m_EroTimerAlpha, 0, 100, "%");
+					if(!g_Config.m_EroTimerGradient)
+						Control(R, Localize("Hue"), g_Config.m_EroTimerHue, -1, 360, "°");
+					VisualSwitch(R, 6, Localize("Thaw color transition"), g_Config.m_EroTimerGradient);
+					const float Progress = g_Config.m_EroTransitions ? 1.f - float(std::fmod(EroMotion::Now(), 3.0) / 3.0) : .6f;
+					GameClient()->m_FreezeBars.Preview(R.Center().x, R.y + 2.f, Progress);
+					break;
+				}
+				case 11:
+				{
+					auto R = Group(CardRect, Localize("Hook visibility"));
+					if(ResetIcon(&s_aReset[Index], Reset, Localize("Reset group")))
+						g_Config.m_EroOwnHookOpacity = g_Config.m_EroOtherHookOpacity = 100;
+					Control(R, Localize("My hook"), g_Config.m_EroOwnHookOpacity, 0, 100, "%");
+					Control(R, Localize("Other hooks"), g_Config.m_EroOtherHookOpacity, 0, 100, "%");
+					CTeeRenderInfo Info;
+					Info.Apply(GameClient()->m_Skins.CreditPreview("default"));
+					Info.m_Size = 32.f;
+					for(int i = 0; i < 2; ++i)
+					{
+						const vec2 Pos(R.x + R.w * i * .5f + 14.f, R.Center().y);
+						const float Alpha = (i ? g_Config.m_EroOtherHookOpacity : g_Config.m_EroOwnHookOpacity) * .01f;
+						GameClient()->m_Players.RenderHookSprites(Info, Pos, Pos + vec2(R.w * .5f - 36.f, 0), Alpha, !i);
+						Graphics()->SetColor(1.f, 1.f, 1.f, 1.f);
+						RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, vec2(1,0), Pos);
+					}
+					break;
+				}
 				case 9:
 				{
 					auto R = Group(CardRect, Localize("Freeze effects"));
@@ -2561,6 +2629,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 						g_Config.m_EroIce = 0;
 						g_Config.m_EroIcePower = 65;
 						g_Config.m_EroIceHue = 198;
+						g_Config.m_EroIceTeamHue = g_Config.m_EroIceOtherHue = -1;
 						g_Config.m_EroIceFxAlpha = 75;
 					}
 					static CButtonContainer s_aIce[4];
@@ -2568,16 +2637,21 @@ void CMenus::RenderSettings(CUIRect MainView)
 					Choices(R, s_aIce, apModes, 4, g_Config.m_EroIce, 2);
 					if(g_Config.m_EroIce)
 					{
-						Control(R, Localize("Hue"), g_Config.m_EroIceHue, 0, 360, "°");
+						Control(R, Localize("My Tee"), g_Config.m_EroIceHue, 0, 360, "°");
+						Control(R, Localize("Team"), g_Config.m_EroIceTeamHue, -1, 360, "°");
+						Control(R, Localize("Other players"), g_Config.m_EroIceOtherHue, -1, 360, "°");
 						Control(R, Localize("Intensity"), g_Config.m_EroIcePower, 0, 100, "%");
 						Control(R, Localize("Opacity"), g_Config.m_EroIceFxAlpha, 0, 100, "%");
 					}
 					CTeeRenderInfo Info;
 					Info.Apply(GameClient()->m_Skins.CreditPreview("default"));
-					Info.m_Size = 56;
-					const auto Pos = R.Center();
-					RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, vec2(1,0), Pos);
-					DrawEroFreeze(Graphics(), Pos, Info.m_Size, 1.f);
+					Info.m_Size = std::min(40.f, R.w / 3.f);
+					for(int i = 0; i < 3; ++i)
+					{
+						const vec2 Pos(R.x + R.w * (i + .5f) / 3.f, R.Center().y);
+						RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, vec2(1,0), Pos);
+						DrawEroFreeze(Graphics(), Pos, Info.m_Size, 1.f, i);
+					}
 					break;
 				}
 				case 6:

@@ -1,3 +1,19 @@
+# EroClient 11.6.0-alpha.39 — Ero Gameplay Indicators
+
+## Русский
+В настройках EroClient → Визуал → Игроки
+- Выберите полоску, цифры или отключите таймер. Цифры показывают оставшееся время в секундах, ∞ обозначает бессрочную заморозку.
+- Настройте стиль, размер, цвет, прозрачность и видимость таймера. При скоплении игроков подписи раздвигаются. Доступна плавная смена цвета при разморозке.
+- Отрегулируйте прозрачность своего и чужих крюков по отдельности. У существующих эффектов заморозки появились оттенки для своего Tee, команды и остальных игроков.
+- Изменения касаются отображения. Игровая механика, ввод и сетевой протокол сохранены.
+
+## English
+In EroClient → Visual → Players
+- Choose the original bar, a countdown in seconds or no indicator. Indefinite freeze is shown as ∞ in digits mode.
+- Adjust style, size, color, opacity and visibility. Crowded labels move apart. An optional color transition highlights thawing.
+- Set separate opacity for your hook and other players’ hooks. Existing freeze effects now support individual hues for yourself, teammates and other players.
+- Display only. Gameplay, input and network protocol are unchanged.
+
 # EroClient 11.6.0-alpha.38 — Cleanup & Stability
 
 ## Русский

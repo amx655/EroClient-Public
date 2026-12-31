@@ -558,7 +558,11 @@ void CPlayers::RenderHook(
 		(Pos.y > ScreenRect.m_BottomRight.y && HookPos.y > ScreenRect.m_BottomRight.y))
 		return;
 
-	RenderHookSprites(RenderInfo, Pos, HookPos, Alpha, GameClient()->m_Snap.m_LocalClientId == ClientId);
+	const bool Own = GameClient()->m_Snap.m_LocalClientId == ClientId;
+	if(ClientId >= 0)
+		Alpha *= (Own ? g_Config.m_EroOwnHookOpacity : g_Config.m_EroOtherHookOpacity) * .01f;
+	if(Alpha > 0.f)
+		RenderHookSprites(RenderInfo, Pos, HookPos, Alpha, Own);
 }
 
 void CPlayers::RenderHookSprites(const CTeeRenderInfo &RenderInfo, vec2 Pos, vec2 HookPos, float Alpha, bool Local)
@@ -1080,7 +1084,8 @@ void CPlayers::RenderPlayer(
 				Weight = std::min(Weight, (Now - Ext.m_FreezeStart) / FadeTicks);
 			if(Ext.m_FreezeEnd > Tick && !GameClient()->m_aClients[ClientId].m_RegularPredicted.m_IsInFreeze)
 				Weight = std::min(Weight, (Ext.m_FreezeEnd - Now) / FadeTicks);
-			DrawEroFreeze(Graphics(), Position, RenderInfo.m_Size, Alpha * (float)std::clamp(Weight, 0.0, 1.0));
+			DrawEroFreeze(Graphics(), Position, RenderInfo.m_Size, Alpha * (float)std::clamp(Weight, 0.0, 1.0),
+				ClientId == GameClient()->m_Snap.m_LocalClientId ? 0 : GameClient()->IsOtherTeam(ClientId) ? 2 : 1);
 		}
 	}
 	Graphics()->SetClarity({});

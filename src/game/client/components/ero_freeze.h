@@ -3,13 +3,14 @@
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 
-inline void DrawEroFreeze(IGraphics *Gr, vec2 Pos, float Size, float Alpha)
+inline void DrawEroFreeze(IGraphics *Gr, vec2 Pos, float Size, float Alpha, int Group = 0)
 {
 	const int Mode = g_Config.m_EroIce;
 	if(!Mode || !g_Config.m_EroIcePower || !g_Config.m_EroIceFxAlpha || Alpha <= 0)
 		return;
 	const float Power = g_Config.m_EroIcePower / 100.f;
-	const auto Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_EroIceHue / 360.f, .85f, .72f));
+	const int Hue = Group == 1 ? g_Config.m_EroIceTeamHue : Group == 2 ? g_Config.m_EroIceOtherHue : -1;
+	const auto Color = color_cast<ColorRGBA>(ColorHSLA((Hue < 0 ? g_Config.m_EroIceHue : Hue) / 360.f, .85f, .72f));
 	const int Count = Mode == 3 ? 36 : 4 + int(Power * 8);
 	Gr->TextureClear();
 	Gr->QuadsBegin();
