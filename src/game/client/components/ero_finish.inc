@@ -239,8 +239,10 @@ namespace EroFinish
 			m_S->ListDirectory(IStorage::TYPE_SAVE, Dir, [](const char *Name, int IsDir, int, void *User) {
    auto &J=*static_cast<CTask*>(User);
    std::string Id=Name;
-   if(IsDir||Id.size()<6||Id.size()>72||!Id.ends_with(".card"))return 0;
-   Id.resize(Id.size()-5);
+   constexpr std::string_view Suffix=".card";
+   if(IsDir||Id.size()<=Suffix.size()||!Id.ends_with(Suffix))return 0;
+   Id.resize(Id.size()-Suffix.size());
+   if(Id.size()>68)return 0;
    if(Id.starts_with("kog-")){if(Id.size()!=68||Id.find_first_not_of("0123456789abcdef",4)!=Id.npos)return 0;}else if(Id.find_first_not_of("0123456789-")!=std::string::npos)return 0;
    CResult R;R.m_Id=Id;
    auto Base=Path(R);
