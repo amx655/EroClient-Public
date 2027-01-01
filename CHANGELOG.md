@@ -1,6 +1,7 @@
 # EroClient 11.6.0-alpha.40 — Ero Finish & Victory Cards
 
 ## Русский
+- Finish Sync принимает ник и ссылку KoG. При ошибке доступны повторный импорт и диагностика этапа, HTTP и CURL без записи секретов.
 - На PNG указаны категория KoG, звёзды и стоимость карты по каталогу отдельно от награды за прохождение. Сохраняются метаданные и цвета тела и лап из профиля. Буфер Windows поддерживает PNG и DIB.
 - Ero Finish показывает результат по сигналу сервера. Длительность и режим сохранения PNG доступны в настройках сессии.
 - Профили → Карточки побед. Просмотр, поиск, избранное и копирование в Windows. Импорт KoG запускается по ссылке на профиль и требует подтверждения. Одна запись на результат карты, без подстановки неподтверждённых очков и сложности.
@@ -11,6 +12,7 @@
 - Обновлены анимации запуска и переходы между меню и игрой. Подключение и управление не ждут завершения анимации.
 
 ## English
+- Finish Sync accepts a nickname or KoG profile link. Retry directly after errors with stage, HTTP and CURL diagnostics without logging secrets.
 - KoG cards show category, stars and catalog price separately from earned points. Profile body and feet colors and card metadata persist across restarts. Windows clipboard supports PNG and DIB.
 - Ero Finish displays server-confirmed results. Adjust the duration and PNG saving mode in session settings.
 - Profiles → Victory cards. Browse, search, favorite and copy results on Windows. Preview KoG profile results before importing. One entry per map result, without inferred rewards or difficulty.

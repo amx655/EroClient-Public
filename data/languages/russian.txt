@@ -6953,10 +6953,10 @@ No new finishes
 == Нет новых прохождений
 
 Invalid KoG profile
-== Проверьте ссылку на профиль KoG
+== Проверьте ник или ссылку KoG
 
 KoG unavailable
-== KoG недоступен или профиль не найден
+== Ошибка запуска KoG
 
 Duplicates
 == Повторы
@@ -6984,3 +6984,24 @@ Unexpected KoG profile data
 
 Cost at export
 == Стоимость при экспорте
+
+Nickname or KoG profile link
+== Ник или ссылка на профиль KoG
+
+KoG session
+== Сессия KoG
+
+KoG nonce
+== Получение nonce KoG
+
+Invalid KoG nonce
+== Некорректный nonce KoG
+
+KoG TLS
+== Ошибка TLS KoG
+
+KoG POST
+== Запрос профиля KoG
+
+Missing KoG session cookie
+== KoG не вернул cookie сессии

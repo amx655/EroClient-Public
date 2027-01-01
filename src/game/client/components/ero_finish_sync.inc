@@ -1,3 +1,4 @@
+#include <base/log.h>
 #include <curl/curl.h>
 #include <base/hash.h>
 #include <engine/shared/json.h>
@@ -6,6 +7,12 @@ namespace EroFinish
 {
 	static std::string ProfileName(CURL *Curl, std::string Link)
 	{
+		auto First = Link.find_first_not_of(" \t");
+		if(First == Link.npos || Link.find_first_of("\r\n") != Link.npos)
+			return {};
+		Link = Link.substr(First, Link.find_last_not_of(" \t") - First + 1);
+		if(Link.find("://") == Link.npos)
+			return Link.size() < 64 && str_utf8_check(Link.c_str()) ? Link : std::string{};
 		if(Link.starts_with("https://www.kog.tw/"))
 			Link.erase(8, 4);
 		std::string Value;
@@ -113,7 +120,10 @@ namespace EroFinish
 		std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> Curl(curl_easy_init(), curl_easy_cleanup);
 		auto H = Curl.get();
 		if(!H)
+		{
+			log_error("finish-sync", "curl init failed");
 			return;
+		}
 		const auto Name = ProfileName(H, m_Link);
 		if(Name.empty())
 		{
@@ -124,44 +134,80 @@ namespace EroFinish
 		curl_slist *Headers = curl_slist_append(nullptr, "X-Requested-With: XMLHttpRequest");
 		Headers = curl_slist_append(Headers, "Content-Type: application/json;charset=UTF-8");
 		std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> Guard(Headers, curl_slist_free_all);
+		curl_easy_setopt(H, CURLOPT_USERAGENT, "EroClient/11.6.0");
+		curl_easy_setopt(H, CURLOPT_SSL_VERIFYPEER, 1L);
+		curl_easy_setopt(H, CURLOPT_SSL_VERIFYHOST, 2L);
 		curl_easy_setopt(H, CURLOPT_HTTPHEADER, Headers);
 		curl_easy_setopt(H, CURLOPT_COOKIEFILE, "");
 		curl_easy_setopt(H, CURLOPT_REFERER, "https://kog.tw/");
 		curl_easy_setopt(H, CURLOPT_TIMEOUT, 20L);
-		curl_easy_setopt(H, CURLOPT_CONNECTTIMEOUT, 6L);
+		curl_easy_setopt(H, CURLOPT_CONNECTTIMEOUT, 12L);
 		curl_easy_setopt(H, CURLOPT_NOSIGNAL, 1L);
 		curl_easy_setopt(H, CURLOPT_WRITEFUNCTION, WriteResponse);
 		curl_easy_setopt(H, CURLOPT_WRITEDATA, &Body);
 		curl_easy_setopt(H, CURLOPT_XFERINFOFUNCTION, Progress);
 		curl_easy_setopt(H, CURLOPT_XFERINFODATA, this);
 		curl_easy_setopt(H, CURLOPT_NOPROGRESS, 0L);
-		auto Request = [&](const char *Url) {
+		bool SessionCookie = false;
+		auto Request = [&](const char *Stage, const char *Url) {
+			if(m_Stop)
+				return false;
 			Body.clear();
-			curl_easy_setopt(H, CURLOPT_URL, Url);
-			long ResponseCode = 0;
-			return !m_Stop && curl_easy_perform(H) == CURLE_OK && curl_easy_getinfo(H, CURLINFO_RESPONSE_CODE, &ResponseCode) == CURLE_OK && ResponseCode == 200;
+			long Http = 0, Verify = 0;
+			auto Code = curl_easy_setopt(H, CURLOPT_URL, Url);
+			if(Code == CURLE_OK)
+				Code = curl_easy_perform(H);
+			curl_easy_getinfo(H, CURLINFO_RESPONSE_CODE, &Http);
+			curl_easy_getinfo(H, CURLINFO_SSL_VERIFYRESULT, &Verify);
+			curl_slist *Cookies = nullptr;
+			const auto CookieCode = curl_easy_getinfo(H, CURLINFO_COOKIELIST, &Cookies);
+			SessionCookie = Cookies != nullptr;
+			curl_slist_free_all(Cookies);
+			// Never log headers, URLs, response text, profile names or session values.
+			log_info("finish-sync", "%s HTTP=%ld CURL=%d (%s) TLS_verify=%ld cookie=%d cookie_info=%d",
+				Stage, Http, int(Code), curl_easy_strerror(Code), Verify, int(SessionCookie), int(CookieCode));
+			if(Code != CURLE_OK || Http != 200)
+			{
+				m_Error = (Code == CURLE_PEER_FAILED_VERIFICATION || Code == CURLE_SSL_CONNECT_ERROR || Code == CURLE_SSL_CACERT_BADFILE) ? "KoG TLS" : Stage;
+				m_Detail = " HTTP " + std::to_string(Http) + " / CURL " + std::to_string(int(Code));
+				return false;
+			}
+			return true;
 		};
 		// KoG establishes the session cookie on its home page.
-		if(!Request("https://kog.tw/"))
+		if(!Request("KoG session", "https://kog.tw/"))
 			return;
 		m_Progress = 5;
-		if(!Request("https://kog.tw/api.php?type=csrf-token"))
+		if(!Request("KoG nonce", "https://kog.tw/api.php?type=csrf-token"))
 			return;
 		Json Token(JsonParse(Body.data(), Body.size()), json_value_free);
-		if(!Token)
-			return;
-		auto Nonce = Field(*Token, "nonce");
+		auto Nonce = Token ? Field(*Token, "nonce") : std::string{};
 		if(Nonce.empty() || Nonce.size() > 128)
+		{
+			m_Error = "Invalid KoG nonce";
+			log_error("finish-sync", "nonce absent or invalid");
 			return;
+		}
+		if(!SessionCookie)
+		{
+			m_Error = "Missing KoG session cookie";
+			log_error("finish-sync", "session cookie absent after nonce");
+			return;
+		}
 		char A[1024], B[512];
 		std::string Payload = std::string("{\"type\":\"players\",\"nonce\":\"") + EscapeJson(A, sizeof(A), Nonce.c_str()) + "\",\"player\":\"" + EscapeJson(B, sizeof(B), Name.c_str()) + "\",\"tz\":\"UTC\"}";
-		curl_easy_setopt(H, CURLOPT_POSTFIELDS, Payload.c_str());
+		if(curl_easy_setopt(H, CURLOPT_POSTFIELDS, Payload.c_str()) != CURLE_OK)
+		{
+			m_Error = "KoG POST";
+			return;
+		}
 		m_Progress = 20;
-		if(!Request("https://kog.tw/api.php"))
+		if(!Request("KoG POST", "https://kog.tw/api.php"))
 			return;
 		if(!Parse(*this, Name, Body))
 		{
 			m_Error = "Unexpected KoG profile data";
+			log_error("finish-sync", "profile parse failed");
 			return;
 		}
 		if(m_Stop)
@@ -171,7 +217,7 @@ namespace EroFinish
 		if(!m_Catalog || !m_Catalog->Fresh())
 		{
 			curl_easy_setopt(H, CURLOPT_HTTPGET, 1L);
-			if(Request("https://kog.tw/get.php?p=maps&p=maps") && !m_Stop)
+			if(Request("KoG catalog", "https://kog.tw/get.php?p=maps&p=maps") && !m_Stop)
 			{
 				auto New = ParseCatalog(Body, time_timestamp());
 				if(New && (!m_Catalog || New->m_Maps.size() * 10 >= m_Catalog->m_Maps.size() * 9))

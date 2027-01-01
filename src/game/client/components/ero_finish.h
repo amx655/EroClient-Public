@@ -40,7 +40,7 @@ namespace EroFinish
 	{
 		std::atomic<bool> m_Stop{false};
 		std::atomic<int> m_Progress{0};
-		std::string m_Link, m_Error = "KoG unavailable";
+		std::string m_Link, m_Detail, m_Error = "KoG unavailable";
 		IStorage *m_S = nullptr;
 		CatalogPtr m_Catalog;
 		std::vector<CResult> m_Items;

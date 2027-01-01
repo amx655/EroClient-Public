@@ -11,7 +11,13 @@ static CLineInputBuffered<256> Profile;
 static int PreviewIndex = 0;
 auto Link = Line(Body, 22);
 Link.VSplitRight(105, &Link, &A);
-Profile.SetEmptyText("https://kog.tw/#p=players&player=...");
+Profile.SetEmptyText(Localize("Nickname or KoG profile link"));
+if(F::Import && F::Import->Done() && !F::Import->m_Stop && !F::Import->m_Error.empty())
+{
+	F::Status = Localize(F::Import->m_Error.c_str()) + F::Import->m_Detail;
+	F::Import.reset();
+	F::Saving = false;
+}
 Ui()->DoEditBox(&Profile, &Link, 11, IGraphics::CORNER_ALL, {}, &Card);
 if(Action(14, A, Localize(F::Import ? "Cancel" : "Import KoG")))
 {
@@ -25,6 +31,7 @@ if(Action(14, A, Localize(F::Import ? "Cancel" : "Import KoG")))
 	}
 	else if(F::Scanned)
 	{
+		F::Status.clear();
 		F::Import = std::make_shared<F::CSync>();
 		F::Import->m_Link = Profile.GetString();
 		F::Import->m_S = Storage();
