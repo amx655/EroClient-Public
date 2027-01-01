@@ -40,7 +40,7 @@ namespace EroFinish
 	static int Progress(void *Data, curl_off_t Total, curl_off_t Bytes, curl_off_t, curl_off_t)
 	{
 		auto &J = *static_cast<CSync *>(Data);
-		if(Total > 0 && J.m_Progress >= 20)
+		if(Total > 0 && J.m_Progress >= 20 && J.m_Progress < 80)
 			J.m_Progress = 20 + int(60.0 * Bytes / Total);
 		return J.m_Stop ? 1 : 0;
 	}
@@ -67,20 +67,29 @@ namespace EroFinish
 		std::string Skin = Tee.type == json_array && Tee.u.array.length ? Field(Tee[0], "SkinName") : "";
 		if(Skin.size() >= 64 || !str_utf8_check(Skin.c_str()) || !str_valid_filename(Skin.c_str()))
 			Skin.clear();
+		auto SkinColor = [&](const char *Key) {
+			if(Tee.type != json_array || !Tee.u.array.length)
+				return -1;
+			const auto &Value = Tee[0][Key];
+			return Value.type == json_integer && Value.u.integer >= 0 && Value.u.integer <= 0xffffff ? int(Value.u.integer) : -1;
+		};
+		const int BodyColor = SkinColor("SkinColorBody"), FeetColor = SkinColor("SkinColorFeet");
 		for(unsigned i = 0; i < Rows.u.array.length; i++)
 		{
 			if(J.m_Stop)
 				return false;
-			J.m_Progress = 80 + 20 * i / Rows.u.array.length;
+			J.m_Progress = 80 + 19 * i / Rows.u.array.length;
 			const auto &Row = Rows[int(i)];
 			auto Map = Field(Row, "Map"), Date = Field(Row, "TS");
 			const auto &T = Row["T"];
 			double Seconds = T.type == json_double ? T.u.dbl : T.type == json_integer ? double(T.u.integer) :
 												    0;
 			if(!(Seconds >= .001 && Seconds < 2000000) || Map.empty() || Map.size() >= 128 || !str_utf8_check(Map.c_str()) || Map.find_first_of("\r\n") != Map.npos || Row["count"].type != json_integer || Row["count"].u.integer < 1)
-				continue;
+				return false;
 			CResult R;
 			str_copy(R.m_Skin, Skin.c_str());
+			R.m_Body = BodyColor;
+			R.m_Feet = FeetColor;
 			R.m_Time = int(std::round(Seconds * 1000));
 			str_copy(R.m_Map, Map.c_str());
 			str_copy(R.m_Name, Name.c_str());
@@ -148,7 +157,47 @@ namespace EroFinish
 		std::string Payload = std::string("{\"type\":\"players\",\"nonce\":\"") + EscapeJson(A, sizeof(A), Nonce.c_str()) + "\",\"player\":\"" + EscapeJson(B, sizeof(B), Name.c_str()) + "\",\"tz\":\"UTC\"}";
 		curl_easy_setopt(H, CURLOPT_POSTFIELDS, Payload.c_str());
 		m_Progress = 20;
-		if(Request("https://kog.tw/api.php") && Parse(*this, Name, Body))
+		if(!Request("https://kog.tw/api.php"))
+			return;
+		if(!Parse(*this, Name, Body))
+		{
+			m_Error = "Unexpected KoG profile data";
+			return;
+		}
+		if(m_Stop)
+			return;
+		if(!m_Catalog)
+			m_Catalog = ReadCatalog(m_S);
+		if(!m_Catalog || !m_Catalog->Fresh())
+		{
+			curl_easy_setopt(H, CURLOPT_HTTPGET, 1L);
+			if(Request("https://kog.tw/get.php?p=maps&p=maps") && !m_Stop)
+			{
+				auto New = ParseCatalog(Body, time_timestamp());
+				if(New && (!m_Catalog || New->m_Maps.size() * 10 >= m_Catalog->m_Maps.size() * 9))
+				{
+					m_Catalog = New;
+					CacheCatalog(m_S, Body, New->m_Fetched);
+				}
+			}
+		}
+		if(m_Stop)
+			return;
+		for(auto &R : m_Items)
+		{
+			if(m_Catalog)
+			{
+				auto It = m_Catalog->m_Maps.find(R.m_Map);
+				if(It != m_Catalog->m_Maps.end())
+				{
+					R.m_ExportMap = It->second;
+					R.m_Category = It->second.m_Category;
+					R.m_Stars = It->second.m_Stars;
+					continue;
+				}
+			}
+			++m_Missing;
+		}
 		{
 			m_Progress = 100;
 			m_Error = "";

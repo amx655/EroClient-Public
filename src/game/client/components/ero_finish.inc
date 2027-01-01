@@ -3,7 +3,8 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <sstream>
-#include <charconv>
+#include <iomanip>
+#include <cstring>
 #if defined(CONF_FAMILY_WINDOWS)
 #include <base/windows.h>
 #include <windows.h>
@@ -54,14 +55,21 @@ namespace EroFinish
 				else
 					Pixel(X, Y, 26, 24, 34);
 			}
-		auto Sprite = [&](const CImageInfo &A, int X, int Y, int W, int H, int U, int V, int UW, int VH, bool Flip = false) {
+		auto Sprite = [&](const CImageInfo &A, int X, int Y, int W, int H, int U, int V, int UW, int VH, bool Flip = false, int Packed = -1) {
+			const ColorRGBA Tint = Packed < 0 ? ColorRGBA(1, 1, 1, 1) : color_cast<ColorRGBA>(ColorHSLA(Packed).UnclampLighting(ColorHSLA::DARKEST_LGT));
 			for(int j = 0; j < H; j++)
 				for(int i = 0; i < W; i++)
 				{
 					size_t x = (U * W + (Flip ? W - 1 - i : i) * UW) * A.m_Width / (8 * W);
 					size_t y = (V * H + j * VH) * A.m_Height / (4 * H);
 					auto P = A.m_pData + 4 * (y * A.m_Width + x);
-					Pixel(X + i, Y + j, P[0], P[1], P[2], P[3]);
+					if(Packed < 0)
+						Pixel(X + i, Y + j, P[0], P[1], P[2], P[3]);
+					else
+					{
+						const float Light = std::min(255.f, (P[0] + P[1] + P[2]) * (1.25f / 3.f));
+						Pixel(X + i, Y + j, int(Light * Tint.r), int(Light * Tint.g), int(Light * Tint.b), P[3]);
+					}
 				}
 		};
 		CImageInfo Skin, Logo;
@@ -79,11 +87,11 @@ namespace EroFinish
 			}
 		if(!Found && !ReadPng(S, "skins/default.png", Skin))
 			return false;
-		Sprite(Skin, 56, 142, 67, 34, 6, 1, 2, 1);
-		Sprite(Skin, 55, 61, 112, 112, 0, 0, 3, 3);
-		Sprite(Skin, 112, 143, 66, 33, 6, 1, 2, 1);
-		Sprite(Skin, 110, 89, 30, 30, 2, 3, 1, 1);
-		Sprite(Skin, 135, 89, 30, 30, 2, 3, 1, 1, true);
+		Sprite(Skin, 56, 142, 67, 34, 6, 1, 2, 1, false, C.m_Feet);
+		Sprite(Skin, 55, 61, 112, 112, 0, 0, 3, 3, false, C.m_Body);
+		Sprite(Skin, 112, 143, 66, 33, 6, 1, 2, 1, false, C.m_Feet);
+		Sprite(Skin, 101, 96, 28, 28, 2, 3, 1, 1);
+		Sprite(Skin, 121, 96, 28, 28, 2, 3, 1, 1, true);
 		if(ReadPng(S, "ero_flow.png", Logo))
 			Sprite(Logo, 552, 17, 36, 36, 0, 0, 8, 4);
 		void *Bytes = nullptr;
@@ -115,8 +123,17 @@ namespace EroFinish
 			Text("EroClient", 592, 42, 20);
 			Text(C.m_Name, 224, 50, 21, true);
 			Text(C.m_Map, 222, 100, 33);
-			Text(C.Title().c_str(), 222, 158, 31, true);
-			Text(C.m_Date.empty() ? C.m_Caption.c_str() : C.m_Date.c_str(), 224, 205, 19);
+			if(C.m_ExportMap.m_Category.empty())
+				Text(C.Title().c_str(), 222, 158, 31, true);
+			else
+			{
+				char Time[48];
+				str_format(Time, sizeof(Time), "%02d:%02d.%03d", C.m_Time / 60000, C.m_Time / 1000 % 60, C.m_Time % 1000);
+				Text(Time, 222, 144, 30, true);
+				std::string Metadata = C.m_Category + "  " + std::to_string(C.m_Stars) + " ★   ·   " + C.m_PriceLabel + " " + std::to_string(C.m_ExportMap.m_Cost);
+				Text(Metadata.c_str(), 224, 178, 18, true);
+			}
+			Text(C.m_Date.empty() ? C.m_Caption.c_str() : C.m_Date.c_str(), 224, 212, 18);
 			FT_Done_Face(Face);
 		}
 		if(Lib)
@@ -136,13 +153,39 @@ namespace EroFinish
 		};
 		static_assert(sizeof(CDib) == 40);
 		const size_t N = I.m_Width * I.m_Height;
+		CByteBufferWriter Encoded;
+		const UINT PngFormat = RegisterClipboardFormatW(L"PNG");
+		HGLOBAL Png = nullptr;
+		if(PngFormat && CImageLoader::SavePng(Encoded, I))
+		{
+			Png = GlobalAlloc(GMEM_MOVEABLE, Encoded.Size());
+			if(Png)
+			{
+				if(void *Dest = GlobalLock(Png))
+				{
+					std::memcpy(Dest, Encoded.Data(), Encoded.Size());
+					GlobalUnlock(Png);
+				}
+				else
+				{
+					GlobalFree(Png);
+					Png = nullptr;
+				}
+			}
+		}
 		HGLOBAL Block = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(CDib) + 4 * N);
 		if(!Block)
+		{
+			if(Png)
+				GlobalFree(Png);
 			return false;
+		}
 		auto H = (CDib *)GlobalLock(Block);
 		if(!H)
 		{
 			GlobalFree(Block);
+			if(Png)
+				GlobalFree(Png);
 			return false;
 		}
 		H->biSize = sizeof(*H);
@@ -164,9 +207,16 @@ namespace EroFinish
 		HWND W = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
 		if(W && OpenClipboard(W))
 		{
-			Ok = EmptyClipboard() && SetClipboardData(CF_DIB, Block);
+			if(EmptyClipboard())
+			{
+				if(Png && SetClipboardData(PngFormat, Png))
+					Png = nullptr;
+				Ok = SetClipboardData(CF_DIB, Block) != nullptr;
+			}
 			CloseClipboard();
 		}
+		if(Png)
+			GlobalFree(Png);
 		if(W)
 			DestroyWindow(W);
 		if(!Ok)
@@ -185,6 +235,7 @@ namespace EroFinish
 		m_S->CreateFolder(Dir, IStorage::TYPE_SAVE);
 		if(m_Op == SCAN)
 		{
+			m_Catalog = ReadCatalog(m_S);
 			m_S->ListDirectory(IStorage::TYPE_SAVE, Dir, [](const char *Name, int IsDir, int, void *User) {
    auto &J=*static_cast<CTask*>(User);
    std::string Id=Name;
@@ -196,12 +247,18 @@ namespace EroFinish
    if(!J.m_S->FileExists((Base+".png").c_str(),IStorage::TYPE_SAVE))return 0;
    auto F=J.m_S->OpenFile((Base+".card").c_str(),IOFLAG_READ,IStorage::TYPE_SAVE);
    if(!F)return 0;
-   char B[512]{};auto N=io_read(F,B,sizeof(B)-1);io_close(F);
+   char B[2048]{};auto N=io_read(F,B,sizeof(B)-1);io_close(F);
    if(!N||!str_utf8_check(B))return 0;
    std::istringstream In(B);
    In.getline(R.m_Name,sizeof(R.m_Name));In.getline(R.m_Map,sizeof(R.m_Map));
    if(In>>R.m_Time>>R.m_Kind>>R.m_Stars>>R.m_Points && R.m_Time>0){
-    R.m_Fav=J.m_S->FileExists((Base+".fav").c_str(),IStorage::TYPE_SAVE);
+    std::string Version;
+ if(In>>Version&&Version=="V2"){
+ std::string Skin;
+ if(!(In>>R.m_Body>>R.m_Feet>>R.m_ExportMap.m_Cost>>std::quoted(R.m_Date)>>std::quoted(Skin)>>std::quoted(R.m_Category)>>std::quoted(R.m_ExportMap.m_Author)))return 0;
+ str_copy(R.m_Skin,Skin.c_str());R.m_ExportMap.m_Stars=R.m_Stars;R.m_ExportMap.m_Category=R.m_Category;
+ }
+ R.m_Fav=J.m_S->FileExists((Base+".fav").c_str(),IStorage::TYPE_SAVE);
     J.m_Items.push_back(std::move(R));
    }
    return 0; }, this);
@@ -242,7 +299,9 @@ namespace EroFinish
 				return;
 			char B[512];
 			str_format(B, sizeof(B), "%s\n%s\n%d %d %d %d", A.m_Name, A.m_Map, A.m_Time, A.m_Kind, A.m_Stars, A.m_Points);
-			m_Ok = Write(".card", B);
+			std::ostringstream Out;
+			Out << B << "\nV2 " << A.m_Body << ' ' << A.m_Feet << ' ' << A.m_ExportMap.m_Cost << ' ' << std::quoted(A.m_Date) << ' ' << std::quoted(A.m_Skin) << ' ' << std::quoted(A.m_Category) << ' ' << std::quoted(A.m_ExportMap.m_Author);
+			m_Ok = Write(".card", Out.str());
 			if(!m_Ok)
 			{
 				Remove(".png");
@@ -277,6 +336,7 @@ namespace EroFinish
 				Status = "Card operation failed";
 			else if(J->m_Op == SCAN)
 			{
+				Catalog = J->m_Catalog;
 				Items = std::move(J->m_Items);
 				Scanned = true;
 			}

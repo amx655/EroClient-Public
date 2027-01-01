@@ -6963,3 +6963,24 @@ Duplicates
 
 Copy
 == Копировать
+
+Catalog cost
+== Стоимость по каталогу
+
+Cached cost
+== Стоимость по кешу
+
+Catalog unavailable
+== Каталог KoG недоступен. Результаты без данных о картах.
+
+Using cached KoG catalog
+== Используется сохранённый каталог KoG
+
+Some maps have no catalog entry
+== Для части карт нет данных в каталоге
+
+Unexpected KoG profile data
+== Профиль KoG не найден или формат ответа изменился
+
+Cost at export
+== Стоимость при экспорте

@@ -28,6 +28,7 @@ if(Action(14, A, Localize(F::Import ? "Cancel" : "Import KoG")))
 		F::Import = std::make_shared<F::CSync>();
 		F::Import->m_Link = Profile.GetString();
 		F::Import->m_S = Storage();
+		F::Import->m_Catalog = F::Catalog;
 		GameClient()->Engine()->AddJob(F::Import);
 		F::Index = 0;
 		F::Saved = 0;
@@ -37,9 +38,30 @@ if(Action(14, A, Localize(F::Import ? "Cancel" : "Import KoG")))
 }
 if(F::Import && F::Import->m_Stop && F::Import->Done())
 	F::Import.reset();
+auto Metadata = [](const F::CResult &R) -> const F::CMapInfo * {
+	if(!R.m_ExportMap.m_Category.empty())
+		return &R.m_ExportMap;
+	if(!F::Catalog || !R.m_Id.starts_with("kog-"))
+		return nullptr;
+	auto It = F::Catalog->m_Maps.find(R.m_Map);
+	return It == F::Catalog->m_Maps.end() ? nullptr : &It->second;
+};
+auto MapLine = [&](const F::CResult &R) {
+	if(auto M = Metadata(R))
+	{
+		auto B = Line(Body, 16);
+		auto Text = M->m_Category + " · " + std::to_string(M->m_Stars) + " ★ · " + Localize(!R.m_ExportMap.m_Category.empty() ? "Cost at export" : (F::Catalog && F::Catalog->Fresh() ? "Catalog cost" : "Cached cost")) + " " + std::to_string(M->m_Cost) + " · " + M->m_Author;
+		FitLabel(B, Text.c_str(), 11, TEXTALIGN_MC);
+	}
+};
 if(F::Import)
 {
 	auto &J = *F::Import;
+	if(J.Done() && !J.m_Stop && J.m_Error.empty() && J.m_Catalog != F::Catalog)
+	{
+		F::Catalog = J.m_Catalog;
+		++F::Revision;
+	}
 	auto Info = Line(Body, 21);
 	std::string Caption;
 	if(!J.Done())
@@ -54,6 +76,7 @@ if(F::Import)
 	{
 		const auto &R = J.m_Items[PreviewIndex];
 		Caption = std::string(R.m_Name) + " · " + R.m_Map + " · " + R.Title() + "  " + R.m_Date;
+		MapLine(R);
 		auto ButtonsRow = Line(Body, 21);
 		ButtonsRow.VSplitLeft(32, &A, &ButtonsRow);
 		if(Action(15, A, "<"))
@@ -65,7 +88,14 @@ if(F::Import)
 		if(Action(17, ButtonsRow, SaveLabel.c_str()))
 			F::Saving = true;
 	}
-	Ui()->DoLabel(&Info, Caption.c_str(), 11, TEXTALIGN_MC);
+	FitLabel(Info, Caption.c_str(), 11, TEXTALIGN_MC);
+	if(J.Done() && J.m_Error.empty() && (!J.m_Catalog || !J.m_Catalog->Fresh() || J.m_Missing))
+	{
+		auto Warning = Line(Body, 16);
+		FitLabel(Warning, Localize(!J.m_Catalog ? "Catalog unavailable" : !J.m_Catalog->Fresh() ? "Using cached KoG catalog" :
+													  "Some maps have no catalog entry"),
+			11, TEXTALIGN_MC);
+	}
 }
 Search.VSplitRight(90, &Search, &A);
 if(Action(0, A, Localize("Open folder")))
@@ -90,10 +120,32 @@ if(Action(2, A, Localize(Fast ? "Fastest" : "Map")))
 	Fast = !Fast;
 	Number = 0;
 }
-auto LevelText = Level ? std::to_string(Level) + " ★" : std::string(Localize("All difficulties"));
+static std::vector<std::string> Categories;
+static F::CatalogPtr Previous;
+if(Previous != F::Catalog)
+{
+	Previous = F::Catalog;
+	Level = 0;
+	Number = 0;
+	Categories.clear();
+	if(Previous)
+		for(auto &[Name, Map] : Previous->m_Maps)
+			if(std::find(Categories.begin(), Categories.end(), Map.m_Category) == Categories.end())
+				Categories.push_back(Map.m_Category);
+}
+static unsigned CategoryVersion = ~0u;
+if(CategoryVersion != F::Revision)
+{
+	CategoryVersion = F::Revision;
+	for(auto &Item : F::Items)
+		if(!Item.m_Category.empty() && std::find(Categories.begin(), Categories.end(), Item.m_Category) == Categories.end())
+			Categories.push_back(Item.m_Category);
+}
+auto LevelText = Level > 10 ? Categories[Level - 11] : Level ? std::to_string(Level) + " ★" :
+							       std::string(Localize("All difficulties"));
 if(Action(3, Actions, LevelText.c_str()))
 {
-	Level = (Level + 1) % 11;
+	Level = (Level + 1) % (11 + int(Categories.size()));
 	Number = 0;
 }
 static std::vector<const F::CResult *> Results;
@@ -108,8 +160,12 @@ if(Version != F::Revision || Key != Filter || LastQuery != Query.GetString())
 	LastQuery = Query.GetString();
 	Results.clear();
 	for(auto &R : F::Items)
-		if((!OnlyFav || R.m_Fav) && (!Level || R.m_Stars == Level) && (!Query.GetString()[0] || str_utf8_find_nocase(R.m_Name, Query.GetString()) || str_utf8_find_nocase(R.m_Map, Query.GetString())))
+	{
+		auto M = Metadata(R);
+		bool Match = !Level || (Level > 10 ? (M && M->m_Category == Categories[Level - 11]) : (M ? M->m_Stars : R.m_Stars) == Level);
+		if((!OnlyFav || R.m_Fav) && Match && (!Query.GetString()[0] || str_utf8_find_nocase(R.m_Name, Query.GetString()) || str_utf8_find_nocase(R.m_Map, Query.GetString())))
 			Results.push_back(&R);
+	}
 	if(Fast)
 		std::stable_sort(Results.begin(), Results.end(), [](auto L, auto R) { return L->m_Time < R->m_Time; });
 	else
@@ -161,6 +217,7 @@ if(SelectedCard)
 	{
 		auto Box = Line(Body, Body.w / 3);
 		Draw(*SelectedCard, Box);
+		MapLine(*SelectedCard);
 	}
 	else
 	{
