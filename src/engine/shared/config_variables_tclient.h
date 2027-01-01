@@ -574,4 +574,3 @@ MACRO_CONFIG_INT(EroWidgetDummyAngleStyle, ero_widget_dummy_angle_style, 1, 0, 2
 MACRO_CONFIG_INT(EroHudLocks, ero_hud_locks, 0, 0, 65535, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Locked HUD positions")
 MACRO_CONFIG_INT(EroFinishSeconds, ero_finish_seconds, 6, 2, 15, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Finish card duration")
 MACRO_CONFIG_INT(EroFinishSave, ero_finish_save, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "First finishes, records, all")
-MACRO_CONFIG_INT(EroFinishCopy, ero_finish_copy, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Copy saved finish cards")

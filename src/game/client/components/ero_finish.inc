@@ -12,9 +12,9 @@
 #endif
 namespace EroFinish
 {
-	static bool ReadPng(IStorage *S, const std::string &Path, CImageInfo &Out, bool Saved = false)
+	static bool ReadPng(IStorage *S, const std::string &Path, CImageInfo &Out)
 	{
-		auto F = S->OpenFile(Path.c_str(), IOFLAG_READ, Saved ? IStorage::TYPE_SAVE : IStorage::TYPE_ALL);
+		auto F = S->OpenFile(Path.c_str(), IOFLAG_READ, IStorage::TYPE_ALL);
 		if(!F)
 			return false;
 		int Flags = 0;
@@ -45,87 +45,34 @@ namespace EroFinish
 			}
 			P[3] = 255;
 		};
-		const int Accent = C.m_Category == "Easy" ? 0x69dfbb : C.m_Category == "Main" ? 0xff98bd :
-			C.m_Category == "Hard" ? 0xff916f : C.m_Category == "Insane" ? 0xc5a0ff :
-			C.m_Category == "Extreme" ? 0xff647f : C.m_Category == "Mod" ? 0x85ceff : 0xe4adc9;
+		const int Accent = C.Accent();
 		auto Ink = [&](int X, int Y, int Rgb, int Opacity = 255) {
 			Pixel(X, Y, Rgb >> 16, Rgb >> 8 & 255, Rgb & 255, Opacity);
 		};
 		for(int Y = 0; Y < 400; ++Y)
 			for(int X = 0; X < 1200; ++X)
 			{
-				const int D = (X - 179) * (X - 179) + (Y - 200) * (Y - 200);
-				Ink(X, Y, X < 8 ? Accent : 0x191722);
-				if(D < 145 * 145)
-					Ink(X, Y, Accent, D > 143 * 143 ? 80 : 23);
-				if(Y == 296 && X >= 358 && X < 1156)
-					Ink(X, Y, Accent, 75);
+				const int Dx = std::max(0, std::max(23 - X, X - 1176));
+				const int Dy = std::max(0, std::max(23 - Y, Y - 376));
+				Ink(X, Y, 0x19191e);
+				if(X >= 44 && X < 49 && Y >= 100 && Y < 235)
+					Ink(X, Y, Accent);
+				if(Y == 264 && X >= 44 && X < 1156)
+					Ink(X, Y, 0x38383e);
+				if(Dx && Dy)
+					Image.m_pData[4 * (Y * 1200 + X) + 3] = uint8_t(255 * std::clamp(23.5f - std::sqrt(float(Dx * Dx + Dy * Dy)), 0.f, 1.f));
 			}
-		auto Sprite = [&](const CImageInfo &A, int X, int Y, int W, int H, int U, int V, int UW, int VH, bool Flip = false, int Packed = -1) {
-			const ColorRGBA Tint = Packed < 0 ? ColorRGBA(1, 1, 1, 1) : color_cast<ColorRGBA>(ColorHSLA(Packed).UnclampLighting(ColorHSLA::DARKEST_LGT));
-			for(int j = 0; j < H; j++)
-				for(int i = 0; i < W; i++)
-				{
-					// Clamp sampling to this sprite. Interpolate premultiplied colour at transparent edges.
-					const int X0 = U * A.m_Width / 8, X1 = (U + UW) * A.m_Width / 8 - 1;
-					const int Y0 = V * A.m_Height / 4, Y1 = (V + VH) * A.m_Height / 4 - 1;
-					const float Fx = X0 + ((Flip ? W - 1 - i : i) + .5f) * (X1 - X0 + 1) / W - .5f;
-					const float Fy = Y0 + (j + .5f) * (Y1 - Y0 + 1) / H - .5f;
-					const int L = int(std::floor(Fx)), T = int(std::floor(Fy));
-					float Sum[4]{};
-					for(int K = 0; K < 4; ++K)
-					{
-						const int Sx = L + (K & 1), Sy = T + (K >> 1);
-						const auto Src = A.m_pData + 4 * (std::clamp(Sy, Y0, Y1) * A.m_Width + std::clamp(Sx, X0, X1));
-						const float Weight = (1 - std::abs(Fx - Sx)) * (1 - std::abs(Fy - Sy)) * Src[3];
-						Sum[3] += Weight;
-						for(int Channel = 0; Channel < 3; ++Channel)
-							Sum[Channel] += Weight * Src[Channel];
-					}
-					if(Sum[3] < .5f)
-						continue;
-					int P[4]{};
-					for(int Channel = 0; Channel < 3; ++Channel)
-						P[Channel] = int(Sum[Channel] / Sum[3] + .5f);
-					P[3] = int(Sum[3] + .5f);
-					if(Packed < 0)
-						Pixel(X + i, Y + j, P[0], P[1], P[2], P[3]);
-					else
-					{
-						const float Light = std::min(255.f, (P[0] + P[1] + P[2]) * (1.25f / 3.f));
-						Pixel(X + i, Y + j, int(Light * Tint.r), int(Light * Tint.g), int(Light * Tint.b), P[3]);
-					}
-				}
-		};
-		CImageInfo Skin, Logo;
-		bool Found = false;
-		if(C.m_Skin[0] && str_valid_filename(C.m_Skin))
-			for(auto Folder : {"skins/", "downloadedskins/"})
-			{
-				CImageInfo A;
-				if(ReadPng(S, std::string(Folder) + C.m_Skin + ".png", A) && A.m_Width >= 8 && A.m_Width % 8 == 0 && A.m_Width == 2 * A.m_Height)
-				{
-					Skin = std::move(A);
-					Found = true;
-					break;
-				}
-			}
-		if(!Found && !ReadPng(S, "skins/default.png", Skin))
-			return false;
-		// DDNet 0.6 atlas, idle pose. Outline pass precedes all fills.
-		for(int Pass = 0; Pass < 2; ++Pass)
-		{
-			Sprite(Skin, 64, 227, 132, 66, 6, 2 - Pass, 2, 1, false, Pass ? C.m_Feet : -1);
-			Sprite(Skin, 68, 72, 220, 220, Pass ? 0 : 3, 0, 3, 3, false, Pass ? C.m_Body : -1);
-			if(Pass)
-			{
-				Sprite(Skin, 147, 127, 88, 88, 2, 3, 1, 1);
-				Sprite(Skin, 176, 127, 88, 88, 2, 3, 1, 1, true);
-			}
-			Sprite(Skin, 162, 227, 132, 66, 6, 2 - Pass, 2, 1, false, Pass ? C.m_Feet : -1);
-		}
+		CImageInfo Logo;
 		if(ReadPng(S, "ero_flow.png", Logo))
-			Sprite(Logo, 976, 36, 44, 44, 0, 0, 8, 4);
+		{
+			ResizeImage(Logo, 44, 44);
+			for(int Y = 0; Y < 44; ++Y)
+				for(int X = 0; X < 44; ++X)
+				{
+					const auto Src = Logo.m_pData + 4 * (Y * 44 + X);
+					Pixel(976 + X, 31 + Y, Src[0], Src[1], Src[2], Src[3]);
+				}
+		}
 		void *Bytes = nullptr;
 		unsigned Len = 0;
 		if(!S->ReadFile("fonts/DejaVuSans.ttf", IStorage::TYPE_ALL, &Bytes, &Len))
@@ -141,7 +88,7 @@ namespace EroFinish
 					FT_Set_Pixel_Sizes(Face, 0, Size);
 					int Width = 0;
 					for(auto Q = P; *Q;)
-						if(!FT_Load_Char(Face, str_utf8_decode(&Q), FT_LOAD_DEFAULT))
+						if(!FT_Load_Char(Face, str_utf8_decode(&Q), FT_LOAD_TARGET_LIGHT | FT_LOAD_NO_BITMAP))
 							Width += Face->glyph->advance.x >> 6;
 					if(X + Width <= End)
 						break;
@@ -150,7 +97,7 @@ namespace EroFinish
 				while(*P)
 				{
 					int Ch = str_utf8_decode(&P);
-					if(Ch < 0 || FT_Load_Char(Face, Ch, FT_LOAD_RENDER))
+					if(Ch < 0 || FT_Load_Char(Face, Ch, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT | FT_LOAD_NO_BITMAP))
 						continue;
 					auto G = Face->glyph;
 					auto &B = G->bitmap;
@@ -162,21 +109,16 @@ namespace EroFinish
 					X += G->advance.x >> 6;
 				}
 			};
-			Text("EroClient", 1026, 68, 27);
-			Text(C.m_Name, 358, 70, 35, Accent, 950);
-			Text(C.m_Map, 355, 147, 60);
-			char Clock[48];
-			str_format(Clock, sizeof(Clock), "%02d:%02d:%02d.%03d", C.m_Time / 3600000, C.m_Time / 60000 % 60, C.m_Time / 1000 % 60, C.m_Time % 1000);
-			Text(Clock, 352, 251, 80, Accent, 926);
-			if(C.m_Points >= 0)
-				Text(("+" + std::to_string(C.m_Points) + " PTS").c_str(), 940, 241, 34, Accent);
-			else if(!C.m_ExportMap.m_Category.empty())
-				Text(("Points: " + std::to_string(C.m_ExportMap.m_Cost)).c_str(), 940, 241, 32);
+			Text("EroClient", 1026, 63, 27);
+			Text(C.m_Name, 44, 65, 36, 0xdadadf, 945);
+			Text(C.m_Map, 75, 168, 80);
 			std::string Type = C.m_Category.empty() ? C.Label() : C.m_Category;
 			if(C.m_Stars > 0)
 				Type += "   " + std::to_string(C.m_Stars) + " ★";
-			Text(Type.c_str(), 358, 355, 32, Accent, 785);
-			Text(C.m_Date.c_str(), 811, 353, 29, 0xc6bfd2);
+			Text(Type.c_str(), 78, 228, 37, Accent);
+			Text(C.Clock().c_str(), 40, 351, 65, 0xf7f7fc, 558);
+			Text(C.Points().c_str(), 576, 343, 34, Accent, 814);
+			Text(C.m_Date.c_str(), 830, 342, 27, 0xc6c6cf);
 			FT_Done_Face(Face);
 		}
 		if(Lib)
@@ -271,6 +213,28 @@ namespace EroFinish
 	}
 	static constexpr const char *Dir = "finish-cards";
 	static std::string Path(const CResult &A) { return std::string(Dir) + "/" + A.m_Id; }
+	// PNG tEXt Software=Ero FinishCard 3 (length, chunk type, data, CRC).
+	// The marker belongs to the export, so .card and .fav stay byte-for-byte intact.
+	static constexpr unsigned char LayoutChunk[] = {0, 0, 0, 25, 116, 69, 88, 116, 83, 111, 102, 116, 119, 97, 114, 101, 0, 69, 114, 111, 32, 70, 105, 110, 105, 115, 104, 67, 97, 114, 100, 32, 51, 26, 205, 204, 161};
+	static constexpr size_t AfterIhdr = 33;
+	static bool SaveExport(IStorage *S, const std::string &Base, const CImageInfo &Image)
+	{
+		CByteBufferWriter Encoded;
+		if(!CImageLoader::SavePng(Encoded, Image) || Encoded.Size() <= AfterIhdr)
+			return false;
+		const auto Temp = Base + ".png.tmp";
+		const auto Out = S->OpenFile(Temp.c_str(), IOFLAG_WRITE, IStorage::TYPE_SAVE);
+		if(!Out)
+			return false;
+		const auto Remaining = Encoded.Size() - AfterIhdr;
+		const bool Complete = io_write(Out, Encoded.Data(), AfterIhdr) == AfterIhdr &&
+			io_write(Out, LayoutChunk, sizeof(LayoutChunk)) == sizeof(LayoutChunk) &&
+			io_write(Out, static_cast<const unsigned char *>(static_cast<const void *>(Encoded.Data())) + AfterIhdr, Remaining) == Remaining;
+		if(io_close(Out) == 0 && Complete && S->RenameFile(Temp.c_str(), (Base + ".png").c_str(), IStorage::TYPE_SAVE))
+			return true;
+		S->RemoveFile(Temp.c_str(), IStorage::TYPE_SAVE);
+		return false;
+	}
 	void CTask::Run()
 	{
 		auto &A = m_Card;
@@ -312,10 +276,11 @@ namespace EroFinish
   }
  }
  if(auto ImageFile=J.m_S->OpenFile((Base+".png").c_str(),IOFLAG_READ,IStorage::TYPE_SAVE)){
-  unsigned char Header[24]{};
+  unsigned char Header[AfterIhdr + sizeof(LayoutChunk)]{};
   const auto Size=io_read(ImageFile,Header,sizeof(Header));
   io_close(ImageFile);
-  if(Size==sizeof(Header) && std::memcmp(Header+16,"\x00\x00\x02\xd0\x00\x00\x00\xf0",8)==0)
+  if(Size == sizeof(Header) && std::memcmp(Header, "\x89PNG\r\n\x1a\n", 8) == 0 &&
+     std::memcmp(Header + AfterIhdr, LayoutChunk, sizeof(LayoutChunk)) != 0)
    J.m_Refresh.push_back(R);
  }
  R.m_Fav=J.m_S->FileExists((Base+".fav").c_str(),IStorage::TYPE_SAVE);
@@ -351,32 +316,16 @@ namespace EroFinish
 			}
 			return;
 		}
-		if(m_Op == REFRESH)
+		if(m_Op == WRITE || m_Op == REFRESH)
 		{
-			// Replace only the image after successful encoding. Never rewrite .card or .fav.
-			const auto Temp = P + ".png.tmp";
-			const auto Target = P + ".png";
-			if(!m_S->FileExists(Target.c_str(), IStorage::TYPE_SAVE) || !Paint(m_S, A, m_Image))
+			const bool Refreshing = m_Op == REFRESH;
+			if(m_S->FileExists((P + ".png").c_str(), IStorage::TYPE_SAVE) != Refreshing || !Paint(m_S, A, m_Image) || !SaveExport(m_S, P, m_Image))
 				return;
-			CByteBufferWriter Encoded;
-			if(!CImageLoader::SavePng(Encoded, m_Image))
+			if(Refreshing)
+			{
+				m_Ok = true;
 				return;
-			const auto Out = m_S->OpenFile(Temp.c_str(), IOFLAG_WRITE, IStorage::TYPE_SAVE);
-			if(!Out)
-				return;
-			const bool Complete = io_write(Out, Encoded.Data(), Encoded.Size()) == Encoded.Size();
-			const bool Closed = io_close(Out) == 0;
-			m_Ok = Complete && Closed && m_S->RenameFile(Temp.c_str(), Target.c_str(), IStorage::TYPE_SAVE);
-			if(!m_Ok)
-				Remove(".png.tmp");
-			return;
-		}
-		if(m_Op == WRITE)
-		{
-			if(m_S->FileExists((P + ".png").c_str(), IStorage::TYPE_SAVE) || !Paint(m_S, A, m_Image))
-				return;
-			if(!CImageLoader::SavePng(m_S->OpenFile((P + ".png").c_str(), IOFLAG_WRITE, IStorage::TYPE_SAVE), (P + ".png").c_str(), m_Image))
-				return;
+			}
 			char B[512];
 			str_format(B, sizeof(B), "%s\n%s\n%d %d %d %d", A.m_Name, A.m_Map, A.m_Time, A.m_Kind, A.m_Stars, A.m_Points);
 			std::ostringstream Out;
@@ -387,17 +336,12 @@ namespace EroFinish
 				Remove(".png");
 				return;
 			}
-			if(m_Copy)
-				m_Copy = CopyImage(m_Image);
 			return;
 		}
-		if(!ReadPng(m_S, P + ".png", m_Image, true) || !((m_Image.m_Width == 1200 && m_Image.m_Height == 400) || (m_Image.m_Width == 720 && m_Image.m_Height == 240)))
-			return;
-		if(m_Op == LOAD)
-			ResizeImage(m_Image, 480, 160);
-		m_Ok = m_Op == LOAD || m_Op == FULL || CopyImage(m_Image);
+		if(m_Op == COPY)
+			m_Ok = Paint(m_S, A, m_Image) && CopyImage(m_Image);
 	}
-	void Pump(IEngine *E, IStorage *S, IGraphics *G)
+	void Pump(IEngine *E, IStorage *S)
 	{
 		if(Worker)
 		{
@@ -412,18 +356,9 @@ namespace EroFinish
 				else
 					Errors++;
 			}
-			if(J->m_Ok && (J->m_Op == REFRESH || J->m_Op == REMOVE))
-			{
-				std::erase_if(Cache, [&](auto &T) {
-					if(T.m_Id != A.m_Id && T.m_Id != "full-" + A.m_Id)
-						return false;
-					G->UnloadTexture(&T.m_Texture);
-					return true;
-				});
-				if(J->m_Op == REMOVE)
-					std::erase_if(Refresh, [&](const auto &R) { return R.m_Id == A.m_Id; });
-			}
-			if(J->m_Op != LOAD && J->m_Op != FULL && J->m_Op != REFRESH && J->m_Op != COPY)
+			if(J->m_Ok && J->m_Op == REMOVE)
+				std::erase_if(Refresh, [&](const auto &R) { return R.m_Id == A.m_Id; });
+			if(J->m_Op != REFRESH && J->m_Op != COPY)
 				Revision++;
 			if(!J->m_Ok)
 				Status = "Card operation failed";
@@ -438,23 +373,7 @@ namespace EroFinish
 			{
 				if(Scanned)
 					Items.push_back(A);
-				Status = J->m_Copy ? "Copied" : "Saved";
-			}
-			else if(J->m_Op == LOAD || J->m_Op == FULL)
-			{
-				if(J->m_Op == FULL)
-					std::erase_if(Cache, [&](auto &T) {
-						if(!T.m_Id.starts_with("full-"))
-							return false;
-						G->UnloadTexture(&T.m_Texture);
-						return true;
-					});
-				if(Cache.size() >= 24)
-				{
-					G->UnloadTexture(&Cache.front().m_Texture);
-					Cache.pop_front();
-				}
-				Cache.push_back({J->m_Op == FULL ? "full-" + A.m_Id : A.m_Id, G->LoadTextureRawMove(J->m_Image, 0, "Finish card")});
+				Status = "Saved";
 			}
 			else if(J->m_Op == COPY)
 				Status = "Copied";

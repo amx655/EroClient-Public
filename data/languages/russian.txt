@@ -6922,9 +6922,6 @@ Personal best
 All finishes
 == Все финиши
 
-Auto-copy PNG
-== Автокопирование PNG
-
 Duration
 == Длительность
 
@@ -7008,3 +7005,9 @@ Missing KoG session cookie
 
 Newest first
 == Сначала новые
+
+Delete this card?
+== Удалить карточку?
+
+Points
+== Очки

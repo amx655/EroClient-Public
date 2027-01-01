@@ -1081,7 +1081,7 @@ void CGameClient::OnRender()
 	if(!EroInput::g_Tester.m_Visible && EroInput::g_Tester.m_Last != EroInput::COUNT)
 		EroInput::g_Tester = {};
 	EroInput::g_Tester.m_Visible = false;
-	EroFinish::Pump(Engine(), Storage(), Graphics());
+	EroFinish::Pump(Engine(), Storage());
 	if(EroSession::Online)
 		EroSession::Update(Storage(), m_Snap.m_pLocalInfo ? m_Snap.m_pLocalInfo->m_Latency : -1);
 	const ColorRGBA ClearColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClOverlayEntities ? g_Config.m_ClBackgroundEntitiesColor : g_Config.m_ClBackgroundColor));

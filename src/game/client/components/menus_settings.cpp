@@ -3470,8 +3470,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			using namespace EroSession;
 			const auto &History = *SavedRuns;
 			static CScrollRegion Scroll;
-			static CButtonContainer Buttons[19];
-			static float Hover[19]{};
+			static CButtonContainer Buttons[18];
+			static float Hover[18]{};
 			static int Selected = -1;
 			int &Page = EroMemory::Index(EroMemory::SESSION_PAGE, 10000);
 			bool List = EroMemory::Flag(23);
