@@ -1548,7 +1548,7 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 		const auto *F = static_cast<CNetMsg_Sv_RaceFinish *>(pRawMsg);
 		const auto &T = m_aClients[F->m_ClientId];
 		EroSession::Finish(F->m_Time);
-		EroFinish::Finish(F->m_Time, F->m_RecordPersonal, F->m_Diff, T.m_aName, T.m_aSkinName);
+		EroFinish::Finish(F->m_Time, F->m_RecordPersonal, F->m_Diff, T.m_aName, T.m_aSkinName, T.m_UseCustomColor ? T.m_ColorBody : -1, T.m_UseCustomColor ? T.m_ColorFeet : -1);
 	}
 	if(MsgId == NETMSGTYPE_SV_VOTESET && EroSession::Online)
 	{

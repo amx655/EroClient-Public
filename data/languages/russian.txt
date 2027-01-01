@@ -7005,3 +7005,6 @@ KoG POST
 
 Missing KoG session cookie
 == KoG не вернул cookie сессии
+
+Newest first
+== Сначала новые

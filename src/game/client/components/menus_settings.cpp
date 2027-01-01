@@ -126,9 +126,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Performance", "\uF201", {31, 32}, {33, 34}},
 		{"Communication", "\uF075", {21, 22}, {}},
 		{"Sound", "\uF028", {81, 82}, {}},
-		{"Profiles", "\uF007", {71, 72, 51, 52, 53, 54}, {}},
+		{"Profiles", "\uF007", {71, 72, 51, 52, 53}, {}},
 		{"System", "\uF013", {101, 23}, {}},
 		{"World visuals", "\uF06E", {43, 44, 45, 46}, {}},
+		{"FinishCard", "\uF091", {54}, {}},
 	};
 	// Retain saved page numbers and old search destinations without duplicate tabs.
 	auto Canonical = [](int Id) {
@@ -149,7 +150,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	};
 	auto CategoryOf = [&](int Id, bool *pAdvanced = nullptr) {
 		Id = Canonical(Id);
-		for(int i = 0; i < 9; ++i)
+		for(int i = 0; i < 10; ++i)
 			for(bool More : {false, true})
 			{
 				const int *p = More ? s_aCategories[i].m_aAdvanced : s_aCategories[i].m_aPrimary;
@@ -291,11 +292,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 	static int s_First = 0;
 	static double s_HighlightUntil = 0;
 	static int s_HighlightFolder = -1;
-	static CButtonContainer s_aSections[9], s_aTabs[140], s_Advanced, s_Close;
+	static CButtonContainer s_aSections[10], s_aTabs[140], s_Advanced, s_Close;
 	int *s_aLast = &EroMemory::Values[EroMemory::LAST_ROUTE];
 	if(g_Config.m_UiSettingsPage == SETTINGS_ERO)
 	{
-		if(ActiveGroup != 8)
+		if(ActiveGroup < 8)
 			s_aLast[ActiveGroup] = RouteId;
 	}
 	auto CloseSearch = [&]() {
@@ -416,8 +417,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		FitLabel(Brand, "EroClient", 15, TEXTALIGN_ML);
 		Side.HSplitBottom(24, &Side, &Version);
 		FitLabel(Version, CLIENT_RELEASE_VERSION, 10, TEXTALIGN_MC);
-		const float Pitch = std::min(36.f, Side.h / 9);
-		for(int i : {0, 1, 8, 2, 3, 4, 5, 6, 7})
+		const float Pitch = std::min(36.f, Side.h / 10);
+		for(int i : {0, 1, 8, 2, 3, 4, 5, 6, 9, 7})
 		{
 			Side.HSplitTop(Pitch, &Button, &Side);
 			Button.HMargin(2, &Button);
@@ -427,7 +428,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 					int Target = Entry.m_aPrimary[0];
 					for(auto List : {Entry.m_aPrimary, Entry.m_aAdvanced})
 						for(; *List; ++List)
-							if(i != 8 && *List == s_aLast[i])
+							if(i < 8 && *List == s_aLast[i])
 								Target = *List;
 					Navigate(Target);
 				}
@@ -3469,8 +3470,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			using namespace EroSession;
 			const auto &History = *SavedRuns;
 			static CScrollRegion Scroll;
-			static CButtonContainer Buttons[18];
-			static float Hover[18]{};
+			static CButtonContainer Buttons[19];
+			static float Hover[19]{};
 			static int Selected = -1;
 			int &Page = EroMemory::Index(EroMemory::SESSION_PAGE, 10000);
 			bool List = EroMemory::Flag(23);
@@ -3501,7 +3502,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			};
 			CUIRect Bounds = MainView;
 			const auto SessionStyle = EroBrowserStyle::ScrollStyle();
-			Scroll.Begin(&MainView, &SessionStyle);
+			if(Subpage != 4)
+				Scroll.Begin(&MainView, &SessionStyle);
 			CUIRect Body = MainView;
 			Body.w = std::min(Body.w, 810.f);
 			bool Small = Body.w < 536;
@@ -3548,11 +3550,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 					}
 					if(Enabled[SUMMARY])
 						Control(Body, Localize("Duration"), g_Config.m_EroFinishSeconds, 2, 15, " s");
-					static CButtonContainer Modes[3];
-					const char *Labels[] = {Localize("First finish"), Localize("Personal best"), Localize("All finishes")};
-					Choices(Body, Modes, Labels, 3, g_Config.m_EroFinishSave, 3);
-					if(Action(15, Line(Body, 23), Localize("Auto-copy PNG"), g_Config.m_EroFinishCopy))
-						g_Config.m_EroFinishCopy ^= 1;
 					if(Restored)
 					{
 						auto Status = Line(Body, 17);
@@ -3765,7 +3762,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			}
 			if(g_Config.m_EroTransitions && Now - Start < .14)
 				Bounds.Draw(Back.WithAlpha(.55f * (1 - float((Now - Start) / .14))), 0, 0);
-			Scroll.End();
+			if(Subpage != 4)
+				Scroll.End();
 			EroMemory::Set(23, List);
 		}
 		else if(Folder == 23)

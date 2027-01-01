@@ -1,10 +1,16 @@
 namespace F = EroFinish;
 static CLineInputBuffered<96> Query;
-static bool OnlyFav = false, Fast = false, Preview = false, Confirm = false;
-static int Level = 0, Number = 0;
+static bool OnlyFav = false, Preview = false, Confirm = false;
+static int Level = 0, Sort = 0;
+static CScrollRegion Grid;
 static std::string Chosen;
 if(!F::Scanned && !F::Worker && F::Queue.empty())
 	F::Push(F::SCAN);
+static CButtonContainer Modes[3];
+const char *Labels[] = {Localize("First finish"), Localize("Personal best"), Localize("All finishes")};
+Choices(Body, Modes, Labels, 3, g_Config.m_EroFinishSave, 3);
+if(Action(18, Line(Body, 23), Localize("Auto-copy PNG"), g_Config.m_EroFinishCopy))
+	g_Config.m_EroFinishCopy ^= 1;
 auto Search = Line(Body, 22);
 CUIRect A;
 static CLineInputBuffered<256> Profile;
@@ -113,19 +119,19 @@ if(Action(0, A, Localize("Open folder")))
 }
 Query.SetEmptyText(Localize("Map or player"));
 if(Ui()->DoEditBox(&Query, &Search, 12, IGraphics::CORNER_ALL, {}, &Card))
-	Number = 0;
+	Grid.Reset();
 auto Actions = Line(Body, 21);
 Actions.VSplitLeft(Body.w / 3, &A, &Actions);
 if(Action(1, A, Localize("Favorites"), OnlyFav))
 {
 	OnlyFav = !OnlyFav;
-	Number = 0;
+	Grid.Reset();
 }
 Actions.VSplitLeft(Body.w / 3, &A, &Actions);
-if(Action(2, A, Localize(Fast ? "Fastest" : "Map")))
+if(Action(2, A, Localize(Sort == 0 ? "Newest first" : Sort == 1 ? "Fastest" : "Map")))
 {
-	Fast = !Fast;
-	Number = 0;
+	Sort = (Sort + 1) % 3;
+	Grid.Reset();
 }
 static std::vector<std::string> Categories;
 static F::CatalogPtr Previous;
@@ -133,7 +139,7 @@ if(Previous != F::Catalog)
 {
 	Previous = F::Catalog;
 	Level = 0;
-	Number = 0;
+	Grid.Reset();
 	Categories.clear();
 	if(Previous)
 		for(auto &[Name, Map] : Previous->m_Maps)
@@ -153,13 +159,13 @@ auto LevelText = Level > 10 ? Categories[Level - 11] : Level ? std::to_string(Le
 if(Action(3, Actions, LevelText.c_str()))
 {
 	Level = (Level + 1) % (11 + int(Categories.size()));
-	Number = 0;
+	Grid.Reset();
 }
 static std::vector<const F::CResult *> Results;
 static unsigned Version = ~0u;
 static int Filter = -1;
 static std::string LastQuery;
-int Key = Level * 4 + OnlyFav * 2 + Fast;
+int Key = Level * 6 + OnlyFav * 3 + Sort;
 if(Version != F::Revision || Key != Filter || LastQuery != Query.GetString())
 {
 	Version = F::Revision;
@@ -173,27 +179,19 @@ if(Version != F::Revision || Key != Filter || LastQuery != Query.GetString())
 		if((!OnlyFav || R.m_Fav) && Match && (!Query.GetString()[0] || str_utf8_find_nocase(R.m_Name, Query.GetString()) || str_utf8_find_nocase(R.m_Map, Query.GetString())))
 			Results.push_back(&R);
 	}
-	if(Fast)
+	if(Sort == 1)
 		std::stable_sort(Results.begin(), Results.end(), [](auto L, auto R) { return L->m_Time < R->m_Time; });
-	else
+	else if(Sort == 2)
 		std::stable_sort(Results.begin(), Results.end(), [](auto L, auto R) { return str_comp_nocase(L->m_Map, R->m_Map) < 0; });
+	else
+		std::stable_sort(Results.begin(), Results.end(), [](auto L, auto R) {
+			return L->m_Date == R->m_Date ? L->m_Id > R->m_Id : L->m_Date > R->m_Date;
+		});
 }
-int Pages = std::max(1, (int(Results.size()) + 3) / 4);
-Number = std::clamp(Number, 0, Pages - 1);
-auto Nav = Line(Body, 18);
-Nav.VSplitLeft(32, &A, &Nav);
-if(Action(4, A, "<"))
-	Number = std::max(0, Number - 1);
-Nav.VSplitRight(32, &Nav, &A);
-if(Action(5, A, ">"))
-	Number = std::min(Pages - 1, Number + 1);
-char PageText[80];
-str_format(PageText, sizeof(PageText), "%d / %d   ·   %d", Number + 1, Pages, int(Results.size()));
-Ui()->DoLabel(&Nav, PageText, 11, TEXTALIGN_MC);
 auto Draw = [&](const F::CResult &R, CUIRect Rect) {
 	Rect.Draw(Back, IGraphics::CORNER_ALL, 4);
 	for(auto &T : F::Cache)
-		if(T.m_Id == R.m_Id)
+		if(Preview ? T.m_Id == "full-" + R.m_Id : T.m_Id == R.m_Id)
 		{
 			Graphics()->TextureSet(T.m_Texture);
 			Graphics()->QuadsBegin();
@@ -203,46 +201,75 @@ auto Draw = [&](const F::CResult &R, CUIRect Rect) {
 			Graphics()->TextureClear();
 			return;
 		}
-	if(!F::Worker && F::Queue.empty() && F::Status != "Card operation failed")
-		F::Push(F::LOAD, R);
+	if((!F::Worker || F::Worker->m_Op == F::REFRESH) && F::Queue.empty() && F::Status != "Card operation failed")
+		F::Push(Preview ? F::FULL : F::LOAD, R);
 	Ui()->DoLabel(&Rect, R.m_Map, 12, TEXTALIGN_MC);
 };
-auto First = 4 * Number;
 const F::CResult *SelectedCard = nullptr;
-for(int i = First; i < std::min(First + 4, int(Results.size())); i++)
-	if(Results[i]->m_Id == Chosen)
-		SelectedCard = Results[i];
-if(!SelectedCard && !Results.empty())
+for(auto R : Results)
+	if(R->m_Id == Chosen)
+	{
+		SelectedCard = R;
+		break;
+	}
+if(!SelectedCard)
 {
-	SelectedCard = Results[First];
-	Chosen = SelectedCard->m_Id;
-	Confirm = false;
+	Confirm = Preview = false;
+	if(!Results.empty())
+	{
+		SelectedCard = Results.front();
+		Chosen = SelectedCard->m_Id;
+	}
 }
 if(SelectedCard)
 {
+	const float Room = std::max(40.f, Bounds.y + Bounds.h - Body.y - 52);
 	if(Preview)
 	{
-		auto Box = Line(Body, Body.w / 3);
+		const float Width = std::min(Body.w, std::max(1.f, Room - 24) * 3);
+		auto Box = Line(Body, Width / 3);
+		Box.VMargin((Box.w - Width) * .5f, &Box);
 		Draw(*SelectedCard, Box);
 		MapLine(*SelectedCard);
 	}
 	else
 	{
-		CUIRect Row;
-		for(int j = 0; j < 4 && First + j < int(Results.size()); j++)
+		auto Area = Line(Body, Room);
+		const float Top = Area.y;
+		auto Style = EroBrowserStyle::ScrollStyle();
+		Style.m_ScrollbarThickness = 8;
+		Style.m_ScrollbarMargin = 2;
+		Style.m_ScrollUnit = 55;
+		Grid.Begin(&Area, &Style);
+		const int Columns = Area.w >= 730 ? 3 : Area.w >= 462 ? 2 : 1;
+		const float Width = Area.w / Columns, Height = (Width - 6) / 3 + 6;
+		const int Rows = (int(Results.size()) + Columns - 1) / Columns;
+		Grid.AddRect({Area.x, Area.y, Area.w, Height * Rows});
+		const int First = std::max(0, int((Top - Area.y) / Height)) * Columns;
+		const F::CResult *Clicked = nullptr;
+		for(int I = First; I < int(Results.size()); ++I)
 		{
-			auto &R = *Results[First + j];
-			if(j % 2 == 0)
-				Row = Line(Body, Body.w / 6);
-			Row.VSplitLeft(Body.w / 2, &A, &Row);
-			if(Action(6 + j, A, nullptr, R.m_Id == Chosen))
-			{
-				Chosen = R.m_Id;
-				SelectedCard = &R;
-				Confirm = false;
-			}
-			A.Margin(3, &A);
-			Draw(R, A);
+			CUIRect Box{Area.x + Width * (I % Columns), Area.y + Height * (I / Columns), Width, Height};
+			if(Box.y >= Top + Room)
+				break;
+			if(Grid.RectClipped(Box))
+				continue;
+			auto &Entry = *Results[I];
+			Box.Margin(2, &Box);
+			if(Entry.m_Id == Chosen || Ui()->MouseHovered(&Box))
+				Box.Draw(Highlight.WithAlpha(.65f), IGraphics::CORNER_ALL, 5);
+			if(Ui()->DoButtonLogic(&Entry, 0, &Box, BUTTONFLAG_LEFT))
+				Clicked = &Entry;
+			Box.Margin(1, &Box);
+			Draw(Entry, Box);
+		}
+		Grid.End();
+		if(Clicked)
+		{
+			SelectedCard = Clicked;
+			Chosen = Clicked->m_Id;
+			Preview = true;
+			Confirm = false;
 		}
 	}
 	auto &R = *SelectedCard;
@@ -267,5 +294,7 @@ if(SelectedCard)
 	}
 }
 auto Message = Line(Body, 17);
-Ui()->DoLabel(&Message, Localize(F::Status.empty() ? (Results.empty() ? "No cards" : "Victory cards") : F::Status.c_str()), 11, TEXTALIGN_MC);
-Scroll.AddRect(CUIRect{MainView.x, MainView.y, Body.w, Body.y - MainView.y + 12});
+
+char Footer[256];
+str_format(Footer, sizeof(Footer), "%s  ·  %d", Localize(F::Status.empty() ? (Results.empty() ? "No cards" : "Victory cards") : F::Status.c_str()), int(Results.size()));
+FitLabel(Message, Footer, 11, TEXTALIGN_MC);
