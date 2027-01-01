@@ -17,6 +17,7 @@
 #include <game/client/components/ero_friends.h>
 #include "ero_experience.h"
 #include "ero_session.h"
+#include "ero_finish.h"
 #include "ero_team.h"
 #include "key_binder.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
@@ -102,7 +103,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Appearance", "Chat translation", "Chat interaction"},
 		{"Monitoring HUD", "Diagnostics and BlackBox", "Optimization", "Benchmark and profiler", "Network Monitor"},
 		{"Team panel", "Notifications", "Map", "Entities", "Players", "Effects"},
-		{"Statistics", "Map history", "Session settings"},
+		{"Statistics", "Map history", "Session settings", "Victory cards"},
 		{"Players", "Map", "Effects", "TAB"},
 		{"Profiles", "Import settings", "Backups"},
 		{"Volume", "My sound", "Background music", "Interface sounds"},
@@ -125,7 +126,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{"Performance", "\uF201", {31, 32}, {33, 34}},
 		{"Communication", "\uF075", {21, 22}, {}},
 		{"Sound", "\uF028", {81, 82}, {}},
-		{"Profiles", "\uF007", {71, 72, 51, 52, 53}, {}},
+		{"Profiles", "\uF007", {71, 72, 51, 52, 53, 54}, {}},
 		{"System", "\uF013", {101, 23}, {}},
 		{"World visuals", "\uF06E", {43, 44, 45, 46}, {}},
 	};
@@ -3468,8 +3469,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			using namespace EroSession;
 			const auto &History = *SavedRuns;
 			static CScrollRegion Scroll;
-			static CButtonContainer Buttons[16];
-			static float Hover[16]{};
+			static CButtonContainer Buttons[18];
+			static float Hover[18]{};
 			static int Selected = -1;
 			int &Page = EroMemory::Index(EroMemory::SESSION_PAGE, 10000);
 			bool List = EroMemory::Flag(23);
@@ -3507,245 +3508,260 @@ void CMenus::RenderSettings(CUIRect MainView)
 			static bool Details = false;
 			const float RegularHeight = Subpage == 1 && !Details ? (Small ? 155.f : 98.f) : Small ? 445.f : 375.f;
 			Body.h = 2400;
-			if(Subpage == 3)
+			if(Subpage == 4)
 			{
-				static CButtonContainer Options[NUM_OPTIONS];
-			const char *apOptions[] = {nullptr, "Finish summary", "Quick Return", "Session Recovery", "Map Vote Preview"};
-			const char *apHelp[] = {
-				"Local timer and observed freezes only. Missing data is marked with a dash.",
-				"Show a six-second summary after a server-confirmed finish.",
-				"Offer a manual return after connection loss. Position depends on the server.",
-				"Save an absolute checkpoint every 15 seconds. Offline time is excluded.",
-				"Show local visits and recorded results for recognized map votes."};
-			CUIRect OptionRow;
-			const int Columns = Small ? 1 : 2;
-			for(int I = 1; I < NUM_OPTIONS; ++I)
-			{
-				if((I - 1) % Columns == 0)
-					OptionRow = Line(Body, 21);
-				CUIRect Cell;
-				OptionRow.VSplitLeft(Body.w / Columns, &Cell, &OptionRow);
-				Cell.VMargin(4, &Cell);
-				EroBrowserStyle::SwitchRow(Ui(), &Options[I], Cell, Localize(apOptions[I]), Enabled[I]);
-				if(Ui()->DoButtonLogic(&Options[I], 0, &Cell, BUTTONFLAG_LEFT))
-				{
-					Enabled[I] = !Enabled[I];
-					if(I == QUICK_RETURN && !Enabled[I])
-						Offer = false;
-					if(I == RECOVERY)
-						NextSave = EroSession::Now() + (Enabled[I] ? 15000 : 60000);
-					Save(Storage());
-				}
-				if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&Cell))
-					GameClient()->m_Tooltips.DoToolTip(&Options[I], &Cell, Localize(apHelp[I]), 265.f);
+#include "ero_finish_menu.inc"
 			}
-			if(Restored)
-			{
-				auto Status = Line(Body, 17);
-				Ui()->DoLabel(&Status, Localize("Session restored from the last checkpoint."), 11, TEXTALIGN_ML);
-			}
-			}
-			Scroll.AddRect(CUIRect{MainView.x, MainView.y, Body.w, Body.y - MainView.y + (Subpage == 3 ? 24.f : RegularHeight)});
-			if(Subpage != 3)
-			{
-			if(Recovered || Limited || EroSession::Error)
-			{
-				CUIRect Warning;
-				Body.HSplitTop(23, &Warning, &Body);
-				Ui()->DoLabel(&Warning, EroSession::Error ? Localize("History file error") : Limited ? Localize("History size limit reached. Older sessions may be omitted.") : Localize("Damaged history archived as .bad. Recording resumed."), 11, TEXTALIGN_ML);
-			}
-			const auto &Run = Selected < 0 ? Current : *History[Selected];
-			const auto Total = Run.Duration();
-			if(Subpage == 1)
-			{
-			char Values[4][48]{}, Extra[4][80]{};
-			Duration(Values[0], 48, Total);
-			str_format(Values[1], 48, "%d", int(Run.m_Totals.size()));
-			if(Run.m_Samples)
-				str_format(Values[2], 48, "%.0f ms", double(Run.m_Sum) / Run.m_Samples);
 			else
-				str_copy(Values[2], "—");
-			str_format(Values[3], 48, "%d", Run.m_Connections);
-			str_copy(Extra[0], Selected < 0 ? Localize("This session") : Run.m_Date);
-			const auto Wins = Run.m_Wins;
-			str_format(Extra[1], 80, Localize("Finishes: %lld"), (long long)Wins);
-			if(Run.m_Samples)
-				str_format(Extra[2], 80, Localize("Peak: %d ms"), Run.m_Max);
-			else
-				str_copy(Extra[2], Localize("No samples"));
-			str_format(Extra[3], 80, Localize("Reconnects: %d"), Run.m_Returns);
-			const char *Labels[] = {Localize("Online time"), Localize("Unique maps"), Localize("Average ping"), Localize("Connections")};
-			int Cols = Small ? 2 : 4;
-			float W = (Body.w + 6) / Cols;
-			CUIRect Row;
-			for(int i = 0; i < 4; i++)
 			{
-				if(i % Cols == 0)
-					Row = Line(Body, Details ? 65 : 49);
-				CUIRect Box{Row.x + W * (i % Cols), Row.y, W - 6, Row.h};
-				static char Previous[4][48]{};
-				static double Changed[4]{};
-				if(i && str_comp(Previous[i], Values[i]))
+				if(Subpage == 3)
 				{
-					str_copy(Previous[i], Values[i]);
-					Changed[i] = Now;
-				}
-				float Pulse = g_Config.m_EroTransitions && i ? std::clamp(1.f - float((Now - Changed[i]) / .16), 0.f, 1.f) : 0.f;
-				Box.Draw(EroThemes::Blend(Panel, Highlight, .12f * Pulse), IGraphics::CORNER_ALL, 7);
-				Box.VMargin(9, &Box);
-				Box.HMargin(3, &Box);
-				CUIRect L;
-				Box.HSplitTop(16, &L, &Box);
-				Ui()->DoLabel(&L, Labels[i], 11, TEXTALIGN_ML);
-				Box.HSplitTop(26, &L, &Box);
-				auto Old = TextRender()->GetTextColor();
-				TextRender()->TextColor(EroBrowserStyle::SettingsInk(Highlight, Panel));
-				Ui()->DoLabel(&L, Values[i], 18, TEXTALIGN_ML);
-				TextRender()->TextColor(Old);
-				if(Details)
-					Ui()->DoLabel(&Box, Extra[i], 10, TEXTALIGN_ML);
-			}
-			}
-			static CButtonContainer Summary;
-			if(Subpage == 1 && EroBrowserStyle::Disclosure(Ui(), &Summary, Line(Body, 22), Localize("Details"), Details))
-				Details = !Details;
-			if(Subpage != 1 || Details)
-			{
-			auto Bar = Line(Body, 26);
-			CUIRect Btn;
-			Bar.VSplitLeft(Bar.w * .31f, &Btn, &Bar);
-			if(Action(0, Btn, Localize("This session"), !List && Selected < 0))
-			{
-				Selected = -1;
-				List = false;
-				Page = 0;
-				ConfirmHistoryDelete = false;
-			}
-			Bar.VSplitLeft(5, nullptr, &Bar);
-			Bar.VSplitLeft(Bar.w * .49f, &Btn, &Bar);
-			if(Action(1, Btn, Localize("Last 20 sessions"), List))
-			{
-				List = true;
-				Page = 0;
-				ConfirmHistoryDelete = false;
-			}
-			Bar.VSplitLeft(5, nullptr, &Bar);
-			if(Action(2, Bar, Sounds ? Localize("Sound on") : Localize("Sound off"), Sounds))
-			{
-				Sounds = !Sounds;
-				Save(Storage());
-				if(Sounds)
-					SessionSound(SOUND_CHAT_SERVER);
-			}
-			bool Aggregate = EroMemory::Flag(24);
-			if(Subpage == 2)
-			{
-			auto Area = Line(Body, 206);
-			auto Table = Group(Area, List ? Localize("Select a session") : Localize("Map history"));
-			if(!List)
-			{
-				CUIRect Mode{Area.x + Area.w - 95, Area.y + 5, 85, 23};
-				if(Action(13, Mode, Aggregate ? Localize("By map") : Localize("By visit"), Aggregate))
-				{
-					Aggregate = !Aggregate;
-					Page = 0;
-				}
-			}
-			const auto &Visits = Aggregate ? Run.m_Totals : Run.m_Maps;
-			int Count = List ? int(History.size()) : int(Visits.size());
-			int Pages = std::max(1, (Count + 4) / 5);
-			Page = std::min(Page, Pages - 1);
-
-			if(!Count)
-				Ui()->DoLabel(&Table, List ? Localize("No previous sessions") : Localize("Join a server to start"), 12, TEXTALIGN_MC);
-			for(int i = 0; i < 5 && Page * 5 + i < Count; i++)
-			{
-				int Id = Page * 5 + i;
-				auto Item = Line(Table, 27);
-				char Clock[40], Detail[64];
-				const char *Name;
-				if(List)
-				{
-					const auto &Past = *History[Id];
-					Name = Past.m_Date;
-					Duration(Clock, sizeof(Clock), Past.Duration());
-					str_format(Detail, sizeof(Detail), Localize("Visits: %d"), int(Past.m_Maps.size()));
-					if(Action(i + 3, Item, nullptr, Selected == Id))
+					static CButtonContainer Options[NUM_OPTIONS];
+					const char *apOptions[] = {nullptr, "Finish summary", "Quick Return", "Session Recovery", "Map Vote Preview"};
+					const char *apHelp[] = {
+						"Local timer and observed freezes only. Missing data is marked with a dash.",
+						"Show a card after a server-confirmed finish.",
+						"Offer a manual return after connection loss. Position depends on the server.",
+						"Save an absolute checkpoint every 15 seconds. Offline time is excluded.",
+						"Show local visits and recorded results for recognized map votes."};
+					CUIRect OptionRow;
+					const int Columns = Small ? 1 : 2;
+					for(int I = 1; I < NUM_OPTIONS; ++I)
 					{
-						Selected = Id;
-						List = false;
-						Page = 0;
-						ConfirmHistoryDelete = false;
-						break;
+						if((I - 1) % Columns == 0)
+							OptionRow = Line(Body, 21);
+						CUIRect Cell;
+						OptionRow.VSplitLeft(Body.w / Columns, &Cell, &OptionRow);
+						Cell.VMargin(4, &Cell);
+						EroBrowserStyle::SwitchRow(Ui(), &Options[I], Cell, Localize(apOptions[I]), Enabled[I]);
+						if(Ui()->DoButtonLogic(&Options[I], 0, &Cell, BUTTONFLAG_LEFT))
+						{
+							Enabled[I] = !Enabled[I];
+							if(I == QUICK_RETURN && !Enabled[I])
+								Offer = false;
+							if(I == RECOVERY)
+								NextSave = EroSession::Now() + (Enabled[I] ? 15000 : 60000);
+							Save(Storage());
+						}
+						if(g_Config.m_EroSmartHints && Ui()->MouseHovered(&Cell))
+							GameClient()->m_Tooltips.DoToolTip(&Options[I], &Cell, Localize(apHelp[I]), 265.f);
+					}
+					if(Enabled[SUMMARY])
+						Control(Body, Localize("Duration"), g_Config.m_EroFinishSeconds, 2, 15, " s");
+					static CButtonContainer Modes[3];
+					const char *Labels[] = {Localize("First finish"), Localize("Personal best"), Localize("All finishes")};
+					Choices(Body, Modes, Labels, 3, g_Config.m_EroFinishSave, 3);
+					if(Action(15, Line(Body, 23), Localize("Auto-copy PNG"), g_Config.m_EroFinishCopy))
+						g_Config.m_EroFinishCopy ^= 1;
+					if(Restored)
+					{
+						auto Status = Line(Body, 17);
+						Ui()->DoLabel(&Status, Localize("Session restored from the last checkpoint."), 11, TEXTALIGN_ML);
 					}
 				}
-				else
+				Scroll.AddRect(CUIRect{MainView.x, MainView.y, Body.w, Body.y - MainView.y + (Subpage == 3 ? 24.f : RegularHeight)});
+				if(Subpage != 3)
 				{
-					const auto &Visit = Visits[Count - 1 - Id];
-					Name = Visit.m_Name;
-					Duration(Clock, sizeof(Clock), Visit.m_Ms);
-					str_format(Detail, sizeof(Detail), Localize("Finishes: %lld"), (long long)Visit.m_Finishes);
-					float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
-					Hover[i + 3] += std::clamp((Ui()->MouseHovered(&Item) ? 1.f : 0.f) - Hover[i + 3], -Step, Step);
-					EroBrowserStyle::SettingsListRow(Ui(), &Buttons[i + 3], Item);
-					if(Total && Visit.m_Ms)
-						CUIRect{Item.x + 5, Item.y + 24, float((Item.w - 10) * double(Visit.m_Ms) / Total), 2}.Draw(Highlight, 0, 0);
-				}
-				Item.VMargin(8, &Item);
-				CUIRect Time, Stats;
-				Item.VSplitRight(73, &Item, &Time);
-				Item.VSplitRight(std::min(110.f, Item.w * .44f), &Item, &Stats);
-				Ui()->DoLabel(&Item, Name, 11, TEXTALIGN_ML);
-				Ui()->DoLabel(&Stats, Detail, 10, TEXTALIGN_MC);
-				Ui()->DoLabel(&Time, Clock, 11, TEXTALIGN_MR);
-			}
-			auto Footer = Line(Body, 25);
-			CUIRect Clear;
-			Footer.VSplitRight(std::min(178.f, Footer.w * .49f), &Footer, &Clear);
-			if(History.size() || Reviews.m_Count)
-			{
-				if(!ConfirmHistoryDelete)
-				{
-					if(Action(8, Clear, Localize("Clear past sessions")))
-						ConfirmHistoryDelete = true;
-				}
-				else
-				{
-					CUIRect Cancel;
-					Clear.VSplitMid(&Clear, &Cancel, 4);
-					if(Action(9, Clear, Localize("Delete")))
+					if(Recovered || Limited || EroSession::Error)
 					{
-						SavedRuns = std::make_shared<CRuns>();
-						Reviews = {};
-						SummaryUntil = 0;
-						Selected = -1;
-						List = false;
-						Page = 0;
-						ConfirmHistoryDelete = false;
-						Save(Storage());
-						SessionSound(SOUND_CHAT_HIGHLIGHT);
+						CUIRect Warning;
+						Body.HSplitTop(23, &Warning, &Body);
+						Ui()->DoLabel(&Warning, EroSession::Error ? Localize("History file error") : Limited ? Localize("History size limit reached. Older sessions may be omitted.") :
+																       Localize("Damaged history archived as .bad. Recording resumed."),
+							11, TEXTALIGN_ML);
 					}
-					if(Action(10, Cancel, Localize("Cancel")))
-						ConfirmHistoryDelete = false;
-				}
-			}
-			if(Pages > 1)
-			{
-				Footer.VSplitLeft(26, &Btn, &Footer);
-				if(Action(11, Btn, "<"))
-					Page = std::max(0, Page - 1);
-				Footer.VSplitLeft(std::min(72.f, Footer.w - 26), &Btn, &Footer);
-				char Buf[32];
-				str_format(Buf, sizeof(Buf), "%d / %d", Page + 1, Pages);
-				Ui()->DoLabel(&Btn, Buf, 11, TEXTALIGN_MC);
-				Footer.VSplitLeft(26, &Btn, nullptr);
-				if(Action(12, Btn, ">"))
-					Page = std::min(Pages - 1, Page + 1);
-			}
+					const auto &Run = Selected < 0 ? Current : *History[Selected];
+					const auto Total = Run.Duration();
+					if(Subpage == 1)
+					{
+						char Values[4][48]{}, Extra[4][80]{};
+						Duration(Values[0], 48, Total);
+						str_format(Values[1], 48, "%d", int(Run.m_Totals.size()));
+						if(Run.m_Samples)
+							str_format(Values[2], 48, "%.0f ms", double(Run.m_Sum) / Run.m_Samples);
+						else
+							str_copy(Values[2], "—");
+						str_format(Values[3], 48, "%d", Run.m_Connections);
+						str_copy(Extra[0], Selected < 0 ? Localize("This session") : Run.m_Date);
+						const auto Wins = Run.m_Wins;
+						str_format(Extra[1], 80, Localize("Finishes: %lld"), (long long)Wins);
+						if(Run.m_Samples)
+							str_format(Extra[2], 80, Localize("Peak: %d ms"), Run.m_Max);
+						else
+							str_copy(Extra[2], Localize("No samples"));
+						str_format(Extra[3], 80, Localize("Reconnects: %d"), Run.m_Returns);
+						const char *Labels[] = {Localize("Online time"), Localize("Unique maps"), Localize("Average ping"), Localize("Connections")};
+						int Cols = Small ? 2 : 4;
+						float W = (Body.w + 6) / Cols;
+						CUIRect Row;
+						for(int i = 0; i < 4; i++)
+						{
+							if(i % Cols == 0)
+								Row = Line(Body, Details ? 65 : 49);
+							CUIRect Box{Row.x + W * (i % Cols), Row.y, W - 6, Row.h};
+							static char Previous[4][48]{};
+							static double Changed[4]{};
+							if(i && str_comp(Previous[i], Values[i]))
+							{
+								str_copy(Previous[i], Values[i]);
+								Changed[i] = Now;
+							}
+							float Pulse = g_Config.m_EroTransitions && i ? std::clamp(1.f - float((Now - Changed[i]) / .16), 0.f, 1.f) : 0.f;
+							Box.Draw(EroThemes::Blend(Panel, Highlight, .12f * Pulse), IGraphics::CORNER_ALL, 7);
+							Box.VMargin(9, &Box);
+							Box.HMargin(3, &Box);
+							CUIRect L;
+							Box.HSplitTop(16, &L, &Box);
+							Ui()->DoLabel(&L, Labels[i], 11, TEXTALIGN_ML);
+							Box.HSplitTop(26, &L, &Box);
+							auto Old = TextRender()->GetTextColor();
+							TextRender()->TextColor(EroBrowserStyle::SettingsInk(Highlight, Panel));
+							Ui()->DoLabel(&L, Values[i], 18, TEXTALIGN_ML);
+							TextRender()->TextColor(Old);
+							if(Details)
+								Ui()->DoLabel(&Box, Extra[i], 10, TEXTALIGN_ML);
+						}
+					}
+					static CButtonContainer Summary;
+					if(Subpage == 1 && EroBrowserStyle::Disclosure(Ui(), &Summary, Line(Body, 22), Localize("Details"), Details))
+						Details = !Details;
+					if(Subpage != 1 || Details)
+					{
+						auto Bar = Line(Body, 26);
+						CUIRect Btn;
+						Bar.VSplitLeft(Bar.w * .31f, &Btn, &Bar);
+						if(Action(0, Btn, Localize("This session"), !List && Selected < 0))
+						{
+							Selected = -1;
+							List = false;
+							Page = 0;
+							ConfirmHistoryDelete = false;
+						}
+						Bar.VSplitLeft(5, nullptr, &Bar);
+						Bar.VSplitLeft(Bar.w * .49f, &Btn, &Bar);
+						if(Action(1, Btn, Localize("Last 20 sessions"), List))
+						{
+							List = true;
+							Page = 0;
+							ConfirmHistoryDelete = false;
+						}
+						Bar.VSplitLeft(5, nullptr, &Bar);
+						if(Action(2, Bar, Sounds ? Localize("Sound on") : Localize("Sound off"), Sounds))
+						{
+							Sounds = !Sounds;
+							Save(Storage());
+							if(Sounds)
+								SessionSound(SOUND_CHAT_SERVER);
+						}
+						bool Aggregate = EroMemory::Flag(24);
+						if(Subpage == 2)
+						{
+							auto Area = Line(Body, 206);
+							auto Table = Group(Area, List ? Localize("Select a session") : Localize("Map history"));
+							if(!List)
+							{
+								CUIRect Mode{Area.x + Area.w - 95, Area.y + 5, 85, 23};
+								if(Action(13, Mode, Aggregate ? Localize("By map") : Localize("By visit"), Aggregate))
+								{
+									Aggregate = !Aggregate;
+									Page = 0;
+								}
+							}
+							const auto &Visits = Aggregate ? Run.m_Totals : Run.m_Maps;
+							int Count = List ? int(History.size()) : int(Visits.size());
+							int Pages = std::max(1, (Count + 4) / 5);
+							Page = std::min(Page, Pages - 1);
 
-			}
-			EroMemory::Set(24, Aggregate);
-			}
+							if(!Count)
+								Ui()->DoLabel(&Table, List ? Localize("No previous sessions") : Localize("Join a server to start"), 12, TEXTALIGN_MC);
+							for(int i = 0; i < 5 && Page * 5 + i < Count; i++)
+							{
+								int Id = Page * 5 + i;
+								auto Item = Line(Table, 27);
+								char Clock[40], Detail[64];
+								const char *Name;
+								if(List)
+								{
+									const auto &Past = *History[Id];
+									Name = Past.m_Date;
+									Duration(Clock, sizeof(Clock), Past.Duration());
+									str_format(Detail, sizeof(Detail), Localize("Visits: %d"), int(Past.m_Maps.size()));
+									if(Action(i + 3, Item, nullptr, Selected == Id))
+									{
+										Selected = Id;
+										List = false;
+										Page = 0;
+										ConfirmHistoryDelete = false;
+										break;
+									}
+								}
+								else
+								{
+									const auto &Visit = Visits[Count - 1 - Id];
+									Name = Visit.m_Name;
+									Duration(Clock, sizeof(Clock), Visit.m_Ms);
+									str_format(Detail, sizeof(Detail), Localize("Finishes: %lld"), (long long)Visit.m_Finishes);
+									float Step = g_Config.m_EroTransitions ? std::min(1.f, Dt / .12f) : 1.f;
+									Hover[i + 3] += std::clamp((Ui()->MouseHovered(&Item) ? 1.f : 0.f) - Hover[i + 3], -Step, Step);
+									EroBrowserStyle::SettingsListRow(Ui(), &Buttons[i + 3], Item);
+									if(Total && Visit.m_Ms)
+										CUIRect{Item.x + 5, Item.y + 24, float((Item.w - 10) * double(Visit.m_Ms) / Total), 2}.Draw(Highlight, 0, 0);
+								}
+								Item.VMargin(8, &Item);
+								CUIRect Time, Stats;
+								Item.VSplitRight(73, &Item, &Time);
+								Item.VSplitRight(std::min(110.f, Item.w * .44f), &Item, &Stats);
+								Ui()->DoLabel(&Item, Name, 11, TEXTALIGN_ML);
+								Ui()->DoLabel(&Stats, Detail, 10, TEXTALIGN_MC);
+								Ui()->DoLabel(&Time, Clock, 11, TEXTALIGN_MR);
+							}
+							auto Footer = Line(Body, 25);
+							CUIRect Clear;
+							Footer.VSplitRight(std::min(178.f, Footer.w * .49f), &Footer, &Clear);
+							if(History.size() || Reviews.m_Count)
+							{
+								if(!ConfirmHistoryDelete)
+								{
+									if(Action(8, Clear, Localize("Clear past sessions")))
+										ConfirmHistoryDelete = true;
+								}
+								else
+								{
+									CUIRect Cancel;
+									Clear.VSplitMid(&Clear, &Cancel, 4);
+									if(Action(9, Clear, Localize("Delete")))
+									{
+										SavedRuns = std::make_shared<CRuns>();
+										Reviews = {};
+										SummaryUntil = 0;
+										Selected = -1;
+										List = false;
+										Page = 0;
+										ConfirmHistoryDelete = false;
+										Save(Storage());
+										SessionSound(SOUND_CHAT_HIGHLIGHT);
+									}
+									if(Action(10, Cancel, Localize("Cancel")))
+										ConfirmHistoryDelete = false;
+								}
+							}
+							if(Pages > 1)
+							{
+								Footer.VSplitLeft(26, &Btn, &Footer);
+								if(Action(11, Btn, "<"))
+									Page = std::max(0, Page - 1);
+								Footer.VSplitLeft(std::min(72.f, Footer.w - 26), &Btn, &Footer);
+								char Buf[32];
+								str_format(Buf, sizeof(Buf), "%d / %d", Page + 1, Pages);
+								Ui()->DoLabel(&Btn, Buf, 11, TEXTALIGN_MC);
+								Footer.VSplitLeft(26, &Btn, nullptr);
+								if(Action(12, Btn, ">"))
+									Page = std::min(Pages - 1, Page + 1);
+							}
+						}
+						EroMemory::Set(24, Aggregate);
+					}
+				}
 			}
 			if(g_Config.m_EroTransitions && Now - Start < .14)
 				Bounds.Draw(Back.WithAlpha(.55f * (1 - float((Now - Start) / .14))), 0, 0);

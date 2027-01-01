@@ -2,6 +2,7 @@
 #include "ero_progress.h"
 #include "ero_widgets.h"
 #include "ero_session.h"
+#include "ero_finish.h"
 #include "ero_experience.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -2747,18 +2748,30 @@ void CHud::OnRender()
 		if(EroSession::Online && EroSession::Enabled[EroSession::SUMMARY] && EroSession::Reviews.m_Count &&
 			EroSession::SummaryUntil > time_get() && EroSession::Reviews.m_aRuns[0].m_Finish)
 		{
-			const auto &A = EroSession::Reviews.m_aRuns[0];
-			char aLine[96];
-			str_format(aLine, sizeof(aLine), "%s %.3f s", Localize("Finish"), A.m_Finish / 1000.f);
-			const float Width = std::min(178.f, m_Width - 10);
-			CUIRect Summary{(m_Width - Width) / 2, 224, Width, 13};
-			const float Fade = EroThemes::NoticeOpacity(6.f - float(EroSession::SummaryUntil - time_get()) / time_freq(), 6.f);
-			Summary.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 3);
+			const auto &R = EroFinish::Current;
+			const float Age = float(time_get() - EroFinish::Start) / time_freq();
+			const float Fade = std::min(EroMotion::Enter(Age, .2f), EroMotion::Enter(float(EroSession::SummaryUntil - time_get()) / time_freq(), .22f));
+			const float W = std::min(176.f, m_Width - 12);
+			CUIRect Panel{(m_Width - W) * .5f, 207 + 5 * (1 - Fade), W, 39};
+			Panel.Draw(EroThemes::NoticePanel(Fade), IGraphics::CORNER_ALL, 6);
+			const int Id = GameClient()->m_Snap.m_LocalClientId;
+			if(Id >= 0)
+			{
+				auto Tee = GameClient()->m_aClients[Id].m_RenderInfo;
+				Tee.m_Size = 24;
+				RenderTools()->RenderTee(CAnimState::GetIdle(), &Tee, EMOTE_NORMAL, vec2(1, 0), vec2(Panel.x + 19, Panel.y + 18), Fade);
+			}
+			Panel.VSplitLeft(38, nullptr, &Panel);
 			SLabelProperties Props;
 			Props.SetColor(ColorRGBA(1, 1, 1, Fade));
-			Ui()->DoLabel(&Summary, aLine, 6, TEXTALIGN_MC, Props);
+			for(auto &Text : {std::string(Localize(R.Label())), std::string(R.m_Map), R.Title()})
+			{
+				CUIRect Row;
+				Panel.HSplitTop(13, &Row, &Panel);
+				Ui()->DoLabel(&Row, Text.c_str(), 8, TEXTALIGN_ML, Props);
+			}
 		}
-		if(g_Config.m_ClShowRecord)
+ if(g_Config.m_ClShowRecord)
 			RenderRecord();
 		EroPerf::s_TeamBounds = EroPerf::s_PerfBounds = {};
 		if(!EroWidgets::Editing && (EroPerf::s_Active || g_Config.m_EroTeamHud) && g_Config.m_ClShowhud)

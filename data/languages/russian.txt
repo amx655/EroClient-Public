@@ -6906,3 +6906,60 @@ Before
 
 After
 == После
+
+Victory cards
+== Карточки побед
+
+Show a card after a server-confirmed finish.
+== Показывать карточку после подтверждённого сервером финиша.
+
+First finish
+== Первое прохождение
+
+Personal best
+== Личный рекорд
+
+All finishes
+== Все финиши
+
+Auto-copy PNG
+== Автокопирование PNG
+
+Duration
+== Длительность
+
+Map or player
+== Карта или игрок
+
+Fastest
+== По времени
+
+All difficulties
+== Все сложности
+
+No cards
+== Карточек нет
+
+Queue full
+== Очередь заполнена
+
+Card operation failed
+== Ошибка обработки карточки
+
+Import KoG
+== Импорт KoG
+
+No new finishes
+== Нет новых прохождений
+
+Invalid KoG profile
+== Проверьте ссылку на профиль KoG
+
+KoG unavailable
+== KoG недоступен или профиль не найден
+
+Duplicates
+== Повторы
+
+Copy
+== Копировать

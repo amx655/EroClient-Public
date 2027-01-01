@@ -14,6 +14,7 @@
 #include <game/client/components/ero_friends.h>
 #include "components/ero_experience.h"
 #include "components/ero_session.h"
+#include "components/ero_finish.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -1080,6 +1081,7 @@ void CGameClient::OnRender()
 	if(!EroInput::g_Tester.m_Visible && EroInput::g_Tester.m_Last != EroInput::COUNT)
 		EroInput::g_Tester = {};
 	EroInput::g_Tester.m_Visible = false;
+	EroFinish::Pump(Engine(), Storage(), Graphics());
 	if(EroSession::Online)
 		EroSession::Update(Storage(), m_Snap.m_pLocalInfo ? m_Snap.m_pLocalInfo->m_Latency : -1);
 	const ColorRGBA ClearColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClOverlayEntities ? g_Config.m_ClBackgroundEntitiesColor : g_Config.m_ClBackgroundColor));
@@ -1542,7 +1544,36 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 	for(auto &pComponent : m_vpAll)
 		pComponent->OnMessage(MsgId, pRawMsg);
 	if(MsgId == NETMSGTYPE_SV_RACEFINISH && EroSession::Online && m_Snap.m_LocalClientId >= 0 && static_cast<CNetMsg_Sv_RaceFinish *>(pRawMsg)->m_ClientId == m_Snap.m_LocalClientId)
-		EroSession::Finish(static_cast<CNetMsg_Sv_RaceFinish *>(pRawMsg)->m_Time);
+	{
+		const auto *F = static_cast<CNetMsg_Sv_RaceFinish *>(pRawMsg);
+		const auto &T = m_aClients[F->m_ClientId];
+		EroSession::Finish(F->m_Time);
+		EroFinish::Finish(F->m_Time, F->m_RecordPersonal, F->m_Diff, T.m_aName, T.m_aSkinName);
+	}
+	if(MsgId == NETMSGTYPE_SV_VOTESET && EroSession::Online)
+	{
+		auto *V = static_cast<CNetMsg_Sv_VoteSet *>(pRawMsg);
+		auto Rating = EroReview::MapVote(V->m_pDescription, V->m_pReason);
+		if(Rating.m_Stars > 0)
+		{
+			EroFinish::RatedMap = Rating.m_Name;
+			EroFinish::Stars = Rating.m_Stars;
+			EroFinish::RatedServer = EroSession::Server;
+		}
+	}
+	if(MsgId == NETMSGTYPE_SV_CHAT && EroSession::Online && EroFinish::Start && time_get() - EroFinish::Start < 2 * time_freq())
+	{
+		auto *M = static_cast<CNetMsg_Sv_Chat *>(pRawMsg);
+		int Points = -1;
+		if(M->m_ClientId == -1 && str_startswith(M->m_pMessage, "You earned ") && str_length(M->m_pMessage) < 64 && sscanf(M->m_pMessage, "You earned %6d", &Points) == 1 && Points >= 0 &&
+			std::string(M->m_pMessage) == "You earned " + std::to_string(Points) + (Points == 1 ? " point" : " points") + " for finishing this map!")
+		{
+			EroFinish::Current.m_Points = Points;
+			for(auto &J : EroFinish::Queue)
+				if(J->m_Card.m_Id == EroFinish::Current.m_Id)
+					J->m_Card.m_Points = Points;
+		}
+	}
 
 	if(MsgId == NETMSGTYPE_SV_READYTOENTER)
 	{
@@ -1724,6 +1755,7 @@ void CGameClient::OnStateChange(int NewState, int OldState)
 		EroLab::Bench.Cancel();
 	if(OldState == IClient::STATE_ONLINE && NewState == IClient::STATE_OFFLINE)
 		EroSession::Offer = EroSession::Enabled[EroSession::QUICK_RETURN] && Client()->ErrorString()[0] && EroSession::Server[0];
+	EroFinish::Start=0;
 	EroSession::State(Storage(), NewState, NewState == IClient::STATE_ONLINE ? Client()->ServerAddress() : NETADDR{}, NewState == IClient::STATE_ONLINE ? Map()->BaseName() : "");
 	// reset everything when not already connected (to keep gathered stuff)
 	if(NewState < IClient::STATE_ONLINE)
@@ -6040,3 +6072,6 @@ void CGameClient::SetConnectInfo(const NETADDR *pAddress)
 	const CNetObj_GameInfoEx GameInfoEx = {.m_Version = 0};
 	m_GameInfo = GetGameInfo(&GameInfoEx, 0, &*m_ConnectServerInfo);
 }
+
+#include "components/ero_finish_sync.inc"
+#include "components/ero_finish.inc"
